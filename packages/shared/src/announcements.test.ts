@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
   ANNOUNCEMENT_AUDIENCES,
-  
   announcementState,
   announcementWords,
   concerns,
   isNamedAudience,
-  showsOn
+  showsOn,
 } from './announcements'
-import type {AnnouncementFacts} from './announcements';
+import type { AnnouncementFacts } from './announcements'
 
 const NOTHING: AnnouncementFacts = {
   tester: false,

@@ -24,7 +24,10 @@ import { statementNumberHash } from '#/imports/identify/statement-number'
 import { isPdf } from '#/imports/pdf/pdf-text'
 import { ImportProfilesService } from '#/imports/profiles/import-profiles.service'
 import { DocumentReaders } from '#/imports/readers/document-readers'
-import { restoreAbsorbedManual } from '#/imports/undo/import-undo'
+import {
+  forgetAbsences,
+  restoreAbsorbedManual,
+} from '#/imports/undo/import-undo'
 import { deletePaymentsOfShares } from '#/owed'
 import { periodOf, toParsedRow } from '#/imports/preview/build-preview'
 import { classifyLines } from '#/imports/preview/classify-lines'
@@ -224,7 +227,12 @@ export class ImportsService {
       await settleManualExpenses(
         tx,
         { record, manual },
-        { replaced, present, decisions: dto.expectedDecisions ?? [] },
+        {
+          replaced,
+          present,
+          decisions: dto.expectedDecisions ?? [],
+          declined: dto.declinedDecisions ?? [],
+        },
       )
       await afterInsert(
         tx,
@@ -441,6 +449,7 @@ export class ImportsService {
       const restoredManual = record.committedAt
         ? await restoreAbsorbedManual(tx, id)
         : 0
+      if (record.committedAt) await forgetAbsences(tx, record)
       // Shares on the rows go with them, repayments included (counted in
       // the warning); the database refuses that anywhere else (#438).
       await deletePaymentsOfShares(

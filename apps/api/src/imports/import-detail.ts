@@ -134,6 +134,7 @@ function manualDto(m: ManualExpenseSummary): ManualExpenseMatchDto {
     // A match before #1019 was always of the same amount.
     reason: m.reason ?? null,
     captured: m.captured ?? false,
+    maybeDeclined: m.maybeDeclined ?? false,
     foreign: m.foreign ?? null,
   }
 }

@@ -11,6 +11,7 @@ import type { PreviewRow } from './import-preview'
 import { isPdfFile } from './import-queue'
 import type { QueuedFile, QueueItem } from './import-queue'
 import { plural } from './plural'
+import { maybeDeclined } from './statement-preview'
 import type { TodoLine } from './todos'
 
 /** A document already in the vault: its step is done as it comes. */
@@ -225,13 +226,17 @@ export function foundWords(
     | {
         rows: readonly PreviewRow[]
         missingExpected?: readonly unknown[] | null
+        unmatchedManual?: readonly { maybeDeclined?: boolean }[] | null
       }
     | null
     | undefined,
 ): string {
   const { news, found, conflicts } = previewSections(preview?.rows ?? [])
   const added = news.length + found.length
-  const toDecide = conflicts.length + (preview?.missingExpected?.length ?? 0)
+  const toDecide =
+    conflicts.length +
+    (preview?.missingExpected?.length ?? 0) +
+    maybeDeclined(preview ?? {}).length
   const words = [
     ...(added > 0 ? [plural(added, 'nouvelle')] : []),
     ...(toDecide > 0 ? [`${toDecide} à décider`] : []),

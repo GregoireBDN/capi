@@ -2,6 +2,7 @@ import { and, asc, between, eq } from 'drizzle-orm'
 import { normalizeLabel } from '#/common/labels/label'
 import {
   type CaptureSource,
+  type DeclinedDoubt,
   categoriesTable,
   recurringItemsTable,
   transactionsTable,
@@ -36,6 +37,8 @@ export interface CapturedFields {
   /** A foreign amount as typed (`-18.990`) and its currency. */
   foreignAmount: string | null
   foreignCurrency: string | null
+  /** Maybe declined, or kept by the owner (#1865). */
+  doubt: DeclinedDoubt | null
 }
 
 const t = transactionsTable
@@ -63,6 +66,7 @@ const MANUAL_FIELDS = {
   toConfirm: t.toConfirm,
   capturedAmount: t.capturedAmount,
   capturedCurrency: t.capturedCurrency,
+  declinedDoubt: t.declinedDoubt,
 }
 
 /**
@@ -107,6 +111,7 @@ export async function loadManualExpenses(
       toConfirm,
       capturedAmount,
       capturedCurrency,
+      declinedDoubt,
       ...row
     }) => ({
       ...row,
@@ -116,6 +121,7 @@ export async function loadManualExpenses(
         toConfirm,
         foreignAmount: capturedAmount,
         foreignCurrency: capturedCurrency,
+        doubt: declinedDoubt,
       }),
       expected:
         expectedItemId !== null &&
@@ -145,6 +151,7 @@ function capturedOf(
     capture: {
       merchantKey: normalizeLabel(row.rawLabel, row.amountCents).merchantKey,
       foreignSign: foreign === null ? null : foreign.startsWith('-') ? -1 : 1,
+      doubted: fields.doubt !== null && fields.doubt !== 'kept',
     },
     captured: { ...fields, source },
   }

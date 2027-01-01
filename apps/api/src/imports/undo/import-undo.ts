@@ -1,12 +1,21 @@
 import { reattach } from '#/database/reattach'
 import { reattachFuel } from '#/database/reattach-fuel'
 import { releaseCategoryShares } from '#/database/category-share-release'
-import { and, eq, inArray, isNotNull, type SQL, sql } from 'drizzle-orm'
+import {
+  and,
+  between,
+  eq,
+  inArray,
+  isNotNull,
+  type SQL,
+  sql,
+} from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import type * as schema from '#/database/schema'
 import {
   type AbsorbedManual,
   type InsertTransaction,
+  type SelectImport,
   type SelectTransaction,
   recurringItemsTable,
   transactionSplitsTable,
@@ -164,6 +173,7 @@ export function restoredManual(
           toConfirm: capture.toConfirm,
           capturedAmount: capture.foreignAmount,
           capturedCurrency: capture.foreignCurrency,
+          declinedDoubt: capture.doubt ?? null,
         }
       : {}),
     // Still the expected charge of its subscription (#661), when it exists.
@@ -275,4 +285,27 @@ export async function restoreAbsorbedManual(
     await reattach(tx, fromId, toId)
   }
   return rows.length
+}
+
+/**
+ * Without the statement, nothing says any more that a captured payment of
+ * its days is absent from the bank (#1865): the question goes with it, and
+ * comes back with the next statement. An answer given stays.
+ */
+export async function forgetAbsences(
+  tx: Tx,
+  record: Pick<SelectImport, 'accountId' | 'periodStart' | 'periodEnd'>,
+): Promise<void> {
+  const { accountId, periodStart, periodEnd } = record
+  if (!periodStart || !periodEnd) return
+  await tx
+    .update(t)
+    .set({ declinedDoubt: null })
+    .where(
+      and(
+        eq(t.accountId, accountId),
+        eq(t.declinedDoubt, 'not_at_bank'),
+        between(t.bookingDate, periodStart, periodEnd),
+      ),
+    )
 }

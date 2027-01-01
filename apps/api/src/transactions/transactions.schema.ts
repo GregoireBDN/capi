@@ -29,6 +29,7 @@ import { contactChargesTable } from '#/owed/contact-charges.schema'
 import { userJson, userText, userTextOf } from '#/database/schema/encrypted'
 import {
   type CaptureSource,
+  type DeclinedDoubt,
   captureColumns,
   captureRules,
 } from './capture-columns'
@@ -37,6 +38,11 @@ export {
   CAPTURE_SOURCES,
   type CaptureSource,
   captureSourceEnum,
+  DECLINED_DOUBTS,
+  type DeclinedDoubt,
+  declinedDoubtEnum,
+  PENDING_DOUBTS,
+  type PendingDoubt,
 } from './capture-columns'
 
 /** Columns tying a row to a subscription (#661, #938). */
@@ -368,6 +374,8 @@ export interface AbsorbedManual {
     amountCents?: number
     foreignAmount: string | null
     foreignCurrency: string | null
+    /** Maybe declined, or kept (#1865); absent before it. */
+    doubt?: DeclinedDoubt | null
   }
 }
 

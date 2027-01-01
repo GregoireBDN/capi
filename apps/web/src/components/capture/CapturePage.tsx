@@ -7,19 +7,21 @@ import type { CaptureInboxLineDto } from '#/api/types.gen'
 import { CAPTURE_WORDS } from '@capi/shared/capture-setup'
 import { accessTokensQuery } from '#/components/access-tokens'
 import { PageHeader, PageTile } from '#/components/app-shell'
+import { SectionTitle } from '#/components/shared'
 import { currentDay } from '@capi/shared/calendar'
 import { accountsQuery, categoriesQuery } from '#/lib/queries'
 import { LoadError } from '#/components/errors'
-import { cardAccounts } from '@capi/shared/captures'
+import { cardAccounts, splitCaptures } from '@capi/shared/captures'
 import { CaptureLine } from './CaptureLine'
 import { CaptureSheet } from './CaptureSheet'
+import { DeclinedPile } from './DeclinedPile'
 import { captureInboxQuery } from './queries'
 import { useCaptureFiling } from './use-capture-filing'
 
 /**
  * « À confirmer » (#1017): the payments captured on the phone (Apple Pay,
  * dictation, a screenshot, Claude), waiting to be filed, oldest first. One
- * card each; a tap opens the payment's panel (`CaptureSheet`): its
+ * card each, those maybe declined asked about first (#1865); a tap opens the payment's panel (`CaptureSheet`): its
  * category, « Toujours » for a rule, « Valider » or delete. The bank row
  * replaces a filed line when the statement is imported. Reached from
  * « À faire », whose count the Menu tab carries.
@@ -34,9 +36,10 @@ export function CapturePage() {
   // The one place the shortcut and its code are set up (#1821).
   const setUp = () => void navigate({ to: '/settings/capture' })
   const lines = inbox.data ?? []
+  const { doubted, toFile } = splitCaptures(lines)
   const year = currentDay().slice(0, 4)
 
-  const { file, remove } = useCaptureFiling(() => setOpened(null))
+  const { file, remove, keep, busy } = useCaptureFiling(() => setOpened(null))
   const hasKey = (tokens.data ?? []).some((token) => token.scope === 'capture')
 
   return (
@@ -63,16 +66,39 @@ export function CapturePage() {
       ) : lines.length === 0 ? (
         <EmptyInbox hasKey={hasKey} onKey={setUp} />
       ) : (
-        <ul aria-label="Paiements à confirmer" className="space-y-2.5">
-          {lines.map((line) => (
-            <CaptureLine
-              key={line.id}
-              line={line}
-              year={year}
-              onOpen={() => setOpened(line)}
-            />
-          ))}
-        </ul>
+        <div className="space-y-5">
+          <DeclinedPile
+            lines={doubted}
+            year={year}
+            busy={busy}
+            onKeep={(line) => keep.mutate(line)}
+            onDelete={(line) => remove.mutate(line)}
+          />
+          {toFile.length > 0 && (
+            <section>
+              {doubted.length > 0 && (
+                <SectionTitle
+                  title="À classer"
+                  end={
+                    <span className="text-muted-foreground font-semibold tabular-nums">
+                      {toFile.length}
+                    </span>
+                  }
+                />
+              )}
+              <ul aria-label="Paiements à confirmer" className="space-y-2.5">
+                {toFile.map((line) => (
+                  <CaptureLine
+                    key={line.id}
+                    line={line}
+                    year={year}
+                    onOpen={() => setOpened(line)}
+                  />
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
       )}
 
       <CaptureSheet
@@ -80,7 +106,7 @@ export function CapturePage() {
         categories={categories}
         accounts={accounts}
         year={year}
-        busy={file.isPending || remove.isPending}
+        busy={busy}
         onClose={() => setOpened(null)}
         onConfirm={(filing) => file.mutate(filing)}
         onDelete={(line) => remove.mutate(line)}

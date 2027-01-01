@@ -64,6 +64,29 @@ export class ExpectedDecisionDto {
   action!: ExpectedDecision
 }
 
+const DECLINED_DECISIONS = ['keep', 'delete'] as const
+type DeclinedDecision = (typeof DECLINED_DECISIONS)[number]
+
+export class DeclinedDecisionDto {
+  @ApiProperty({
+    type: String,
+    format: 'uuid',
+    description:
+      'A maybe declined payment of the preview (`unmatchedManual`, `maybeDeclined`).',
+  })
+  @IsUUID()
+  transactionId!: string
+
+  @ApiProperty({
+    enum: DECLINED_DECISIONS,
+    enumName: 'DeclinedDecision',
+    description:
+      '`keep` keeps it and never asks again, `delete` deletes it (kept when a share of it was already repaid).',
+  })
+  @IsIn(DECLINED_DECISIONS)
+  action!: DeclinedDecision
+}
+
 export class CategoryOverrideDto {
   @ApiProperty({ type: 'integer', minimum: 0 })
   @IsInt()
@@ -112,6 +135,18 @@ export class CommitImportDto {
   @ValidateNested({ each: true })
   @Type(() => ExpectedDecisionDto)
   expectedDecisions?: ExpectedDecisionDto[]
+
+  @ApiPropertyOptional({
+    type: [DeclinedDecisionDto],
+    description:
+      'Decision for the maybe declined payments (#1865). Without one, a payment is kept and asked about in « À confirmer ».',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_ROW_ENTRIES)
+  @ValidateNested({ each: true })
+  @Type(() => DeclinedDecisionDto)
+  declinedDecisions?: DeclinedDecisionDto[]
 
   @ApiPropertyOptional({
     type: 'integer',

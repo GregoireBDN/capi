@@ -12781,6 +12781,43 @@
         ]
       }
     },
+    "/api/capture/{id}/keep": {
+      "post": {
+        "description": "The owner’s « Garder » (#1865): the question goes and never comes back; a line not filed yet stays in « À confirmer ». « Supprimer » is `DELETE /api/transactions/manual/:id`.",
+        "operationId": "CaptureController_keep",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "No payment waiting for this answer with this id."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Keep a payment maybe declined",
+        "tags": [
+          "Capture"
+        ]
+      }
+    },
     "/api/capture/offline": {
       "post": {
         "description": "An expense or income added in the app while the server could not be reached (#1293), with the fields of `POST /api/transactions/manual` and the phone’s key. Sending a key again gives back its row and creates nothing. An entry whose bank row was already imported (same account and amount, a few days apart) waits in « À confirmer ».",
@@ -30907,6 +30944,10 @@
             "type": "boolean",
             "description": "Captured on the phone (#1017)."
           },
+          "maybeDeclined": {
+            "type": "boolean",
+            "description": "A captured payment the file covers without its bank row (#1865), on `unmatchedManual` only: maybe declined, so the preview asks « Garder » or « Supprimer » (`declinedDecisions` on commit). False once the owner kept it."
+          },
           "foreign": {
             "nullable": true,
             "description": "Captured in another currency: the amount as typed (`amountCents` is then 0).",
@@ -31272,7 +31313,7 @@
             }
           },
           "unmatchedManual": {
-            "description": "Expenses noted by hand in the file’s period that no row replaces: kept and flagged for review on commit.",
+            "description": "Expenses noted by hand in the file’s period that no row replaces: kept on commit, the captured ones maybe declined (`maybeDeclined`, #1865) asked about, the others flagged for review.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ManualExpenseMatchDto"
@@ -32916,6 +32957,36 @@
           "action"
         ]
       },
+      "DeclinedDecision": {
+        "type": "string",
+        "enum": [
+          "keep",
+          "delete"
+        ],
+        "description": "`keep` keeps it and never asks again, `delete` deletes it (kept when a share of it was already repaid)."
+      },
+      "DeclinedDecisionDto": {
+        "type": "object",
+        "properties": {
+          "transactionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A maybe declined payment of the preview (`unmatchedManual`, `maybeDeclined`)."
+          },
+          "action": {
+            "description": "`keep` keeps it and never asks again, `delete` deletes it (kept when a share of it was already repaid).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DeclinedDecision"
+              }
+            ]
+          }
+        },
+        "required": [
+          "transactionId",
+          "action"
+        ]
+      },
       "RepaidRowDto": {
         "type": "object",
         "properties": {
@@ -33018,6 +33089,13 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ExpectedDecisionDto"
+            }
+          },
+          "declinedDecisions": {
+            "description": "Decision for the maybe declined payments (#1865). Without one, a payment is kept and asked about in « À confirmer ».",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeclinedDecisionDto"
             }
           },
           "unlinkedRows": {
@@ -33670,6 +33748,14 @@
           "lines"
         ]
       },
+      "DeclinedDoubt": {
+        "type": "string",
+        "enum": [
+          "paid_again",
+          "not_at_bank"
+        ],
+        "description": "Maybe declined (#1865): `paid_again` (the same Apple Pay payment came again within 5 minutes) or `not_at_bank` (a statement covers its day without it). It counts until the owner keeps (`POST /api/capture/:id/keep`) or deletes it."
+      },
       "CaptureInboxLineDto": {
         "type": "object",
         "properties": {
@@ -33723,6 +33809,15 @@
           "newCard": {
             "type": "boolean",
             "description": "A card never placed on an account (#1018): the owner is asked which account it pays from."
+          },
+          "doubt": {
+            "nullable": true,
+            "description": "Maybe declined (#1865): `paid_again` (the same Apple Pay payment came again within 5 minutes) or `not_at_bank` (a statement covers its day without it). It counts until the owner keeps (`POST /api/capture/:id/keep`) or deletes it.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DeclinedDoubt"
+              }
+            ]
           }
         },
         "required": [
@@ -33736,7 +33831,8 @@
           "capturedCurrency",
           "categoryId",
           "accountId",
-          "newCard"
+          "newCard",
+          "doubt"
         ]
       },
       "CaptureInboxDto": {

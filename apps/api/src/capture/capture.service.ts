@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common'
-import { and, asc, eq } from 'drizzle-orm'
+import { and, asc, eq, inArray, sql } from 'drizzle-orm'
 import {
   CategorizationRulesService,
   categorize,
@@ -12,8 +12,18 @@ import {
 } from '#/categories'
 import { parisToday } from '#/common/calendar'
 import { DatabaseService } from '#/database/database.service'
-import { categoriesTable, transactionsTable } from '#/database/schema'
-import { checkDate, defaultAccount, manualDedupeHash } from '#/transactions'
+import {
+  categoriesTable,
+  type DeclinedDoubt,
+  PENDING_DOUBTS,
+  transactionsTable,
+} from '#/database/schema'
+import {
+  checkDate,
+  defaultAccount,
+  inCaptureInbox,
+  manualDedupeHash,
+} from '#/transactions'
 import { rowAlreadyThere } from './capture-already'
 import { readCapturedAmount } from './capture-amount'
 import {
@@ -23,6 +33,7 @@ import {
   type KnownCard,
   placeCard,
 } from './capture-cards'
+import { markPaidAgain, pendingDoubt } from './declined-doubt'
 import type {
   CaptureDto,
   CaptureInboxDto,
@@ -63,6 +74,9 @@ function readLines(lines: readonly CaptureLineDto[], now: Date): ReadLine[] {
     }
   })
 }
+
+/** A doubt answered by filing the line; no doubt stays none. */
+const keptDoubt = sql<DeclinedDoubt | null>`case when ${transactionsTable.declinedDoubt} is null then null else 'kept'::declined_doubt end`
 
 /**
  * Payments captured on the phone (#1017): each line becomes a manual
@@ -207,7 +221,16 @@ export class CaptureService {
       // A retry racing the first send: the first one wins.
       .onConflictDoNothing({ target: [t.userId, t.captureKey] })
       .returning({ id: t.id })
-    if (row) return { id: row.id, created: true }
+    if (row) {
+      if (line.source === 'apple_pay') {
+        await markPaidAgain(tx, {
+          ...entry,
+          id: row.id,
+          merchant: line.merchant,
+        })
+      }
+      return { id: row.id, created: true }
+    }
     const [raced] = await tx
       .select({ id: t.id })
       .from(t)
@@ -215,7 +238,10 @@ export class CaptureService {
     return { id: raced.id, created: false }
   }
 
-  /** The lines waiting in « À confirmer », oldest first. */
+  /**
+   * The lines waiting in « À confirmer », oldest first: to file, or maybe
+   * declined (#1865).
+   */
   async inbox(): Promise<CaptureInboxDto> {
     const t = transactionsTable
     const rows = await this.db
@@ -230,23 +256,25 @@ export class CaptureService {
         capturedCurrency: t.capturedCurrency,
         categoryId: t.categoryId,
         accountId: t.accountId,
+        doubt: t.declinedDoubt,
       })
       .from(t)
-      .where(eq(t.toConfirm, true))
+      .where(inCaptureInbox())
       .orderBy(asc(t.bookingDate), asc(t.createdAt), asc(t.id))
     const cards = rows.some((row) => row.card !== null)
       ? await knownCards(this.db)
       : new Map<string, KnownCard>()
-    // `to_confirm` is a captured line's state only (database rule), so
-    // every row has its source.
+    // Both states are a captured line's only (database rules), so every row
+    // has its source.
     return {
-      lines: rows.flatMap(({ source, ...row }) =>
+      lines: rows.flatMap(({ source, doubt, ...row }) =>
         source === null
           ? []
           : [
               {
                 ...row,
                 source,
+                doubt: pendingDoubt(doubt),
                 newCard: row.card !== null && !cards.has(cardKey(row.card)),
               },
             ],
@@ -257,7 +285,8 @@ export class CaptureService {
   /**
    * Takes a line out of « À confirmer », filed in `categoryId` when given
    * (its kind follows the category, #368), on `accountId` when given: a
-   * line's card is then placed on that account (#1018).
+   * line's card is then placed on that account (#1018). Filing a maybe
+   * declined one keeps it (#1865).
    */
   async confirm(id: string, dto: ConfirmCaptureDto): Promise<void> {
     await this.db.transaction(async (tx) => {
@@ -274,14 +303,30 @@ export class CaptureService {
         .update(t)
         .set({
           toConfirm: false,
+          // Filed: not declined, and the question never comes back.
+          declinedDoubt: keptDoubt,
           ...(dto.categoryId
             ? { categoryId: dto.categoryId, ruleId: null, needsReview: false }
             : {}),
         })
-        .where(and(eq(t.id, id), eq(t.toConfirm, true)))
+        .where(and(eq(t.id, id), inCaptureInbox()))
         .returning({ id: t.id })
       if (!row) throw new NotFoundException('No captured line to confirm')
     })
+  }
+
+  /**
+   * « Garder » (#1865): the payment was not declined. The question goes for
+   * good; a line not filed yet stays in « À confirmer » for its category.
+   */
+  async keep(id: string): Promise<void> {
+    const t = transactionsTable
+    const [row] = await this.db
+      .update(t)
+      .set({ declinedDoubt: 'kept' })
+      .where(and(eq(t.id, id), inArray(t.declinedDoubt, [...PENDING_DOUBTS])))
+      .returning({ id: t.id })
+    if (!row) throw new NotFoundException('No maybe declined payment')
   }
 
   /** A waiting line onto the account it came from, with its card if any. */
@@ -290,7 +335,7 @@ export class CaptureService {
     const [line] = await tx
       .select({ card: t.captureCard })
       .from(t)
-      .where(and(eq(t.id, id), eq(t.toConfirm, true)))
+      .where(and(eq(t.id, id), inCaptureInbox()))
     if (!line) throw new NotFoundException('No captured line to confirm')
     if (line.card !== null) return placeCard(tx, line.card, accountId)
     await checkCardAccount(tx, accountId)

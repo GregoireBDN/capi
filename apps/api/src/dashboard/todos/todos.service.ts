@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import { count, eq, sql } from 'drizzle-orm'
+import { count, sql } from 'drizzle-orm'
 import { isImportedAccount } from '#/accounts'
 import { consentsToRenew } from '#/bank-connections'
 import { isJobWithoutText } from '#/common/encryption/user-text'
@@ -10,6 +10,7 @@ import { transactionsTable } from '#/database/schema'
 import { keepRepaymentsToLink, repaymentsToLinkCount } from '#/owed'
 import { OwedService } from '#/owed/owed.service'
 import { RecurringService } from '#/recurring'
+import { inCaptureInbox } from '#/transactions'
 import { DashboardService } from '../dashboard.service'
 import { buildTodos, type Todo, type TodoInput } from './todos'
 import { todosShown } from './todos-shown'
@@ -144,18 +145,18 @@ export class TodosService {
   }
 
   /**
-   * Payments captured on the phone, waiting in « À confirmer » (#1017), and
-   * how many of them are in the review queue too: asked once (#1868).
+   * Payments captured on the phone, waiting in « À confirmer » (#1017, a
+   * maybe declined one too, #1865), and how many of them are in the review queue too: asked once (#1868).
    */
   private async captured(): Promise<{ toConfirm: number; inReview: number }> {
-    const { needsReview, toConfirm } = transactionsTable
+    const { needsReview } = transactionsTable
     const [counts] = await this.database.db
       .select({
         toConfirm: count(),
         inReview: sql<number>`count(*) filter (where ${needsReview})::int`,
       })
       .from(transactionsTable)
-      .where(eq(toConfirm, true))
+      .where(inCaptureInbox())
     return counts
   }
 }

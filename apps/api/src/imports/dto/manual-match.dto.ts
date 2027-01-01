@@ -70,6 +70,13 @@ export class ManualExpenseMatchDto {
   captured?: boolean
 
   @ApiPropertyOptional({
+    type: Boolean,
+    description:
+      'A captured payment the file covers without its bank row (#1865), on `unmatchedManual` only: maybe declined, so the preview asks « Garder » or « Supprimer » (`declinedDecisions` on commit). False once the owner kept it.',
+  })
+  maybeDeclined?: boolean
+
+  @ApiPropertyOptional({
     type: ForeignAmountDto,
     nullable: true,
     description:

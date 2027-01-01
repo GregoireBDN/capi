@@ -12,6 +12,7 @@ import { seriesMerchantKey } from '#/common/labels/series-key'
 import type { ParsedRow } from '#/imports/parsers/parsed-row'
 import {
   type MatchReason,
+  maybeDeclined,
   missingExpected,
   presentExpected,
   reconcileManualExpenses,
@@ -136,7 +137,10 @@ export function buildPreview(input: BuildPreviewInput): {
       unmatchedManual:
         periodStart && periodEnd
           ? unmatchedInPeriod(manual, matchedIds, periodStart, periodEnd).map(
-              (m) => summarizeManual(m),
+              (m) => ({
+                ...summarizeManual(m),
+                maybeDeclined: maybeDeclined(m),
+              }),
             )
           : [],
       missingExpected:

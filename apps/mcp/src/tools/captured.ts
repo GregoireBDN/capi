@@ -27,6 +27,9 @@ export async function loadCaptured(
 /** What the owner should know before a line leaves the inbox. */
 export function capturedNotes(line: CaptureInboxLineDto): string[] {
   return [
+    line.doubt !== null
+      ? `peut-être refusé (${line.doubt === 'paid_again' ? 'repayé juste après' : 'absent du relevé'}) : confirmer le garde, le supprimer se fait dans l’application`
+      : null,
     line.capturedAmount !== null && line.capturedCurrency !== null
       ? `${line.capturedAmount.replace('.', ',')} ${line.capturedCurrency}, compté 0 € jusqu’au relevé`
       : null,
