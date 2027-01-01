@@ -194,10 +194,10 @@ export function HoldingRow({
 }) {
   return (
     <div className="flex min-h-[44px] items-center justify-between gap-3">
-      <dt className="text-muted-foreground shrink-0">
+      <dt className="text-muted-foreground min-w-0 leading-tight">
         {htmlFor ? <label htmlFor={htmlFor}>{label}</label> : label}
       </dt>
-      <dd className="min-w-0 text-right font-semibold tabular-nums">
+      <dd className="shrink-0 text-right font-semibold tabular-nums">
         {children}
       </dd>
     </div>
