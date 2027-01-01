@@ -3,7 +3,8 @@ import { formatWholeEuros } from '@capi/shared/money'
 import { useQuery } from '@tanstack/react-query'
 import { Waypoints } from 'lucide-react-native'
 import { View } from 'react-native'
-import { FlowDiagram } from '#/flow/FlowDiagram'
+import { FlowBlocks } from '#/flow/FlowBlocks'
+import { FlowCard } from '#/flow/FlowCard'
 import { FlowMonth, useFlowMonth } from '#/flow/FlowMonth'
 import { FlowState } from '#/flow/FlowState'
 import { moneyFlowQuery } from '#/flow/queries'
@@ -15,10 +16,9 @@ import { BigFigure } from '#/ui/BigFigure'
 import { T } from '#/ui/T'
 
 /**
- * « Répartition » (« Où va l'argent », #998): the month's money in as the
- * page's figure, then the flow itself, from what came in to one card per
- * block. On the web's phone page the flow is a picture to open; here it is
- * drawn upright and its cards are the blocks' own.
+ * « Où va l'argent » (#998): the month's money in as the page's figure, the
+ * whole flow as a small picture to open, then a card per block, as on the
+ * web (#1552).
  */
 function MoneyFlow() {
   const theme = useTheme()
@@ -54,7 +54,8 @@ function MoneyFlow() {
                   </T>
                 )}
               </BigFigure>
-              <FlowDiagram data={data} />
+              <FlowCard data={data} />
+              <FlowBlocks data={data} />
             </>
           )
         }}

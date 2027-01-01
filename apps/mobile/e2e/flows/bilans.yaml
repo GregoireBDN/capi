@@ -28,6 +28,16 @@ appId: ${APP_ID}
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: bilans-3-repartition
+- tapOn: 'Voir l’image'
+- extendedWaitUntil:
+    visible: 'Fermer'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: bilans-3b-image
+- tapOn: 'Fermer'
+- extendedWaitUntil:
+    visible: 'Revenus'
+    timeout: 30000
 # Under the two lines of the page's top, this may sit behind the tab bar,
 # where a tap lands on the bar.
 - scrollUntilVisible:

@@ -154,6 +154,9 @@ function surfacesOf(c: Tokens, dark: boolean): Record<Surface, Theme> {
 const light = surfacesOf(colors.light, false)
 const dark = surfacesOf(colors.dark, true)
 
+/** A picture made to be sent: always light, whatever the phone's theme. */
+export const PAPER: Theme = light.page
+
 /** The colours where it is called: a panel gives its own by the same names. */
 export function useTheme(): Theme {
   const surface = useContext(SurfaceContext)
