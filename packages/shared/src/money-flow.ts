@@ -21,6 +21,12 @@ export const SOURCE_NAMES = {
 
 export type FlowSourceKey = keyof typeof SOURCE_NAMES
 
+/** Money taken back keeps its own colour all along its ribbon. */
+export const STRONG_SOURCES: ReadonlySet<string> = new Set<FlowSourceKey>([
+  'reserves',
+  'balance',
+])
+
 export const BLOCK_NAMES = {
   fixed: 'Charges fixes',
   subscriptions: 'Abonnements',

@@ -13,7 +13,7 @@ import { assistantStates, skillStateOf } from '@capi/shared/assistants'
 import { AssistantCapabilities } from './CapabilitySheets'
 import { ConnectorSheet } from './ConnectorSheet'
 import { ConnectSheet } from './ConnectSheet'
-import { DetailTile, DetailWord } from './DetailRow'
+import { DETAIL_ROW, DetailTile, DetailWord } from './DetailRow'
 import { AccessList } from './ScriptKeys'
 import { SkillSheet } from './SkillSheet'
 
@@ -75,6 +75,7 @@ export function AssistantsPage({ email }: { email: string }) {
         <ItemRow
           leading={<DetailTile icon={KeyRoundIcon} />}
           title="Accès"
+          className={DETAIL_ROW}
           trailing={<DetailWord>{accessCount}</DetailWord>}
           open={accessesOpen}
           aria-controls="assistant-accesses"

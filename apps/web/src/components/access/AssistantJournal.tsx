@@ -7,7 +7,7 @@ import type { ReactNode } from 'react'
 import { assistantJournalControllerList } from '#/api'
 import { unwrap } from '#/lib/queries'
 import { JournalTransactions } from './JournalTransactions'
-import { DetailTile, DetailWord } from './DetailRow'
+import { DETAIL_ROW, DetailTile, DetailWord } from './DetailRow'
 import { StepDialog } from './StepDialog'
 import { JOURNAL_ICONS } from './journal-icons'
 import type { JournalEntry } from '@capi/shared/assistant-journal'
@@ -164,6 +164,7 @@ export function AssistantJournal() {
       <ItemRow
         leading={<DetailTile icon={HistoryIcon} />}
         title="Journal"
+        className={DETAIL_ROW}
         trailing={<DetailWord>{journalWeekLine(entries, now)}</DetailWord>}
         onClick={() => setOpen(true)}
       />

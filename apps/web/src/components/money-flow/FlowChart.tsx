@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { ChevronRightIcon } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { formatWholeEuros } from '@capi/shared/money'
+import { STRONG_SOURCES } from '@capi/shared/money-flow'
 import type { FlowLook } from './blocks'
 import {
   labelY,
@@ -34,8 +35,6 @@ interface FlowChartProps {
 
 /** A node's bar, in px. */
 const BAR = 8
-/** Ribbons from money taken back from savings stay pink all the way. */
-const STRONG_SOURCES = new Set(['reserves', 'balance'])
 
 /**
  * A proportional flow (#998), drawn like Finary (the owner's « B »,

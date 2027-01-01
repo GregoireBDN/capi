@@ -91,7 +91,13 @@ function BlockCard({
       asChild
       variant="card"
       leading={
-        <IconDisc color={look.color} tone="tint" size="lg">
+        <IconDisc
+          color={look.color}
+          tone="tint"
+          size="lg"
+          // The narrowest phones keep the room for the name, read whole.
+          className="@max-[320px]:hidden"
+        >
           <Icon />
         </IconDisc>
       }

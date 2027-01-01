@@ -112,7 +112,7 @@ export function FlowPreview({ data }: { data: MoneyFlowDto }) {
           </div>
         </div>
       </button>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid gap-2 @min-[320px]:grid-cols-2">
         <Button
           variant="secondary"
           iconStart={<ImageIcon />}
