@@ -15,9 +15,10 @@ import { useDevice } from './use-device'
 
 /**
  * « Voir un exemple », guided (#1913, the owner's « Petit téléphone sur
- * fond bleu », 2027-01-01): « Suivant » plays one gesture of Capi, made by
- * a finger on a phone, by the mouse on a computer. Words on top, Capi in
- * small under them, the two keys at the foot, all of it in the window.
+ * fond bleu », 2027-01-01): gestures of Capi that play one after the other,
+ * made by a finger on a phone, by the mouse on a computer. Words on top,
+ * Capi in small under them, the two keys at the foot, all of it in the
+ * window.
  */
 export function GuidedDemo() {
   const device = useDevice()
@@ -49,19 +50,13 @@ function useKeys(onBack: () => void, onNext: () => void, onLeave: () => void) {
 
 function Demo({ device }: { device: DemoDevice }) {
   const navigate = useNavigate()
-  const { turn, play, ended, open } = useDemo(device)
-  const last = play.step === DEMO_STEPS.length - 1
+  const { turn, play, ended, open, next } = useDemo(device)
   const leave = () =>
     iris(() => navigate({ to: ROUTES.welcome, replace: true }))
   const back = () => {
     if (ended) iris(() => open(play.step))
     else if (play.step > 0) open(play.step - 1)
     else leave()
-  }
-  const next = () => {
-    if (ended) return
-    if (last) iris(() => open(DEMO_STEPS.length))
-    else open(play.step + 1)
   }
   useKeys(back, next, leave)
   if (ended) {
@@ -80,10 +75,7 @@ function Demo({ device }: { device: DemoDevice }) {
             variant="secondary"
             ghost
             iconStart={<RotateCcwIcon aria-hidden />}
-            className={cn(
-              '-ml-2.5 transition-opacity duration-300',
-              !play.over && 'invisible opacity-0',
-            )}
+            className="-ml-2.5"
             onClick={() => open(play.step)}
           >
             {DEMO_KEYS.again}
@@ -108,7 +100,6 @@ function Demo({ device }: { device: DemoDevice }) {
         </Button>
         <Button
           size="lg"
-          className={cn(play.over && 'demo-calls')}
           iconEnd={<ArrowRightIcon aria-hidden />}
           onClick={next}
         >

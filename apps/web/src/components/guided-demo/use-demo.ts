@@ -6,12 +6,17 @@ import {
 } from '@capi/shared/guided-demo-play'
 import type { DemoDevice } from '@capi/shared/guided-demo'
 import type { DemoPlay } from '@capi/shared/guided-demo-play'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { iris } from '#/lib/iris'
+
+/** A touch on « Suivant » that soon after a step came is for the one before. */
+const JUST_CAME_MS = 500
 
 /**
- * The demo being played (#1913): the step shown, what is on its screen, and
- * `open` to go to any step, at any moment, its gesture played from its
- * start. Past the last step, `ended`.
+ * The demo being played (#1913): the step shown and what is on its screen.
+ * Each step opens the next one by itself once it was played (the owner,
+ * 2027-01-01), the last one the end (`ended`); `next` passes it, and `open`
+ * goes to any step, at any moment, its gesture played from its start.
  */
 export function useDemo(device: DemoDevice) {
   const [{ turn, play, ended }, setDemo] = useState(() => ({
@@ -33,17 +38,28 @@ export function useDemo(device: DemoDevice) {
     [device],
   )
   const { step } = play
+  const onward = useCallback(() => {
+    if (step === DEMO_STEPS.length - 1) iris(() => open(step + 1))
+    else open(step + 1)
+  }, [step, open])
+  const came = useRef(-Infinity)
+  const next = () => {
+    if (!ended && performance.now() - came.current > JUST_CAME_MS) onward()
+  }
   useEffect(() => {
     if (ended) return
-    const change = (next: (play: DemoPlay) => DemoPlay) =>
-      setDemo((now) => ({ ...now, play: next(now.play) }))
+    const change = (to: (play: DemoPlay) => DemoPlay) =>
+      setDemo((now) => ({ ...now, play: to(now.play) }))
     return playDemoStep(
       { step, device },
       {
         play: (beat) => change((now) => demoAfter(now, beat)),
-        over: () => change((now) => ({ ...now, over: true })),
+        over: () => {
+          came.current = performance.now()
+          onward()
+        },
       },
     )
-  }, [step, turn, device, ended])
-  return { turn, play, ended, open }
+  }, [step, turn, device, ended, onward])
+  return { turn, play, ended, open, next }
 }

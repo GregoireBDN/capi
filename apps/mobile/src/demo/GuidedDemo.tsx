@@ -8,9 +8,6 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
-  withDelay,
-  withRepeat,
-  withSequence,
   withTiming,
 } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -28,14 +25,14 @@ import { DEVICE, useDemo } from './use-demo'
 
 /**
  * « Voir un exemple », guided (#1913, the owner's « Petit téléphone sur
- * fond bleu », 2027-01-01), as on the web on a phone: « Suivant » plays one
- * gesture of Capi, made by a finger. Words on top, Capi in small under
- * them, the two keys at the foot, all of it on the screen.
+ * fond bleu », 2027-01-01), as on the web on a phone: gestures of Capi that
+ * play one after the other, made by a finger. Words on top, Capi in small
+ * under them, the two keys at the foot, all of it on the screen.
  */
 export function GuidedDemo({ onLeave }: { onLeave: () => void }) {
   const ink = useInk()
   const insets = useSafeAreaInsets()
-  const { turn, play, ended, open } = useDemo()
+  const { turn, play, ended, open, next } = useDemo()
   const back = () => {
     if (ended) open(play.step)
     else if (play.step > 0) open(play.step - 1)
@@ -60,21 +57,12 @@ export function GuidedDemo({ onLeave }: { onLeave: () => void }) {
         ) : (
           <>
             <Progress key={`played-${turn}`} play={play} />
-            <TopKeys
-              seen={play.over}
-              onAgain={() => open(play.step)}
-              onLeave={onLeave}
-            />
+            <TopKeys onAgain={() => open(play.step)} onLeave={onLeave} />
             <Words key={`said-${play.step}`} step={play.step} />
             <Room play={play} turn={turn} />
             <KeyPair
               back={<PaleKey label={DEMO_KEYS.back} onPress={back} />}
-              on={
-                <NextKey
-                  calls={play.over}
-                  onPress={() => open(play.step + 1)}
-                />
-              }
+              on={<NextKey onPress={next} />}
             />
           </>
         )}
@@ -126,13 +114,11 @@ function Filled({ ms }: { ms: number }) {
   )
 }
 
-/** « Revoir » once the gesture was seen, and « Quitter », always there. */
+/** « Revoir », the gesture from its start, and « Quitter ». */
 function TopKeys({
-  seen,
   onAgain,
   onLeave,
 }: {
-  seen: boolean
   onAgain: () => void
   onLeave: () => void
 }) {
@@ -152,26 +138,19 @@ function TopKeys({
         marginBottom: 8,
       }}
     >
-      <View
-        style={{ opacity: seen ? 1 : 0 }}
-        pointerEvents={seen ? 'auto' : 'none'}
-        accessibilityElementsHidden={!seen}
-        importantForAccessibility={seen ? 'auto' : 'no-hide-descendants'}
+      <Press
+        accessibilityLabel={DEMO_KEYS.again}
+        onPress={() => {
+          haptic.key()
+          onAgain()
+        }}
+        style={{ ...key, paddingRight: 12 }}
       >
-        <Press
-          accessibilityLabel={DEMO_KEYS.again}
-          onPress={() => {
-            haptic.key()
-            onAgain()
-          }}
-          style={{ ...key, paddingRight: 12 }}
-        >
-          <RotateCcw size={18} color={ink.soft} />
-          <T size={17} weight={500} color={ink.soft}>
-            {DEMO_KEYS.again}
-          </T>
-        </Press>
-      </View>
+        <RotateCcw size={18} color={ink.soft} />
+        <T size={17} weight={500} color={ink.soft}>
+          {DEMO_KEYS.again}
+        </T>
+      </Press>
       <Press
         accessibilityLabel={DEMO_KEYS.leave}
         onPress={() => {
@@ -257,71 +236,30 @@ function Room({ play, turn }: { play: DemoPlay; turn: number }) {
   )
 }
 
-/** « Suivant »: it calls once the gesture was seen. */
-function NextKey({ calls, onPress }: { calls: boolean; onPress: () => void }) {
+/** « Suivant »: passes what is playing. */
+function NextKey({ onPress }: { onPress: () => void }) {
   const theme = useTheme()
-  const still = useReducedMotion()
-  const nudge = useSharedValue(0)
-  useEffect(() => {
-    nudge.value = 0
-    if (!calls || still) return
-    const to = (share: number, duration: number) =>
-      withTiming(share, { duration, easing: Easing.inOut(Easing.ease) })
-    nudge.value = withDelay(
-      1000,
-      withRepeat(withSequence(to(1, 480), to(0, 480), to(0, 1440)), -1),
-    )
-  }, [calls, still, nudge])
-  const halo = useAnimatedStyle(() => ({
-    opacity: nudge.value * 0.28,
-    transform: [
-      { scaleX: 1 + nudge.value * 0.07 },
-      { scaleY: 1 + nudge.value * 0.22 },
-    ],
-  }))
-  const points = useAnimatedStyle(() => ({
-    transform: [{ translateX: nudge.value * 5 }],
-  }))
   return (
-    <View>
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          {
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            top: 0,
-            bottom: 0,
-            borderRadius: 27,
-            backgroundColor: theme.onPrimary,
-          },
-          halo,
-        ]}
-      />
-      <Press
-        accessibilityLabel={DEMO_KEYS.next}
-        onPress={() => {
-          haptic.open()
-          onPress()
-        }}
-        style={{
-          minHeight: 54,
-          borderRadius: 27,
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 10,
-          backgroundColor: theme.onPrimary,
-        }}
-      >
-        <T weight={600} color={theme.primary}>
-          {DEMO_KEYS.next}
-        </T>
-        <Animated.View style={points}>
-          <ArrowRight size={20} color={theme.primary} />
-        </Animated.View>
-      </Press>
-    </View>
+    <Press
+      accessibilityLabel={DEMO_KEYS.next}
+      onPress={() => {
+        haptic.open()
+        onPress()
+      }}
+      style={{
+        minHeight: 54,
+        borderRadius: 27,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 10,
+        backgroundColor: theme.onPrimary,
+      }}
+    >
+      <T weight={600} color={theme.primary}>
+        {DEMO_KEYS.next}
+      </T>
+      <ArrowRight size={20} color={theme.primary} />
+    </Press>
   )
 }
