@@ -1,5 +1,6 @@
 import { welcomePicture } from '@capi/shared/welcome-pictures'
 import type { PictureFaces, PictureName } from '@capi/shared/welcome-pictures'
+import { trustedDrawing } from '#/lib/trusted-types'
 
 const FACES: PictureFaces = {
   text: 'var(--font-sans)',
@@ -13,7 +14,9 @@ export function NeedPicture({ name }: { name: PictureName }) {
     <div
       aria-hidden
       className="size-full [&>svg]:block"
-      dangerouslySetInnerHTML={{ __html: welcomePicture(name, FACES) }}
+      dangerouslySetInnerHTML={{
+        __html: trustedDrawing(welcomePicture(name, FACES)),
+      }}
     />
   )
 }
