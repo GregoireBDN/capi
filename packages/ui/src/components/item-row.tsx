@@ -24,6 +24,8 @@ type ItemRowOwnProps = {
   wrapTitle?: boolean
   /** One short line under the name: a few words or icons, never a sentence. */
   subtitle?: React.ReactNode
+  /** The short line takes a second line before it is cut (a date at its end). */
+  wrapSubtitle?: boolean
   /** The figure on the right, never cut. */
   amount?: React.ReactNode
   /** Under the amount, right-aligned (a warning, a share). */
@@ -60,7 +62,13 @@ type ItemRowProps = ItemRowOwnProps &
 
 type Body = Pick<
   ItemRowOwnProps,
-  'title' | 'wrapTitle' | 'subtitle' | 'amount' | 'amountNote' | 'meter'
+  | 'title'
+  | 'wrapTitle'
+  | 'subtitle'
+  | 'wrapSubtitle'
+  | 'amount'
+  | 'amountNote'
+  | 'meter'
 >
 
 const shown = (node: React.ReactNode) =>
@@ -87,6 +95,7 @@ function ItemRow({
   title,
   wrapTitle,
   subtitle,
+  wrapSubtitle,
   amount,
   amountNote,
   meter,
@@ -107,7 +116,15 @@ function ItemRow({
     : interactive
       ? 'button'
       : 'div'
-  const body = { title, wrapTitle, subtitle, amount, amountNote, meter }
+  const body = {
+    title,
+    wrapTitle,
+    subtitle,
+    wrapSubtitle,
+    amount,
+    amountNote,
+    meter,
+  }
   return (
     <Comp
       data-slot="item-row"
@@ -196,7 +213,14 @@ function MeterBody({ title, subtitle, amount, amountNote, meter }: Body) {
  * (the name on its second line with `wrapTitle`);
  * the amount and its note on the right, never cut.
  */
-function PlainBody({ title, wrapTitle, subtitle, amount, amountNote }: Body) {
+function PlainBody({
+  title,
+  wrapTitle,
+  subtitle,
+  wrapSubtitle,
+  amount,
+  amountNote,
+}: Body) {
   return (
     <>
       <span className="block min-w-0 flex-1">
@@ -211,8 +235,13 @@ function PlainBody({ title, wrapTitle, subtitle, amount, amountNote }: Body) {
           {title}
         </span>
         {shown(subtitle) && (
-          <span className="text-muted-foreground block text-xs">
-            <Subtitle>{subtitle}</Subtitle>
+          <span
+            className={cn(
+              'text-muted-foreground block text-xs',
+              wrapSubtitle && 'line-clamp-2',
+            )}
+          >
+            {wrapSubtitle ? subtitle : <Subtitle>{subtitle}</Subtitle>}
           </span>
         )}
       </span>

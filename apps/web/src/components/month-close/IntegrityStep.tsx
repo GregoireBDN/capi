@@ -10,6 +10,7 @@ import {
 import type { LucideIcon } from 'lucide-react'
 import type { IntegrityDto, IntegrityFindingDto } from '#/api/types.gen'
 import { accountLinkSearch } from '#/components/account-core'
+import { MergePair } from '#/components/operation-merge'
 import { formatCents } from '@capi/shared/money'
 import {
   findingSubject,
@@ -27,12 +28,22 @@ export interface IntegrityState {
   refetch: () => void
 }
 
+/** A planned operation and the bank's rows it may be. */
+export type Merge = NonNullable<IntegrityFindingDto['merge']>
+
 /**
  * « À vérifier » (#427): what the stored data says against itself, one white
- * card per finding, which opens the account it is fixed in. It never blocks
- * the close.
+ * card per finding. An operation counted twice shows its two lines and
+ * « Fusionner »; another finding opens the account it is fixed in. It never
+ * blocks the close.
  */
-export function IntegrityStep({ integrity }: { integrity: IntegrityState }) {
+export function IntegrityStep({
+  integrity,
+  onMerge,
+}: {
+  integrity: IntegrityState
+  onMerge: (merge: Merge) => void
+}) {
   if (integrity.isPending) {
     return <p className="text-muted-foreground">{INTEGRITY_WORDS.pending}</p>
   }
@@ -56,7 +67,15 @@ export function IntegrityStep({ integrity }: { integrity: IntegrityState }) {
         <CardRows aria-label="Points à vérifier">
           {findings.map((finding, index) => (
             <li key={index} data-code={finding.code}>
-              <FindingRow finding={finding} />
+              {finding.merge && finding.merge.candidates.length > 0 ? (
+                <MergePair
+                  expected={finding.merge.expected}
+                  bank={finding.merge.candidates[0]}
+                  onMerge={() => onMerge(finding.merge!)}
+                />
+              ) : (
+                <FindingRow finding={finding} />
+              )}
             </li>
           ))}
         </CardRows>
@@ -91,7 +110,9 @@ function FindingRow({ finding }: { finding: IntegrityFindingDto }) {
       </IconDisc>
     ),
     title: findingSubject(finding),
-    subtitle: <span>{findingText(finding)}</span>,
+    wrapTitle: true,
+    subtitle: findingText(finding),
+    wrapSubtitle: true,
     amount:
       finding.amountCents === null
         ? undefined

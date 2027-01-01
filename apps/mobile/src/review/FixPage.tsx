@@ -22,6 +22,7 @@ import { toastFailed } from '#/ui/Toast'
 import { Block, Line, Words } from './Lines'
 import { openPage, openReviewQueue } from './open'
 import { Integrity } from './Integrity'
+import type { ToMerge } from './Integrity'
 import { storeMonth, updateMonthClose } from './queries'
 
 /**
@@ -32,9 +33,11 @@ import { storeMonth, updateMonthClose } from './queries'
 export function FixBody({
   fix,
   review,
+  onMerge,
 }: {
   fix: FixKey
   review: MonthCloseDto
+  onMerge: (merge: ToMerge) => void
 }) {
   switch (fix) {
     case 'imports':
@@ -46,7 +49,7 @@ export function FixBody({
     case 'investments':
       return <Investments review={review} />
     case 'integrity':
-      return <Integrity month={review.month} />
+      return <Integrity month={review.month} onMerge={onMerge} />
   }
 }
 
