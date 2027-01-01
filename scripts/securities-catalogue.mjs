@@ -66,8 +66,13 @@ function download(folder) {
   }
 }
 
-const tag = (record, name) =>
-  new RegExp(`<${name}>([^<]*)</${name}>`).exec(record)?.[1] ?? ''
+/** What the first `<name>` of the record holds. */
+function tag(record, name) {
+  const from = record.indexOf(`<${name}>`)
+  if (from < 0) return ''
+  const start = from + name.length + 2
+  return record.slice(start, record.indexOf('<', start))
+}
 
 const unescaped = (text) =>
   text
