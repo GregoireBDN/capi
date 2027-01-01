@@ -1,6 +1,6 @@
 import { DEMO_KEYS, DEMO_STEPS, demoLasts } from '@capi/shared/guided-demo'
 import type { DemoPlay } from '@capi/shared/guided-demo-play'
-import { ArrowRight, RotateCcw } from 'lucide-react-native'
+import { ArrowRight, RotateCcw, X } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
 import { AccessibilityInfo, useWindowDimensions, View } from 'react-native'
 import Animated, {
@@ -63,7 +63,7 @@ export function GuidedDemo({ onLeave }: { onLeave: () => void }) {
             <TopKeys
               seen={play.over}
               onAgain={() => open(play.step)}
-              onSkip={() => open(DEMO_STEPS.length)}
+              onLeave={onLeave}
             />
             <Words key={`said-${play.step}`} step={play.step} />
             <Room play={play} turn={turn} />
@@ -126,20 +126,32 @@ function Filled({ ms }: { ms: number }) {
   )
 }
 
-/** « Revoir » once the gesture was seen, and « Passer ». */
+/** « Revoir » once the gesture was seen, and « Quitter », always there. */
 function TopKeys({
   seen,
   onAgain,
-  onSkip,
+  onLeave,
 }: {
   seen: boolean
   onAgain: () => void
-  onSkip: () => void
+  onLeave: () => void
 }) {
   const ink = useInk()
-  const key = { minHeight: 44, justifyContent: 'center' } as const
+  const key = {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  } as const
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        marginTop: 10,
+        marginBottom: 8,
+      }}
+    >
       <View
         style={{ opacity: seen ? 1 : 0 }}
         pointerEvents={seen ? 'auto' : 'none'}
@@ -152,13 +164,7 @@ function TopKeys({
             haptic.key()
             onAgain()
           }}
-          style={{
-            ...key,
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 8,
-            paddingRight: 12,
-          }}
+          style={{ ...key, paddingRight: 12 }}
         >
           <RotateCcw size={18} color={ink.soft} />
           <T size={17} weight={500} color={ink.soft}>
@@ -167,14 +173,22 @@ function TopKeys({
         </Press>
       </View>
       <Press
+        accessibilityLabel={DEMO_KEYS.leave}
         onPress={() => {
           haptic.key()
-          onSkip()
+          onLeave()
         }}
-        style={{ ...key, paddingLeft: 12 }}
+        style={{
+          ...key,
+          borderRadius: 22,
+          paddingLeft: 12,
+          paddingRight: 16,
+          backgroundColor: ink.veil,
+        }}
       >
-        <T size={17} weight={500} color={ink.soft}>
-          {DEMO_KEYS.skip}
+        <X size={18} color={ink.text} />
+        <T size={17} weight={600} color={ink.text}>
+          {DEMO_KEYS.leave}
         </T>
       </Press>
     </View>

@@ -161,10 +161,15 @@ const READING: DemoBeat[] = [
   wait(250),
 ]
 
-/** A question typed and sent, then its answer, left to be read. */
+/**
+ * A question typed and sent, then its answer, left to be read. What the
+ * assistant says it thinks of has the time to be read too.
+ */
 const asks = (chat: DemoChat, at: number, read: number): DemoBeat[] => {
   const bubble = DEMO_CHATS[chat][at]
   const typed = bubble.by === 'me' ? bubble.text : ''
+  const answer = DEMO_CHATS[chat][at + 1]
+  const thinks = answer.by === 'assistant' && answer.thinks !== undefined
   return [
     change({ typed }, typed.length * DEMO_LETTER_MS + 250),
     ...tap(
@@ -172,7 +177,7 @@ const asks = (chat: DemoChat, at: number, read: number): DemoBeat[] => {
       { typed: null, said: at + 1, thinking: true },
       at === 0 ? 450 : 200,
     ),
-    wait(450),
+    wait(thinks ? 1300 : 400),
     change({ thinking: false, said: at + 2 }, read),
   ]
 }
@@ -189,7 +194,7 @@ const makes = (
   device: DemoDevice,
 ): DemoBeat[] => [
   wait(400),
-  ...asks(chat, 0, 1700),
+  ...asks(chat, 0, 2000),
   ...asks(chat, 2, 800),
   change({ handless: true, ...(onPhone(device) && { page }) }, 450),
 ]
@@ -242,9 +247,9 @@ export const DEMO_STEPS: readonly DemoStep[] = [
     beats: () => [
       wait(400),
       ...opens('ask', 'ask'),
-      wait(500),
-      ...asks('capi', 0, 1900),
-      ...asks('capi', 2, 1700),
+      wait(400),
+      ...asks('capi', 0, 1600),
+      ...asks('capi', 2, 1500),
     ],
   },
   {
@@ -253,18 +258,18 @@ export const DEMO_STEPS: readonly DemoStep[] = [
     first: () => ({ page: 'assistant', chat: 'budget' }),
     beats: (device) => [
       ...makes('budget', 'budget', device),
-      change({ made: true }, 1700),
+      change({ made: true }, 1500),
     ],
   },
   {
-    title: 'Lance un projet.',
-    line: () => 'Elle prépare l’enveloppe, mois après mois.',
+    title: 'Prépare un voyage.',
+    line: () => 'Elle pense à tout, puis l’enregistre dans Capi.',
     first: () => ({ page: 'assistant', chat: 'project' }),
     beats: (device) => [
       ...makes('project', 'envelopes', device),
-      change({ made: true }, 700),
-      ...DEMO_ENVELOPE.months.map((_, at) => change({ months: at + 1 }, 260)),
-      wait(600),
+      change({ made: true }, 800),
+      ...DEMO_ENVELOPE.months.map((_, at) => change({ months: at + 1 }, 230)),
+      wait(500),
     ],
   },
   {
@@ -323,12 +328,12 @@ export const DEMO_STEPS: readonly DemoStep[] = [
   },
 ]
 
-/** The keys under the demo and over it. */
+/** The keys under the demo and over it; « Quitter » is always there. */
 export const DEMO_KEYS = {
   back: 'Retour',
   next: 'Suivant',
   again: 'Revoir',
-  skip: 'Passer',
+  leave: 'Quitter',
 } as const
 
 /** The last screen: what to do now that one knows. */

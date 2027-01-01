@@ -32,7 +32,17 @@ import Svg, { Path } from 'react-native-svg'
 import { mix, useTheme } from '#/lib/theme'
 import { Disc } from '#/ui/Disc'
 import { Pops, useLasts } from './motion'
-import { BIG, Card, Count, Label, Line, PageTop, S, Spot } from './parts'
+import {
+  BIG,
+  Card,
+  Count,
+  Label,
+  Line,
+  PageTop,
+  S,
+  Spot,
+  TripDisc,
+} from './parts'
 import { useStage } from './use-stage'
 
 interface MenuRow {
@@ -139,27 +149,50 @@ export function Owed() {
 
 const TRACK = 52
 
-/** « Réserves »: the envelope the assistant made flies to its day. */
+/** An expense of the trip, kept in its envelope. */
+function TripLine({ at }: { at: number }) {
+  const theme = useTheme()
+  const { tight } = useStage()
+  const { label, icon, cents } = DEMO_ENVELOPE.lines[at]
+  return (
+    <View
+      style={{
+        minHeight: tight ? 42 : 52,
+        marginTop: tight ? 6 : 8,
+        paddingHorizontal: 16,
+        borderRadius: 18,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        backgroundColor: theme.card,
+        boxShadow: theme.shadow,
+      }}
+    >
+      <TripDisc icon={icon} />
+      <S weight={500} style={{ flex: 1 }}>
+        {label}
+      </S>
+      <S weight={600} tabular>
+        {formatWholeEuros(cents)}
+      </S>
+    </View>
+  )
+}
+
+/**
+ * « Réserves »: the envelope the assistant made, with each expense of the
+ * trip, flies to its day.
+ */
 export function Envelopes() {
   const theme = useTheme()
   const { scene } = useStage()
   const { label, color, targetCents, monthCents, months } = DEMO_ENVELOPE
   const aside = scene.months * monthCents
+  const month = scene.months > 0 ? months[scene.months - 1] : 'Décembre'
   return (
     <>
       <PageTop icon={PiggyBank} title="Réserves" />
-      <Label>
-        {scene.months === 0
-          ? 'De côté'
-          : `De côté en ${months[scene.months - 1].toLowerCase()}`}
-      </Label>
-      <Count
-        {...BIG}
-        value={aside}
-        ms={240}
-        format={formatWholeEuros}
-        style={{ marginBottom: 14 }}
-      />
+      {!scene.made && <Label>Rien de côté pour l’instant</Label>}
       {scene.made && (
         <Pops>
           <Card style={{ paddingHorizontal: 18, paddingVertical: 16 }}>
@@ -177,12 +210,26 @@ export function Envelopes() {
             <View
               style={{ flexDirection: 'row', justifyContent: 'space-between' }}
             >
-              <Label>{formatWholeEuros(targetCents)}</Label>
-              <Label>pour juin</Label>
+              <Count
+                size={16.5}
+                color={theme.muted}
+                value={aside}
+                ms={240}
+                format={(cents) =>
+                  `${formatWholeEuros(cents)} sur ${formatWholeEuros(targetCents)}`
+                }
+              />
+              <Label>{month}</Label>
             </View>
           </Card>
         </Pops>
       )}
+      {scene.made &&
+        DEMO_ENVELOPE.lines.map(({ label: line }, at) => (
+          <Pops key={line} after={(at + 1) * 90}>
+            <TripLine at={at} />
+          </Pops>
+        ))}
     </>
   )
 }

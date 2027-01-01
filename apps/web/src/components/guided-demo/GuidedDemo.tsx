@@ -4,7 +4,7 @@ import type { DemoPlay } from '@capi/shared/guided-demo-play'
 import { Button } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { useNavigate } from '@tanstack/react-router'
-import { ArrowRightIcon, RotateCcwIcon } from 'lucide-react'
+import { ArrowRightIcon, RotateCcwIcon, XIcon } from 'lucide-react'
 import { useEffect } from 'react'
 import { iris, irisFrom } from '#/lib/iris'
 import { ROUTES } from '#/lib/routes'
@@ -33,17 +33,18 @@ export function GuidedDemo() {
   )
 }
 
-/** ← and → go from a step to the next, as the keys do. */
-function useArrows(onBack: () => void, onNext: () => void) {
+/** ← and → go from a step to the next, as the keys do, and Esc leaves. */
+function useKeys(onBack: () => void, onNext: () => void, onLeave: () => void) {
   useEffect(() => {
     const press = (event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey) return
       if (event.key === 'ArrowLeft') onBack()
       if (event.key === 'ArrowRight') onNext()
+      if (event.key === 'Escape') onLeave()
     }
     window.addEventListener('keydown', press)
     return () => window.removeEventListener('keydown', press)
-  }, [onBack, onNext])
+  }, [onBack, onNext, onLeave])
 }
 
 function Demo({ device }: { device: DemoDevice }) {
@@ -62,7 +63,7 @@ function Demo({ device }: { device: DemoDevice }) {
     if (last) iris(() => open(DEMO_STEPS.length))
     else open(play.step + 1)
   }
-  useArrows(back, next)
+  useKeys(back, next, leave)
   if (ended) {
     return (
       <div className="welcome-blue min-h-0 flex-1 pt-3">
@@ -89,11 +90,11 @@ function Demo({ device }: { device: DemoDevice }) {
           </Button>
           <Button
             variant="secondary"
-            ghost
-            className="-mr-2.5"
-            onClick={() => iris(() => open(DEMO_STEPS.length))}
+            iconStart={<XIcon aria-hidden />}
+            className="rounded-full"
+            onClick={leave}
           >
-            {DEMO_KEYS.skip}
+            {DEMO_KEYS.leave}
           </Button>
         </div>
       </div>

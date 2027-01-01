@@ -9,7 +9,13 @@ export type DemoChat = 'capi' | 'budget' | 'project'
 export type DemoBubble =
   | { by: 'me'; text: string }
   | { by: 'capi'; answer: 'month-end' | 'restaurants' }
-  | { by: 'assistant'; text: string; card?: 'budget' | 'envelope' }
+  | {
+      by: 'assistant'
+      text: string
+      card?: 'budget' | 'trip'
+      /** What it thinks of before it answers, beside the three dots. */
+      thinks?: string
+    }
 
 export const DEMO_CHATS: Readonly<Record<DemoChat, readonly DemoBubble[]>> = {
   capi: [
@@ -19,24 +25,32 @@ export const DEMO_CHATS: Readonly<Record<DemoChat, readonly DemoBubble[]>> = {
     { by: 'capi', answer: 'restaurants' },
   ],
   budget: [
-    { by: 'me', text: 'Fais-moi un budget pour décembre' },
+    {
+      by: 'me',
+      text: 'Je veux mettre 200 € de côté par mois. Tu me fais un budget ?',
+    },
     {
       by: 'assistant',
-      text: 'D’après tes derniers mois, je te propose :',
+      thinks: 'Je relis tes six derniers mois…',
+      text: 'Ça passe, si tu t’en tiens à ça :',
       card: 'budget',
     },
-    { by: 'me', text: 'Oui, vas-y' },
+    { by: 'me', text: 'Parfait, enregistre-le' },
     { by: 'assistant', text: 'C’est fait, ton budget est dans Capi.' },
   ],
   project: [
-    { by: 'me', text: '600 € pour Lisbonne en juin ?' },
+    {
+      by: 'me',
+      text: 'Réfléchis à un budget détaillé pour quatre jours à Lisbonne en juin',
+    },
     {
       by: 'assistant',
-      text: 'Ça tient. Je te prépare une enveloppe :',
-      card: 'envelope',
+      thinks: 'Avion, hôtel, pastéis de nata…',
+      text: 'Compte 600 €, 100 € par mois :',
+      card: 'trip',
     },
-    { by: 'me', text: 'Parfait' },
-    { by: 'assistant', text: 'C’est fait, elle est dans Capi.' },
+    { by: 'me', text: 'Ok, enregistre-le dans Capi' },
+    { by: 'assistant', text: 'C’est fait, tout est dans Capi.' },
   ],
 }
 
@@ -92,4 +106,4 @@ export const DEMO_AI = {
 } as const
 
 /** How long a letter takes to be typed. */
-export const DEMO_LETTER_MS = 32
+export const DEMO_LETTER_MS = 20

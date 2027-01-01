@@ -95,9 +95,19 @@ describe('GuidedDemo (#1913)', () => {
     },
   )
 
+  it('is left at any moment', () => {
+    render(<GuidedDemo />)
+    press('Suivant')
+    press('Quitter')
+    expect(navigate).toHaveBeenCalledWith({ to: '/bienvenue', replace: true })
+    navigate.mockReset()
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(navigate).toHaveBeenCalledWith({ to: '/bienvenue', replace: true })
+  })
+
   it('ends on one’s own figures, or on Capi whole', async () => {
     render(<GuidedDemo />)
-    press('Passer')
+    for (const _ of DEMO_STEPS) press('Suivant')
     expect(title()).toBe(DEMO_END.title)
     press(DEMO_END.mine)
     expect(navigate).toHaveBeenCalledWith({ to: '/bienvenue', replace: true })

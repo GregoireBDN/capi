@@ -147,6 +147,7 @@ describe('the figures', () => {
     expect(DEMO_ENVELOPE.monthCents * DEMO_ENVELOPE.months.length).toBe(
       DEMO_ENVELOPE.targetCents,
     )
+    expect(sum(DEMO_ENVELOPE.lines)).toBe(DEMO_ENVELOPE.targetCents)
     const left = DEMO_BUDGETS.map(({ spentCents, limitCents }) => ({
       cents: limitCents - spentCents,
     }))
@@ -163,6 +164,7 @@ describe('the figures', () => {
       ...Object.values(DEMO_CATEGORIES),
       ...DEMO_MONTH_END.rows,
       DEMO_ENVELOPE,
+      ...DEMO_ENVELOPE.lines,
     ]
     for (const { icon } of icons)
       expect(CATEGORY_ICON_LABELS).toHaveProperty(icon)

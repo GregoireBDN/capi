@@ -12,11 +12,9 @@ import { formatWholeEuros } from '@capi/shared/money'
 import { Check } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
-import { categoryIcon } from '#/lib/icons'
 import { useTheme } from '#/lib/theme'
-import { Disc } from '#/ui/Disc'
 import { AiLogo, useAiColors } from './AiLogo'
-import { CategoryDisc, S } from './parts'
+import { CategoryDisc, S, TripDisc } from './parts'
 import { useStage } from './use-stage'
 import { Bubbles, Coming, Dots, Field, Mine } from './talk-parts'
 
@@ -81,7 +79,7 @@ export function Assistant() {
                       {bubble.text}
                     </S>
                     {bubble.card === 'budget' && <BudgetCard />}
-                    {bubble.card === 'envelope' && <EnvelopeCard />}
+                    {bubble.card === 'trip' && <TripCard />}
                   </AiSays>
                 )
               )}
@@ -90,7 +88,7 @@ export function Assistant() {
           {scene.thinking && (
             <Coming>
               <AiSays>
-                <Dots color={ai.ink} />
+                <Thinks />
               </AiSays>
             </Coming>
           )}
@@ -106,6 +104,23 @@ export function Assistant() {
           onKey: ai.page,
         }}
       />
+    </View>
+  )
+}
+
+/** The three dots, and what it thinks of. */
+function Thinks() {
+  const ai = useAiColors()
+  const { scene } = useStage()
+  const next = DEMO_CHATS[scene.chat].at(scene.said)
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <Dots color={ai.ink} />
+      {next?.by === 'assistant' && next.thinks && (
+        <S size={17} color={`${ai.ink}99`}>
+          {next.thinks}
+        </S>
+      )}
     </View>
   )
 }
@@ -142,7 +157,7 @@ function CardLine({
   label,
   amount,
 }: {
-  disc?: ReactNode
+  disc: ReactNode
   label: string
   amount: string
 }) {
@@ -150,7 +165,7 @@ function CardLine({
   return (
     <View
       style={{
-        minHeight: disc ? 48 : 34,
+        minHeight: 48,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 11,
@@ -180,19 +195,16 @@ const BudgetCard = () => (
   </AiCard>
 )
 
-function EnvelopeCard() {
-  const { label, icon, color, targetCents, monthCents } = DEMO_ENVELOPE
-  return (
-    <AiCard>
+/** The trip's budget, expense by expense. */
+const TripCard = () => (
+  <AiCard>
+    {DEMO_ENVELOPE.lines.map(({ label, icon, cents }) => (
       <CardLine
-        disc={<Disc icon={categoryIcon(icon)} color={color} solid size={40} />}
+        key={label}
+        disc={<TripDisc icon={icon} />}
         label={label}
-        amount={formatWholeEuros(targetCents)}
+        amount={formatWholeEuros(cents)}
       />
-      <CardLine
-        label="De janvier à juin"
-        amount={`${formatWholeEuros(monthCents)} par mois`}
-      />
-    </AiCard>
-  )
-}
+    ))}
+  </AiCard>
+)

@@ -106,7 +106,7 @@ export const DEMO_BUDGETS: readonly DemoBudget[] = [
 ]
 export const DEMO_BUDGET_LEFT_CENTS = 34000
 
-/** The envelope it makes: so much a month until its day. */
+/** The envelope it makes: so much a month until its day, line by line. */
 export const DEMO_ENVELOPE = {
   label: 'Lisbonne',
   icon: 'plane',
@@ -114,6 +114,13 @@ export const DEMO_ENVELOPE = {
   targetCents: 60000,
   monthCents: 10000,
   months: ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin'],
+  lines: [
+    { label: 'Logement', icon: 'house', cents: 22000 },
+    { label: 'Avion', icon: 'plane', cents: 17000 },
+    { label: 'Repas', icon: 'utensils', cents: 12000 },
+    { label: 'Visites', icon: 'ticket', cents: 6000 },
+    { label: 'Pastéis de nata', icon: 'coffee', cents: 3000 },
+  ],
 } as const
 
 /** How the month ends: what is there, what is to come. */

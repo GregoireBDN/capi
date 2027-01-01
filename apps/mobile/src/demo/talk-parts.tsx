@@ -26,7 +26,15 @@ export interface Talking {
 }
 
 /** The words being typed, one letter after the other. */
-function Typed({ text, color }: { text: string; color: string }) {
+function Typed({
+  text,
+  color,
+  long,
+}: {
+  text: string
+  color: string
+  long: boolean
+}) {
   const [length, setLength] = useState(0)
   useEffect(() => {
     if (length >= text.length) return
@@ -34,13 +42,16 @@ function Typed({ text, color }: { text: string; color: string }) {
     return () => clearTimeout(timer)
   }, [length, text])
   return (
-    <S size={17} color={color} numberOfLines={1}>
+    <S size={17} color={color} numberOfLines={long ? undefined : 1}>
       {text.slice(0, length)}|
     </S>
   )
 }
 
-/** The field of a conversation: what is typed in it, and its arrow. */
+/**
+ * The field of a conversation: what is typed in it, and its arrow. The
+ * assistant's grows with a long request.
+ */
 export function Field({
   empty,
   colors,
@@ -56,7 +67,7 @@ export function Field({
   return (
     <View
       style={{
-        height: 56,
+        minHeight: 56,
         borderRadius: 28,
         paddingLeft: 18,
         paddingRight: 8,
@@ -68,13 +79,18 @@ export function Field({
       }}
     >
       {raised && <Search size={22} color={colors.key} />}
-      <View style={{ flex: 1 }}>
+      <View style={{ flex: 1, paddingVertical: 8 }}>
         {scene.typed === null ? (
           <S size={17} color={colors.soft}>
             {empty}
           </S>
         ) : (
-          <Typed key={scene.typed} text={scene.typed} color={colors.text} />
+          <Typed
+            key={scene.typed}
+            text={scene.typed}
+            color={colors.text}
+            long={!raised}
+          />
         )}
       </View>
       <Spot
@@ -83,6 +99,8 @@ export function Field({
           width: 40,
           height: 40,
           borderRadius: 20,
+          alignSelf: 'flex-end',
+          marginBottom: 8,
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: colors.key,

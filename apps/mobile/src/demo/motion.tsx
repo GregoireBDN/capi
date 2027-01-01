@@ -16,10 +16,18 @@ export function useLasts() {
 }
 
 /** Something that arrives on the page, coming up a little. */
-export function Pops({ children }: { children: ReactNode }) {
+export function Pops({
+  after = 0,
+  children,
+}: {
+  after?: number
+  children: ReactNode
+}) {
   const still = useReducedMotion()
   return (
-    <Animated.View entering={still ? undefined : FadeInDown.duration(380)}>
+    <Animated.View
+      entering={still ? undefined : FadeInDown.duration(380).delay(after)}
+    >
       {children}
     </Animated.View>
   )

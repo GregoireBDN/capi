@@ -1,4 +1,7 @@
-import { DEMO_CATEGORIES } from '@capi/shared/guided-demo-figures'
+import {
+  DEMO_CATEGORIES,
+  DEMO_ENVELOPE,
+} from '@capi/shared/guided-demo-figures'
 import type { DemoCategoryKey, DemoRow } from '@capi/shared/guided-demo-figures'
 import type { DemoTarget } from '@capi/shared/guided-demo'
 import { formatCents } from '@capi/shared/money'
@@ -267,3 +270,8 @@ export function ActionKey({
     </Spot>
   )
 }
+
+/** An expense of the trip, in the envelope's colour. */
+export const TripDisc = ({ icon }: { icon: string }) => (
+  <Disc icon={categoryIcon(icon)} color={DEMO_ENVELOPE.color} size={36} />
+)

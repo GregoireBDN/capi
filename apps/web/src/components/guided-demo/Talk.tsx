@@ -22,11 +22,11 @@ import { useEffect, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { Mosaic } from '#/components/search'
 import { AiLogo } from './AiLogo'
-import { CategoryDisc, Count, Figure, Spot, inColor } from './parts'
+import { CategoryDisc, Count, Figure, Spot, TripDisc, inColor } from './parts'
 import { useStage } from './use-stage'
 
 /** The words being typed, one letter after the other. */
-function Typed({ text }: { text: string }) {
+function Typed({ text, long }: { text: string; long: boolean }) {
   const [length, setLength] = useState(0)
   useEffect(() => {
     if (length >= text.length) return
@@ -34,35 +34,38 @@ function Typed({ text }: { text: string }) {
     return () => clearTimeout(timer)
   }, [length, text])
   return (
-    <span className="truncate">
+    <span className={cn(!long && 'truncate')}>
       {text.slice(0, length)}
       <span className="ml-px animate-pulse font-normal">|</span>
     </span>
   )
 }
 
-/** The field of a conversation: what is typed in it, and its arrow. */
+/**
+ * The field of a conversation: what is typed in it, and its arrow. The
+ * assistant's grows with a long request.
+ */
 function Field({ empty, quiet }: { empty: string; quiet: boolean }) {
   const { scene } = useStage()
   return (
     <div
       className={cn(
-        'flex h-[56px] shrink-0 items-center gap-[12px] rounded-full pr-[8px] pl-[18px] text-[17px]',
+        'flex min-h-[56px] shrink-0 items-center gap-[12px] rounded-[28px] pr-[8px] pl-[18px] text-[17px]',
         quiet ? 'bg-(--ai-bubble)' : 'card-surface',
       )}
     >
       {!quiet && <SearchIcon className="text-primary size-[22px] shrink-0" />}
-      <span className="flex min-w-0 flex-1">
+      <span className="flex min-w-0 flex-1 py-[8px] leading-[1.25]">
         {scene.typed === null ? (
           <span className="opacity-60">{empty}</span>
         ) : (
-          <Typed key={scene.typed} text={scene.typed} />
+          <Typed key={scene.typed} text={scene.typed} long={quiet} />
         )}
       </span>
       <Spot
         name="send"
         className={cn(
-          'grid size-[40px] shrink-0 place-items-center rounded-full',
+          'mb-[8px] grid size-[40px] shrink-0 place-items-center self-end rounded-full',
           quiet ? 'bg-(--ai-ink) text-(--ai-page)' : 'key-primary',
         )}
       >
@@ -309,7 +312,7 @@ export function Assistant() {
                   <>
                     {bubble.text}
                     {bubble.card === 'budget' && <BudgetCard />}
-                    {bubble.card === 'envelope' && <EnvelopeCard />}
+                    {bubble.card === 'trip' && <TripCard />}
                   </>
                 )}
               </AiSays>
@@ -319,7 +322,10 @@ export function Assistant() {
         {scene.thinking && (
           <Coming>
             <AiSays>
-              <Dots />
+              <div className="flex items-center gap-[10px]">
+                <Dots />
+                <Thinks />
+              </div>
             </AiSays>
           </Coming>
         )}
@@ -327,6 +333,14 @@ export function Assistant() {
       <Field empty={DEMO_FIELDS.assistant} quiet />
     </div>
   )
+}
+
+/** What it thinks of, while it does. */
+function Thinks() {
+  const { scene } = useStage()
+  const next = DEMO_CHATS[scene.chat].at(scene.said)
+  if (next?.by !== 'assistant' || !next.thinks) return null
+  return <span className="opacity-60">{next.thinks}</span>
 }
 
 function AiSays({ children }: { children: ReactNode }) {
@@ -341,38 +355,48 @@ function AiSays({ children }: { children: ReactNode }) {
 const card =
   'mt-[10px] rounded-[18px] bg-(--ai-card) px-[14px] py-[6px] shadow-[0_1px_2px_#0000001a,0_8px_20px_-14px_#00000059]'
 
-function BudgetCard() {
+/** A line of a card: what it is, and its amount. */
+function CardLine({
+  disc,
+  label,
+  cents,
+}: {
+  disc: ReactNode
+  label: string
+  cents: number
+}) {
   return (
-    <div className={card}>
-      {DEMO_BUDGETS.map(({ category, limitCents }) => (
-        <p key={category} className="flex min-h-[48px] items-center gap-[11px]">
-          <CategoryDisc of={category} />
-          <span className="flex-1">{DEMO_CATEGORIES[category].name}</span>
-          <b className="font-semibold tabular-nums">
-            {formatWholeEuros(limitCents)}
-          </b>
-        </p>
-      ))}
-    </div>
+    <p className="flex min-h-[48px] items-center gap-[11px]">
+      {disc}
+      <span className="flex-1">{label}</span>
+      <b className="font-semibold tabular-nums">{formatWholeEuros(cents)}</b>
+    </p>
   )
 }
 
-function EnvelopeCard() {
-  const { label, icon, color, targetCents, monthCents } = DEMO_ENVELOPE
-  const Icon = categoryIconComponent(icon)
-  return (
-    <div className={cn(card, 'py-[14px]')}>
-      <p className="flex items-center gap-[11px]">
-        <IconDisc color={color} size="lg">
-          <Icon />
-        </IconDisc>
-        <span className="flex-1 font-semibold">{label}</span>
-        <b className="font-semibold">{formatWholeEuros(targetCents)}</b>
-      </p>
-      <p className="mt-[10px] flex justify-between">
-        <span>De janvier à juin</span>
-        <b className="font-semibold">{formatWholeEuros(monthCents)} par mois</b>
-      </p>
-    </div>
-  )
-}
+const BudgetCard = () => (
+  <div className={card}>
+    {DEMO_BUDGETS.map(({ category, limitCents }) => (
+      <CardLine
+        key={category}
+        disc={<CategoryDisc of={category} />}
+        label={DEMO_CATEGORIES[category].name}
+        cents={limitCents}
+      />
+    ))}
+  </div>
+)
+
+/** The trip's budget, expense by expense. */
+const TripCard = () => (
+  <div className={card}>
+    {DEMO_ENVELOPE.lines.map(({ label, icon, cents }) => (
+      <CardLine
+        key={label}
+        disc={<TripDisc icon={icon} />}
+        label={label}
+        cents={cents}
+      />
+    ))}
+  </div>
+)

@@ -4,8 +4,9 @@
 
 ## In short
 
-- **Seven gestures, 4 to 12 seconds each**: give a statement, ask Capi a question, have an assistant write the budget, then an envelope, correct a category once, share an expense, go back along the curve of the net worth. Then « À toi. »: « Mettre mes chiffres » (back to the three ways), « Revoir la démo », and « Me promener dans l'exemple », the free visit of [`example.md`](example.md).
+- **Seven gestures, 4 to 12 seconds each**: give a statement, ask Capi a question, have an assistant write the budget, then think of a whole trip, correct a category once, share an expense, go back along the curve of the net worth. Then « À toi. »: « Mettre mes chiffres » (back to the three ways), « Revoir la démo », and « Me promener dans l'exemple », the free visit of [`example.md`](example.md).
 - **They show what Capi has and other apps do not** (the owner: « on comprend pas trop la valeur ajoutée par rapport à n'importe quelle app »): a step that any budget app could show is not worth one.
+- **« Quitter » at any moment** (the owner, 2027-01-01: « si on a marre de regarder la démo, on peut arrêter »): over every gesture, on the right, one touch back to the welcome's three ways; Esc on a computer.
 - **Nothing is read and nothing is written**: made-up figures of its own, never the example account's, whose month is empty on its first days. No request leaves but the one that opens the free visit.
 - **A picture**: nothing in the small screen can be touched, and a screen reader hears the words of the step instead.
 
@@ -26,13 +27,13 @@ Each app draws the pages from the scene alone, in `components/guided-demo/` (web
 - **Capi is drawn at its real width** (390 on a phone, 1180 on a computer), then made as small as its case. Under 640 high its pages are tighter (`DEMO_TIGHT`), under 500 they drop what is not the gesture.
 - **A computer** is a window of 768 and more with a mouse; anything else gets the phone. There, the assistant's conversation is beside Capi's page, which changes as they talk.
 - **Reduced motion**: the finger does not travel, figures and bars are there at once; the steps play all the same.
-- ← and → go from a step to the next on a computer; in the app, the swipe from the left edge goes back.
+- ← and → go from a step to the next on a computer, Esc leaves; in the app, the swipe from the left edge goes back.
 
 To change a step: its beats in `DEMO_STEPS`, then `guided-demo.test.ts`, which plays every step and checks its places, its length and its last scene.
 
 ## The made-up assistant
 
-« ChatGépéto », a black cat, « Promis, je ne mens jamais. » (the owner, 2027-01-01: « invente une fausse IA […] qui ressemble tellement à la réalité que ça rend un peu comique »). Its name, colours and cat are `DEMO_AI`. **Never a real assistant's name nor its logo**: the app goes through Apple's review, and only Claude really links today ([assistants](mcp.md)), so the words say « ton IA ». What it does is what the real link does: it proposes, one agrees, then it writes (`set_budget_targets`, `create_envelope`). Capi's own assistant only answers, as it does today ([assistant](assistant.md)).
+« ChatGépéto », a black cat, « Promis, je ne mens jamais. » (the owner, 2027-01-01: « invente une fausse IA […] qui ressemble tellement à la réalité que ça rend un peu comique »). Its name, colours and cat are `DEMO_AI`. **Never a real assistant's name nor its logo**: the app goes through Apple's review, and only Claude really links today ([assistants](mcp.md)), so the words say « ton IA ». It is asked real requests (the owner, 2027-01-01: « des questions un peu plus complexes […] réfléchis à un budget détaillé pour un voyage à Lisbonne. Et ensuite, ok, enregistre-le dans Capi »): a budget that leaves 200 € a month, then a trip expense by expense. It says what it thinks of (`thinks`), proposes, and writes once one agrees, as the real link does (`set_budget_targets`, `create_envelope` with its `estimate`, whose lines the envelope keeps). Capi's own assistant only answers, as it does today ([assistant](assistant.md)).
 
 ## Not proven
 

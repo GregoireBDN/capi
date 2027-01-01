@@ -1,5 +1,8 @@
 import type { DemoCategoryKey, DemoRow } from '@capi/shared/guided-demo-figures'
-import { DEMO_CATEGORIES } from '@capi/shared/guided-demo-figures'
+import {
+  DEMO_CATEGORIES,
+  DEMO_ENVELOPE,
+} from '@capi/shared/guided-demo-figures'
 import type { DemoTarget } from '@capi/shared/guided-demo'
 import { formatCents } from '@capi/shared/money'
 import { IconDisc } from '@capi/ui'
@@ -202,3 +205,13 @@ export function Label({ className, ...props }: ComponentProps<'p'>) {
 /** A key of Capi's, as wide as what holds it. */
 export const keyLook =
   'key-primary flex min-h-[52px] items-center justify-center gap-[9px] rounded-full text-[18px] font-semibold [&_svg]:size-[22px]'
+
+/** An expense of the trip, in the envelope's colour. */
+export function TripDisc({ icon }: { icon: string }) {
+  const Icon = categoryIconComponent(icon)
+  return (
+    <IconDisc color={DEMO_ENVELOPE.color} tone="tint" size="md">
+      <Icon />
+    </IconDisc>
+  )
+}

@@ -36,6 +36,7 @@ import {
   Line,
   PageTop,
   Spot,
+  TripDisc,
   inColor,
 } from './parts'
 import { useStage } from './use-stage'
@@ -134,23 +135,20 @@ export function Owed() {
   )
 }
 
-/** « Réserves »: the envelope the assistant made flies to its day. */
+/**
+ * « Réserves »: the envelope the assistant made, with each expense of the
+ * trip, flies to its day.
+ */
 export function Envelopes() {
   const { scene } = useStage()
-  const { label, color, targetCents, monthCents, months } = DEMO_ENVELOPE
+  const { label, color, targetCents, monthCents, months, lines } = DEMO_ENVELOPE
   const aside = scene.months * monthCents
   const share = aside / targetCents
+  const month = scene.months > 0 ? months[scene.months - 1] : 'Décembre'
   return (
     <>
       <PageTop icon={PiggyBankIcon} title="Réserves" />
-      <Label>
-        {scene.months === 0
-          ? 'De côté'
-          : `De côté en ${months[scene.months - 1].toLowerCase()}`}
-      </Label>
-      <Figure className="mt-[2px] mb-[18px]">
-        <Count value={aside} ms={240} format={formatWholeEuros} />
-      </Figure>
+      {!scene.made && <Label>Rien de côté pour l’instant</Label>}
       {scene.made && (
         <Card className="demo-pops px-[18px] py-[16px]">
           <div style={inColor(color)}>
@@ -172,11 +170,31 @@ export function Envelopes() {
               </div>
             </div>
             <p className="text-muted-foreground mt-[10px] flex justify-between text-[16.5px]">
-              <span>{formatWholeEuros(targetCents)}</span>
-              <span>pour juin</span>
+              <span>
+                <Count value={aside} ms={240} format={formatWholeEuros} /> sur{' '}
+                {formatWholeEuros(targetCents)}
+              </span>
+              <span>{month}</span>
             </p>
           </div>
         </Card>
+      )}
+      {scene.made && (
+        <div className="mt-[10px] grid gap-[8px] group-data-tight/demo:mt-[8px] group-data-tight/demo:gap-[6px]">
+          {lines.map(({ label: line, icon, cents }, at) => (
+            <div
+              key={line}
+              className="demo-pops card-surface flex min-h-[52px] items-center gap-[12px] rounded-[18px] px-[16px] text-[18px] group-data-tight/demo:min-h-[42px]"
+              style={{ animationDelay: `${(at + 1) * 90}ms` }}
+            >
+              <TripDisc icon={icon} />
+              <span className="flex-1 font-medium">{line}</span>
+              <span className="font-semibold tabular-nums">
+                {formatWholeEuros(cents)}
+              </span>
+            </div>
+          ))}
+        </div>
       )}
     </>
   )
