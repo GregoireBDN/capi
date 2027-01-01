@@ -101,7 +101,7 @@ export function MealVoucherAccount({
           end={
             rows.length > 0 && (
               <SeePill
-                label="Tout voir"
+                label="Voir"
                 to={ROUTES.transactions}
                 search={{ account: account.id, month: ALL_MONTHS }}
               />

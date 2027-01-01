@@ -110,11 +110,13 @@ export function AccountDetails({
               leading={
                 <IconDisc
                   size="lg"
-                  className={
-                    item.warning
-                      ? 'bg-warning/15 text-warning-foreground dark:text-warning'
-                      : undefined
-                  }
+                  // Blue as in the app and Réglages, amber when it waits.
+                  {...(item.warning
+                    ? {
+                        className:
+                          'bg-warning/15 text-warning-foreground dark:text-warning',
+                      }
+                    : { color: 'var(--primary)', tone: 'tint' })}
                 >
                   <item.icon />
                 </IconDisc>
