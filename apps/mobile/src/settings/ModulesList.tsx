@@ -2,6 +2,7 @@ import {
   childrenOn,
   MODULE_GLYPHS,
   moduleChildren,
+  soonLast,
 } from '@capi/shared/module-settings'
 import { MODULE_GROUPS, MODULES } from '@capi/shared/modules'
 import type { ModuleId, ModuleStates } from '@capi/shared/modules'
@@ -24,10 +25,12 @@ interface ModuleRowProps {
   states: ModuleStates
   /** The module whose switched-off page led here. */
   marked?: ModuleId
+  /** Closed to the account (`EARLY_MODULES`). */
+  soon?: boolean
   onSwitch: (id: ModuleId, on: boolean) => void
 }
 
-function ModuleRow({ id, states, marked, onSwitch }: ModuleRowProps) {
+function ModuleRow({ id, states, marked, soon, onSwitch }: ModuleRowProps) {
   const theme = useTheme()
   return (
     <TileSwitchRow
@@ -36,6 +39,7 @@ function ModuleRow({ id, states, marked, onSwitch }: ModuleRowProps) {
       title={MODULES[id].label}
       line={MODULES[id].explainer}
       marked={marked === id}
+      soon={soon}
       value={states[id]}
       onChange={(on) => onSwitch(id, on)}
     />
@@ -100,7 +104,9 @@ export function ModuleParts({
   const { modules, states, onSwitch } = useModuleSwitch()
   const isClosed = useModuleClosed()
   if (!states) return <Unread modules={modules} />
-  const inside = moduleChildren(parent).filter((id) => !isClosed(id))
+  const inside = soonLast(
+    moduleChildren(parent).map((id) => ({ id, soon: isClosed(id) })),
+  )
   return (
     <>
       <Card style={CARD}>
@@ -108,9 +114,10 @@ export function ModuleParts({
       </Card>
       <SettingsSection title="En détail">
         <Card style={CARD}>
-          {inside.map((id) => (
+          {inside.map(({ id, soon }) => (
             <ModuleRow
               key={id}
+              soon={soon}
               id={id}
               states={states}
               marked={marked}

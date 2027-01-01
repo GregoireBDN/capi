@@ -129,6 +129,7 @@ export function PickRow({
   label,
   trailing,
   pressed,
+  soon = false,
   onSelect,
 }: {
   leading: ReactNode
@@ -136,19 +137,22 @@ export function PickRow({
   trailing: ReactNode
   /** A choice ticked or not; left out for a row that goes on. */
   pressed?: boolean
+  /** Not open yet: greyed, it cannot be touched. */
+  soon?: boolean
   onSelect: () => void
 }) {
   return (
     <button
       type="button"
       aria-pressed={pressed}
+      disabled={soon}
       onClick={onSelect}
       className={cn(
         'flex min-h-[44px] w-full min-w-0 items-center gap-2.5 rounded-[0.9rem] px-2 text-left text-[0.8rem] font-semibold',
         'focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]',
         'transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none',
         'max-[359px]:gap-2 max-[359px]:px-1 max-[359px]:text-[0.7rem]',
-        pressed === false && 'text-muted-foreground',
+        (pressed === false || soon) && 'text-muted-foreground',
       )}
     >
       {leading}

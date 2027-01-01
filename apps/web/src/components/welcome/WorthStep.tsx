@@ -12,7 +12,7 @@ import {
 } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronRightIcon } from 'lucide-react'
-import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
+import { ACCOUNT_TYPE_ICONS, SoonBadge } from '#/components/shared'
 import { useAccountTypeClosed } from '#/lib/modules'
 import { accountsQuery } from '#/lib/queries'
 import { PickRow, PickRows } from './parts'
@@ -65,23 +65,26 @@ export function WorthStep({
             <section key={key} aria-label={family} className="space-y-1">
               <FamilyName color={COLORS[key]}>{family}</FamilyName>
               <PickRows>
-                {lines.map(({ kind, label, added, cents }) => {
+                {lines.map(({ kind, label, added, cents, soon }) => {
                   const { icon: Icon } = ACCOUNT_TYPE_ICONS[kind]
                   return (
                     <PickRow
                       key={kind}
                       label={label}
+                      soon={soon}
                       leading={
                         <IconDisc
-                          color={COLORS[key]}
-                          tone={added ? 'solid' : 'tint'}
+                          color={soon ? null : COLORS[key]}
+                          tone={soon ? 'muted' : added ? 'solid' : 'tint'}
                           size="sm"
                         >
                           <Icon />
                         </IconDisc>
                       }
                       trailing={
-                        cents !== null ? (
+                        soon ? (
+                          <SoonBadge />
+                        ) : cents !== null ? (
                           <span className="shrink-0 tabular-nums">
                             {formatWholeEuros(cents)}
                           </span>

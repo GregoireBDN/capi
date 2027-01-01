@@ -8,7 +8,7 @@ import type { ComponentType, ReactNode } from 'react'
 import type { GlyphName } from '@capi/shared/phosphor.gen'
 import type { SettingTone, SettingValue } from '@capi/shared/settings-list'
 import { Switch, IconDisc } from '@capi/ui'
-import { Glyph, SectionTitle } from '#/components/shared'
+import { Glyph, SectionTitle, SoonBadge } from '#/components/shared'
 
 /** The colour of a setting's disc, the same in the phone app (#1543). */
 const TONE_COLORS = {
@@ -258,6 +258,7 @@ export function SettingsSwitchRow({
   state,
   highlighted,
   checked,
+  soon = false,
   onCheckedChange,
   ...look
 }: RowLook & {
@@ -268,9 +269,23 @@ export function SettingsSwitchRow({
   /** The row a link led to. */
   highlighted?: boolean
   checked: boolean
+  /** Not open yet: greyed, « Bientôt » in the switch's place. */
+  soon?: boolean
   onCheckedChange: (checked: boolean) => void
 }) {
   const id = useId()
+  if (soon)
+    return (
+      <li className={cn(ROW, look.tile && 'min-h-[54px]')}>
+        <span className="opacity-50 grayscale">
+          <RowIcon {...look} />
+        </span>
+        <span className="text-muted-foreground min-w-0 flex-1">
+          <RowText title={title} state={state} />
+        </span>
+        <SoonBadge />
+      </li>
+    )
   return (
     <li
       id={rowId}

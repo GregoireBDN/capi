@@ -70,8 +70,8 @@ interface ListedModule {
 }
 
 /**
- * Whether `id` is closed to the account (`EARLY_MODULES`): shown nowhere,
- * not even as a switch. Unknown: open, the API refuses what is not.
+ * Whether `id` is closed to the account (`EARLY_MODULES`): only where it
+ * would be added, greyed with « Bientôt ». Unknown: open, the API refuses what is not.
  */
 export const isModuleClosed = (
   modules: readonly ListedModule[] | null | undefined,
@@ -94,3 +94,12 @@ export const statesOfModules = (
   moduleStates(
     Object.fromEntries(modules.map((state) => [state.id, state.enabled])),
   )
+
+/** What a closed module or kind of account says in place of its key. */
+export const SOON = 'Bientôt'
+
+/** What can be chosen first, what is to come after it. */
+export const soonLast = <T extends { soon: boolean }>(items: T[]): T[] => [
+  ...items.filter(({ soon }) => !soon),
+  ...items.filter(({ soon }) => soon),
+]

@@ -7,6 +7,7 @@
  */
 
 import type { AccountKind } from './dashboard'
+import { soonLast } from './module-settings'
 import { WELCOME_ACCOUNT_KINDS, WELCOME_KIND_NAMES } from './welcome'
 import type { WelcomeAccountKind } from './welcome'
 
@@ -63,6 +64,9 @@ export interface WorthLine {
   cents: number | null
 }
 
+/** A line in its family; `soon`, it cannot be added yet. */
+export type GroupedLine = WorthLine & { soon: boolean }
+
 /**
  * The kinds one a line. The first checking account is the one the welcome
  * started with: it is in the total, and its line is for another.
@@ -84,14 +88,19 @@ export function worthLines(accounts: readonly WorthAccount[]): WorthLine[] {
 }
 
 /**
- * The lines under their family's name, in the bar's order, but the kinds
- * closed to the account (`isAccountTypeClosed`).
+ * The lines under their family's name, in the bar's order. The kinds closed
+ * to the account (`isAccountTypeClosed`) come last, « Bientôt ».
  */
 export function worthGroups(
   accounts: readonly WorthAccount[],
   isClosed: (kind: WelcomeAccountKind) => boolean = () => false,
-): { key: WorthFamily; label: string; lines: WorthLine[] }[] {
-  const lines = worthLines(accounts).filter(({ kind }) => !isClosed(kind))
+): { key: WorthFamily; label: string; lines: GroupedLine[] }[] {
+  const lines = soonLast(
+    worthLines(accounts).map((line) => ({
+      ...line,
+      soon: isClosed(line.kind),
+    })),
+  )
   return FAMILY_NAMES.map(([key, label]) => ({
     key,
     label,

@@ -63,7 +63,7 @@ describe('ModulesSettings (#981)', () => {
     expect(toggle(/Enveloppes/)).toHaveAccessibleName(/De côté pour un projet/)
   })
 
-  it('has no row for a module closed to the account', () => {
+  it('says a module closed to the account is to come', () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <ModulesProvider
@@ -76,7 +76,10 @@ describe('ModulesSettings (#981)', () => {
       </QueryClientProvider>,
     )
     expect(toggle(/^PEA/)).not.toBeChecked()
-    expect(screen.queryByText('Crypto')).not.toBeInTheDocument()
+    expect(screen.queryByRole('switch', { name: /Crypto/ })).toBeNull()
+    expect(screen.getByText('Crypto').closest('li')).toHaveTextContent(
+      'Bientôt',
+    )
   })
 
   it('groups the modules under titled sections', () => {
