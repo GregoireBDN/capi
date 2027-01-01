@@ -1,5 +1,5 @@
 import { ASSISTANT_RULES } from '@capi/shared/access-labels'
-import { CAPABILITY_PANELS } from '@capi/shared/assistant-capabilities'
+import { openCapabilities } from '@capi/shared/assistant-capabilities'
 import type { Capability } from '@capi/shared/assistant-capabilities'
 import { Ban, Check, Sparkles } from 'lucide-react-native'
 import { useState } from 'react'
@@ -9,7 +9,7 @@ import { CAPABILITY_ICONS } from '#/assistants/icons'
 import { PanelPage } from '#/ui/PanelPage'
 import { haptic } from '#/lib/haptics'
 import { moduleTone } from '#/lib/module-tones'
-import { useModules } from '#/lib/queries'
+import { useModuleClosed, useModules } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { radii } from '#/lib/tokens'
 import { Disc } from '#/ui/Disc'
@@ -20,8 +20,6 @@ import { T, TIGHT_TEXT } from '#/ui/T'
 /** Under these widths the tiles' names are drawn smaller. */
 const SMALL = 350
 const USUAL = 390
-
-const ALL = CAPABILITY_PANELS.flatMap((panel) => panel.items)
 
 function Tile({
   capability,
@@ -84,10 +82,11 @@ function Tile({
 export default function CapabilitiesPanel() {
   const theme = useTheme()
   const isOn = useModules()
+  const parts = openCapabilities(useModuleClosed())
   const [open, setOpen] = useState<string | null>(null)
   const isOff = (capability: Capability) =>
     capability.module !== undefined && !isOn(capability.module)
-  const asked = ALL.find((capability) => capability.key === open)
+  const asked = parts.find((capability) => capability.key === open)
   return (
     <Sheet>
       <PanelPage title="Ce qu’il peut faire" foot={40}>
@@ -114,7 +113,7 @@ export default function CapabilitiesPanel() {
           )}
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', margin: -4 }}>
-          {ALL.map((capability) => (
+          {parts.map((capability) => (
             <Tile
               key={capability.key}
               capability={capability}

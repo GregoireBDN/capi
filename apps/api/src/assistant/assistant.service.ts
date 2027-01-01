@@ -1,10 +1,18 @@
 import { Injectable } from '@nestjs/common'
 import { ASSISTANT_STARTERS } from '@capi/shared/ask-capi'
-import { MODULES, moduleOfPath, type ModuleId } from '@capi/shared/modules'
+import {
+  moduleOfAccountType,
+  moduleOfPath,
+  MODULES,
+  type ModuleId,
+} from '@capi/shared/modules'
 import { parisToday } from '#/common/calendar'
 import { foldForMatch } from '#/common/fold-for-match'
 import { DatabaseService } from '#/database/database.service'
-import { ownModuleIsOn } from '#/database/request-scope/module-switches'
+import {
+  ownClosedModules,
+  ownModuleIsOn,
+} from '#/database/request-scope/module-switches'
 import { type Asked, linkTo, reply, type Reply } from './answers/answer'
 import { AnswerBook } from './answers/answer-book'
 import { drawnPeriod } from './answers/over-months'
@@ -70,7 +78,9 @@ export class AssistantService {
       }
     const others =
       heard.confidence === 'likely' && !going
-        ? offered(heard).filter((choice) => choice.intent !== intent)
+        ? offered(heard, await this.closed()).filter(
+            (choice) => choice.intent !== intent,
+          )
         : []
 
     const said = changed(heard.details, instead)
@@ -104,6 +114,13 @@ export class AssistantService {
 
   /** A switched-off module says so instead of answering (ADR 0013). */
   private async answer(intent: IntentId, asked: Asked): Promise<Reply> {
+    const closed = await this.closed()
+    const modules = [
+      intentOf(intent).module,
+      moduleOfAccountType(asked.details.accountType ?? ''),
+    ]
+    if (modules.some((module) => module && closed.includes(module)))
+      return reply('text', 'Capi ne suit pas encore ça.')
     const off = await this.switchedOff(intentOf(intent).module)
     if (off) return notShown(off)
     const answered = await this.book.answer(intent, asked)
@@ -123,7 +140,9 @@ export class AssistantService {
    * what is none of them.
    */
   private async unsure(heard: Reading): Promise<Reply> {
-    const known = offered(heard).filter(({ intent }) => intent !== ASK_CLAUDE)
+    const known = offered(heard, await this.closed()).filter(
+      ({ intent }) => intent !== ASK_CLAUDE,
+    )
     const off = await this.switchedOff(intentOf(ASK_CLAUDE).module)
     const choices = off
       ? known
@@ -134,6 +153,11 @@ export class AssistantService {
       choices,
       followUps: [...ASSISTANT_STARTERS],
     })
+  }
+
+  /** What is not open to this account yet: as if Capi did not have it. */
+  private closed(): Promise<readonly ModuleId[]> {
+    return ownClosedModules(this.database.db)
   }
 
   private async switchedOff(module?: ModuleId): Promise<ModuleId | null> {
@@ -182,8 +206,13 @@ function toLearn({ said, details }: Reading, answered: Reply): string | null {
   return found && lookedFor ? null : said.unknown
 }
 
-function offered({ choices }: Reading): Reply['choices'] {
+function offered(
+  { choices }: Reading,
+  closed: readonly ModuleId[],
+): Reply['choices'] {
   return choices.flatMap((intent) => {
+    const { module } = intentOf(intent)
+    if (module && closed.includes(module)) return []
     const label = CHOICE_LABELS[intent]
     return label ? [{ intent, label }] : []
   })

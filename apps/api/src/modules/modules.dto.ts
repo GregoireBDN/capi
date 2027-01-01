@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger'
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import {
   ArrayMaxSize,
   ArrayUnique,
@@ -15,6 +15,13 @@ export class ModuleStateDto {
 
   @ApiProperty({ type: Boolean, description: 'On for this user.' })
   enabled!: boolean
+
+  @ApiPropertyOptional({
+    type: Boolean,
+    description:
+      'Not open to this account yet: off, refused by the switch, and not shown, not even as a switch.',
+  })
+  closed?: boolean
 }
 
 /** Every module, in the registry's order. */

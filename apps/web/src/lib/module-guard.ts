@@ -1,5 +1,6 @@
 import { redirect } from '@tanstack/react-router'
 import { createIsomorphicFn, createServerFn } from '@tanstack/react-start'
+import { isModuleClosed } from '@capi/shared/module-settings'
 import { moduleOfPath } from '@capi/shared/modules'
 import { createClient } from '#/api/client'
 import { modulesControllerList } from '#/api'
@@ -130,6 +131,9 @@ export function requireModuleOf(
 ): void {
   const module = moduleOfPath(pathname)
   if (module && !isPageAllowed(pathname, modules)) {
+    // Closed to this account: it has no switch to lead to.
+    if (isModuleClosed(modules, module))
+      throw redirect({ to: ROUTES.dashboard })
     throw redirect({ to: ROUTES.settingsModules, search: { module } })
   }
 }
