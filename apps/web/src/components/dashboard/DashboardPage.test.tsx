@@ -787,6 +787,9 @@ describe('DashboardPage', () => {
       within(editor).getByRole('button', { name: 'Personnaliser' }),
     )
     // ↑ on the focused handle moves the element, like a drag.
+    await user.click(
+      within(editor).getByRole('button', { name: 'Changer l’ordre' }),
+    )
     within(editor).getByRole('button', { name: 'Déplacer Soldes' }).focus()
     await user.keyboard('{ArrowUp}')
     await user.click(
@@ -837,6 +840,9 @@ describe('DashboardPage', () => {
       )
     }
     // « Mon ordre »: PEA moved up, every account still shown, now in order.
+    await user.click(
+      within(editor).getByRole('button', { name: 'Changer l’ordre' }),
+    )
     within(editor).getByRole('button', { name: 'Déplacer PEA test' }).focus()
     await user.keyboard('{ArrowUp}')
     await user.click(

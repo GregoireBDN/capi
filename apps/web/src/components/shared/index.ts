@@ -26,5 +26,12 @@ export { GapBars } from './GapBars'
 export { PillChoice } from './PillChoice'
 export { OnFillDisc, VividCard } from './VividCard'
 export { reorder, useHold, useSortable } from './sortable'
-export { ArrangeKey } from './ArrangeKey'
+export {
+  ArrangeKey,
+  ArrangeLine,
+  MoveCover,
+  TREMBLING,
+  TREMBLING_ODD,
+  useArrange,
+} from './ArrangeKey'
 export { SoonBadge } from './SoonBadge'

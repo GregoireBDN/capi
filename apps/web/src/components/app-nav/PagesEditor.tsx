@@ -1,13 +1,8 @@
-import {
-  GripVerticalIcon,
-  LayoutGridIcon,
-  PanelLeftIcon,
-  PinIcon,
-} from 'lucide-react'
+import { LayoutGridIcon, PanelLeftIcon, PinIcon } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
 import { menuLook } from '@capi/shared/menu-list'
 import { NavTile, cn } from '@capi/ui'
-import { Glyph } from '#/components/shared'
+import { Glyph, TREMBLING, TREMBLING_ODD } from '#/components/shared'
 import { saveSidebarPages } from '#/lib/sidebar-pages'
 import type { SidebarPages } from '#/lib/sidebar-pages'
 import { isMenuPage, isSidebarFixed, navKey } from './nav-items'
@@ -19,7 +14,8 @@ import type { ListId, PageDrag, PageLists, Slot } from './page-lists'
  * « Modifier » on the computer's Menu (#1475, the owner's ask): two columns,
  * the sidebar's pages and the Menu's, one row per page. A row is dragged
  * inside its column or into the other one, so he chooses both where a page
- * is and the order; the dashboard stays pinned first in the sidebar. From
+ * is and the order; the dashboard stays pinned first in the sidebar. No grip
+ * (the owner, 2027-01-01): the rows that move tremble while this is open. From
  * the keyboard, ↑ ↓ move the focused row, ← → send it to the other column.
  * Saved at each move (`saveSidebarPages`): the sidebar follows at once.
  */
@@ -59,7 +55,7 @@ export function PagesEditor({
   const { drag, column, row, start } = usePageDrag(lists, move)
 
   const rows = (list: ListId) =>
-    lists[list].map((key) => {
+    lists[list].map((key, index) => {
       const item = items.get(key)
       if (!item) return null
       return (
@@ -67,6 +63,7 @@ export function PagesEditor({
           <PageRow
             item={item}
             lifted={drag?.key === key}
+            odd={index % 2 === 1}
             onPointerDown={(event) => start(key, event)}
             onKeyDown={(event) => {
               const slot = keySlot(lists, key, event.key)
@@ -162,17 +159,19 @@ function dragStyle(drag: PageDrag | null, key: string): CSSProperties {
 }
 
 /**
- * A page's row: its solid icon, its name, then the grip that says it
- * can be dragged, or a pin when it stays where it is (the dashboard).
+ * A page's row: its solid icon and its name; it trembles when it can be
+ * dragged, and ends with a pin when it stays where it is (the dashboard).
  */
 function PageRow({
   item,
   lifted = false,
+  odd = false,
   onPointerDown,
   onKeyDown,
 }: {
   item: NavItem
   lifted?: boolean
+  odd?: boolean
   onPointerDown?: React.PointerEventHandler<HTMLElement>
   onKeyDown?: React.KeyboardEventHandler<HTMLElement>
 }) {
@@ -188,12 +187,14 @@ function PageRow({
       <span className="min-w-0 flex-1 truncate text-left font-semibold">
         {item.label}
       </span>
-      <span
-        aria-hidden
-        className="text-muted-foreground shrink-0 [&_svg]:size-5"
-      >
-        {movable ? <GripVerticalIcon /> : <PinIcon />}
-      </span>
+      {!movable && (
+        <span
+          aria-hidden
+          className="text-muted-foreground shrink-0 [&_svg]:size-5"
+        >
+          <PinIcon />
+        </span>
+      )}
     </>
   )
   const surface =
@@ -214,7 +215,9 @@ function PageRow({
       className={cn(
         surface,
         'focus-visible:ring-ring/50 cursor-grab touch-none outline-none focus-visible:ring-3',
-        lifted && 'shadow-glass-md cursor-grabbing',
+        TREMBLING,
+        odd && TREMBLING_ODD,
+        lifted && 'shadow-glass-md animate-none cursor-grabbing',
       )}
     >
       {content}

@@ -13,7 +13,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   EyeIcon,
   EyeOffIcon,
-  GripVerticalIcon,
   PlusIcon,
   RotateCcwIcon,
   SettingsIcon,
@@ -25,7 +24,14 @@ import type {
   DashboardWidgetDto,
   DashboardWidgetType,
 } from '#/api/types.gen'
-import { reorder, useSortable } from '#/components/shared'
+import {
+  ArrangeLine,
+  MoveCover,
+  TREMBLING,
+  reorder,
+  useArrange,
+  useSortable,
+} from '#/components/shared'
 import { FormSheetSave, SheetScroll, editorSide } from '#/components/sheets'
 import { AccountTypeBadge } from '#/components/transactions'
 import { accountsQuery } from '#/lib/queries'
@@ -128,6 +134,7 @@ function Editor({
   const [saving, setSaving] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [moved, setMoved] = useState('')
+  const arrange = useArrange()
   const sortable = useSortable({
     count: draft.length,
     onMove: (from, to) => {
@@ -205,24 +212,22 @@ function Editor({
     <>
       <SheetBar title="Personnaliser" closeLabel="Fermer" />
       <SheetScroll className="space-y-3 px-3 pb-6 min-[360px]:px-4">
-        <p
+        <ArrangeLine
           id="dashboard-drag-help"
-          className="text-muted-foreground flex items-center gap-1 px-1 text-xs"
-        >
-          <GripVerticalIcon aria-hidden className="size-3.5" />
-          Glissez pour changer l’ordre
-          <span className="sr-only">, ou flèches haut et bas</span>
-        </p>
+          on={arrange.arranging}
+          onChange={arrange.setArranging}
+        />
         <ul
           className={cn('space-y-2', sortable.dragging && 'select-none')}
           aria-label="Éléments affichés"
+          {...arrange.hold}
         >
           {draft.map((widget, index) => (
             <ElementRow
               key={widget.type}
               widget={widget}
               sortable={sortable.item(index)}
-              handle={sortable.handle(index)}
+              handle={arrange.arranging ? sortable.handle(index) : null}
               onShow={(shown) => update(widget.type, { hidden: !shown })}
               onOpen={() => setEditing(widget.type)}
             />
@@ -301,7 +306,8 @@ function ElementRow({
 }: {
   widget: DashboardWidgetDto
   sortable: ReturnType<ReturnType<typeof useSortable>['item']>
-  handle: ReturnType<ReturnType<typeof useSortable>['handle']>
+  /** While the rows are put in order: what moves this one. */
+  handle: ReturnType<ReturnType<typeof useSortable>['handle']> | null
   onShow: (shown: boolean) => void
   onOpen: () => void
 }) {
@@ -313,22 +319,20 @@ function ElementRow({
       style={sortable.style}
       className={cn(
         // One tile per element, so each line stands apart (#495).
-        'card-surface rounded-control flex min-h-[3.2rem] items-center gap-0.5 px-1 transition-shadow',
-        sortable.dragging && 'shadow-glass-lg ring-primary/50 ring-2',
+        'card-surface rounded-control relative flex min-h-[3.2rem] items-center gap-0.5 pr-1 pl-2.5 transition-shadow select-none [-webkit-touch-callout:none] even:[animation-direction:alternate-reverse]',
+        handle && TREMBLING,
+        sortable.dragging &&
+          'shadow-glass-lg ring-primary/50 animate-none ring-2',
       )}
     >
-      <button
-        type="button"
-        aria-label={`Déplacer ${name}`}
-        aria-describedby="dashboard-drag-help"
-        {...handle}
-        className={cn(
-          'text-muted-foreground hover:text-foreground focus-visible:ring-ring grid h-[44px] w-[28px] shrink-0 cursor-grab touch-none place-items-center rounded-md outline-none focus-visible:ring-2 [&_svg]:size-[20px]',
-          sortable.dragging && 'text-primary cursor-grabbing',
-        )}
-      >
-        <GripVerticalIcon aria-hidden />
-      </button>
+      {handle && (
+        <MoveCover
+          label={`Déplacer ${name}`}
+          aria-describedby="dashboard-drag-help"
+          lifted={sortable.dragging}
+          {...handle}
+        />
+      )}
       {/* The name opens the settings too; ⚙ is the button that says so. */}
       <div
         onClick={settable ? onOpen : undefined}
