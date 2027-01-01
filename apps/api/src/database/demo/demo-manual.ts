@@ -6,7 +6,7 @@ import { DATA_LAG_DAYS } from './demo-constants'
 import type { DemoAccounts, DemoContext } from './demo-context'
 
 /** A manual dedupe hash, as the API's (`manual:` and 32 hex digits). */
-function manualHash(text: string): string {
+export function manualHash(text: string): string {
   return `manual:${createHash('sha256').update(text).digest('hex').slice(0, 32)}`
 }
 

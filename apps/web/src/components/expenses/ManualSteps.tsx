@@ -66,6 +66,8 @@ export type ManualStepsView = {
   restore: ComponentProps<typeof ManualOptionsStep>['restore']
   /** An edit's own options (split, share, repayment…), on « Options ». */
   editRows: ReactNode
+  /** « Fusionner avec la banque », on a planned one (#1904). */
+  mergeKey: ReactNode
   on: {
     chooseCategory: (categoryId: string) => void
     /** The kind of what is added, which sets its sign. */
@@ -371,7 +373,10 @@ function OptionsStep<TDetour extends string>(props: StepProps<TDetour>) {
       id={view.id}
       recap={
         editing ? (
-          <EditOverview {...props} />
+          <>
+            <EditOverview {...props} />
+            {view.mergeKey}
+          </>
         ) : (
           <RecapBlock {...props} withDay />
         )

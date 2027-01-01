@@ -1,4 +1,3 @@
-import { FieldError } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState } from 'react'
 import { toast } from '#/lib/toast'
@@ -8,7 +7,7 @@ import { displayLabel } from '@capi/shared/transaction-labels'
 import {
   detourTitle,
   EditDetourScreen,
-  EditOptionRows,
+  EditRows,
 } from '#/components/transactions/edit-options'
 import type { EditDetour } from '#/components/transactions/edit-options'
 import { fieldsOf, manualBody } from '@capi/shared/transaction-edit'
@@ -26,6 +25,7 @@ import {
   manualExpenseErrorMessage,
 } from '#/components/transactions'
 import type { TransactionEditorProps } from '#/components/transactions'
+import { useMergeInSheet } from '#/components/operation-merge'
 import { useShareable } from './shareable'
 import { undoToast } from './manual-create'
 import { isAddDetour } from './manual-steps'
@@ -270,6 +270,9 @@ export function ManualTransactionSheet({
 
   const guard = closeGuard(flow, editing && dirty, onOpenChange)
   const { requestClose, leave } = guard
+  const onDone = () => onOpenChange(false)
+  const merge = useMergeInSheet({ open, item, dirty, onDone })
+  const { mergeKey, mergePages } = merge
 
   /** ✓ of an edit: the whole draft at once, through the row's actions. */
   async function saveEdit() {
@@ -433,20 +436,16 @@ export function ManualTransactionSheet({
           }
         : null,
     editRows: item && preview && draft && (
-      // Its own white card under the options, no title (#1246).
-      <div className="space-y-2">
-        <EditOptionRows
-          item={preview}
-          saved={item}
-          draft={draft}
-          onOpen={setDetour}
-          onLeave={leave}
-        />
-        {submitted && editShareError && (
-          <FieldError>Les parts dépassent la dépense.</FieldError>
-        )}
-      </div>
+      <EditRows
+        item={preview}
+        saved={item}
+        draft={draft}
+        shareError={submitted && Boolean(editShareError)}
+        onOpen={setDetour}
+        onLeave={leave}
+      />
     ),
+    mergeKey,
     on: {
       ...choices,
       amountBlur: onAmountBlur,
@@ -537,7 +536,7 @@ export function ManualTransactionSheet({
       viewingReceipt={flow.viewingReceipt}
       onCloseReceipt={() => flow.setViewingReceipt(null)}
     >
-      {form}
+      {mergePages || form}
     </ManualSheetFrame>
   )
 }
