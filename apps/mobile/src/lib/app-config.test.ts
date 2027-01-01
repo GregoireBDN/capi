@@ -155,11 +155,17 @@ describe('what the iPhone asks and is told', () => {
     expect(infoPlist.LSSupportsOpeningDocumentsInPlace).toBe(false)
   })
 
-  it('explains each permission in French, and asks for no microphone', () => {
+  it('explains each permission in French', () => {
     expect(texts).toContain('"cameraPermission":"Capi ')
     expect(texts).toContain('"photosPermission":"Capi ')
     expect(texts).toContain('"faceIDPermission":"Capi ')
-    expect(texts).toContain('"microphonePermission":false')
+    expect(texts).toContain('"speechRecognitionPermission":"Capi ')
+    // `false` in one plugin would take the text away from the other, and an
+    // iPhone closes an app that opens its microphone without one (#1678).
+    const asked = [...texts.matchAll(/"microphonePermission":([^,}]+)/g)]
+    expect(asked).toHaveLength(2)
+    expect(new Set(asked.map(([, text]) => text)).size).toBe(1)
+    expect(asked[0][1]).toMatch(/^"Capi .*reste sur ton iPhone/)
   })
 
   it('declares no tracking, and why each system API is read', () => {

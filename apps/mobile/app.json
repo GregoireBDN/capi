@@ -127,7 +127,14 @@
         {
           "cameraPermission": "Capi prend en photo le reçu d’une dépense ou la photo d’un contact.",
           "photosPermission": "Capi range le reçu ou la photo d’un contact que tu choisis dans tes photos.",
-          "microphonePermission": false
+          "microphonePermission": "Capi écrit ta question quand tu la dis. Ta voix reste sur ton iPhone."
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Capi écrit ta question quand tu la dis. Ta voix reste sur ton iPhone.",
+          "speechRecognitionPermission": "Capi écrit ta question quand tu la dis. Ta voix reste sur ton iPhone."
         }
       ],
       [
