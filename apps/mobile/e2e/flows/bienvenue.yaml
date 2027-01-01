@@ -3,7 +3,7 @@
 # (`premier-releve.csv`, the web's made-up one, put in the phone's files by
 # `screenshots.sh`), « Capi lit » shows what it read and « Continuer »
 # confirms it, « Ton mois », an investment added by its value, « On garde
-# quoi ? », the recovery key's screen put off (#1568), and the dashboard. The invitation is spent by it: a second pass
+# quoi ? », « Demande à ton IA », the recovery key's screen put off (#1568), and the dashboard. The invitation is spent by it: a second pass
 # needs the demo data made again (`screenshots.sh` does it before dark mode).
 appId: ${APP_ID}
 ---
@@ -135,13 +135,14 @@ appId: ${APP_ID}
 - waitForAnimationToEnd
 - takeScreenshot: bienvenue-3-ton-mois
 
-# Another account, one at a time: an investment by its value today.
-- tapOn: 'Ajouter un compte'
+- tapOn: 'Continuer'
+
+# « Tu as »: another account, one at a time, an investment by its value.
 - extendedWaitUntil:
-    visible: 'Au quotidien'
+    visible: 'Tu as aussi.*'
     timeout: 30000
 - waitForAnimationToEnd
-- takeScreenshot: bienvenue-4-autre-compte
+- takeScreenshot: bienvenue-4-tu-as
 - tapOn: 'PEA'
 - extendedWaitUntil:
     visible: 'Valeur, PEA'
@@ -151,17 +152,42 @@ appId: ${APP_ID}
 - takeScreenshot: bienvenue-5-valeur
 - tapOn: 'Continuer'
 - extendedWaitUntil:
-    visible: 'Dépensé.*'
+    visible: 'PEA, 8.000.*'
     timeout: 90000
 - waitForAnimationToEnd
 - tapOn: 'Continuer'
 
-# 4. « On garde quoi ? »: what Capi found is ticked and named.
+# 4. « On garde quoi ? »: one card at a time, then what is kept.
 - extendedWaitUntil:
     visible: 'On garde quoi.*'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: bienvenue-6-besoins
+- repeat:
+    times: 12
+    while:
+      visible: 'On garde quoi.*'
+    commands:
+      - tapOn: 'Oui'
+      - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: 'Tu gardes.*'
+    timeout: 30000
+- takeScreenshot: bienvenue-6-gardees
+- tapOn: 'Continuer'
+
+# « Demande à ton IA »: Claude's steps, then on.
+- extendedWaitUntil:
+    visible: 'Demande à ton IA'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: bienvenue-6-ton-ia
+- tapOn: 'Claude'
+- extendedWaitUntil:
+    visible: 'Relie Claude'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: bienvenue-6-relie-claude
 - tapOn: 'Continuer'
 
 # The recovery key, the welcome's last screen (#1568): why, then « Plus

@@ -14,10 +14,13 @@ export function StepTitle({
   title,
   note,
   centre = false,
+  small = false,
 }: {
   title: ReactNode
   note?: string
   centre?: boolean
+  /** On one line, over a screen with a lot on it. */
+  small?: boolean
 }) {
   return (
     <div className={cn('space-y-2', centre && 'text-center')}>
@@ -26,7 +29,9 @@ export function StepTitle({
           'font-heading font-semibold tracking-tight text-balance',
           centre
             ? 'text-2xl'
-            : 'text-[1.6rem] leading-[1.05] min-[360px]:text-[2rem] sm:text-[2.5rem]',
+            : small
+              ? 'text-[24px] leading-tight min-[360px]:text-[30px]'
+              : 'text-[1.6rem] leading-[1.05] min-[360px]:text-[2rem] sm:text-[2.5rem]',
         )}
       >
         {title}
@@ -139,7 +144,7 @@ export function PickRow({
       aria-pressed={pressed}
       onClick={onSelect}
       className={cn(
-        'flex min-h-[2.1rem] w-full min-w-0 items-center gap-2.5 rounded-[0.9rem] px-2 text-left text-[0.8rem] font-semibold',
+        'flex min-h-[44px] w-full min-w-0 items-center gap-2.5 rounded-[0.9rem] px-2 text-left text-[0.8rem] font-semibold',
         'focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]',
         'transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none',
         'max-[359px]:gap-2 max-[359px]:px-1 max-[359px]:text-[0.7rem]',

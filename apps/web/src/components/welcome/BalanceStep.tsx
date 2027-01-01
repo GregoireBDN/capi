@@ -42,6 +42,8 @@ export function BalanceStep({
   const cents = parseAmountToCents(typed)
   const kind = another ?? 'checking'
   const bank = kindTakesStatement(kind)
+  /** What is typed: a balance, or what an investment is worth. */
+  const held = bank || kind === 'meal_voucher'
   const kindName = WELCOME_KIND_NAMES[kind]
   /** The first account's bank, once chosen from those Capi knows. */
   const known = choice && choice !== 'other' ? choice : null
@@ -97,14 +99,14 @@ export function BalanceStep({
         />
       ) : (
         <StepTitle
-          title={bank ? 'Ton solde aujourd’hui' : 'Sa valeur aujourd’hui'}
+          title={held ? 'Ton solde aujourd’hui' : 'Sa valeur aujourd’hui'}
           note={kindName}
         />
       )}
       <div className="card-surface rounded-card flex justify-center px-3 py-6">
         <BigAmountField
           id={id}
-          label={`${bank ? 'Solde' : 'Valeur'}, ${kindName}`}
+          label={`${held ? 'Solde' : 'Valeur'}, ${kindName}`}
           value={typed}
           onValueChange={setTyped}
           error={create.isError ? 'error' : null}
