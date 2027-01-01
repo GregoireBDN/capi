@@ -23,6 +23,7 @@ import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import type { AccountDto, AccountMonthFlowsDto } from '#/api/types.gen'
 import { AccountEnvelopes } from '#/envelopes/AccountEnvelopes'
+import { SplitKeyRow } from '#/envelopes/SplitKeyRow'
 import { FlowBar } from '#/home/FlowBar'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
@@ -30,14 +31,13 @@ import { HeadMain } from '#/nav/HeadMain'
 import { itemsQuery } from '#/subscriptions/queries'
 import { BigFigure } from '#/ui/BigFigure'
 import { Button } from '#/ui/Button'
-import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { EmptyState } from '#/ui/EmptyState'
 import { Row } from '#/ui/Row'
-import { SectionTitle } from '#/ui/SectionTitle'
 import { T } from '#/ui/T'
 import { BalanceCurve } from './BalanceCurve'
 import { Latest } from './Latest'
+import { MoreSection } from './MoreSection'
 import { addOn, openImports } from './open'
 import {
   balanceHistoryQuery,
@@ -185,8 +185,9 @@ function Standing({
 }
 
 /**
- * « Plus d’informations » (#447): the account's statements and the
- * recurring debits paid from it, each a way to its page (#1277).
+ * « Plus d’informations » (#447): the split key of its envelopes (#1547), its
+ * source, its statements and the recurring debits paid from it, each a way to
+ * its page (#1277), then its statement balances.
  */
 function MoreInformation({
   account,
@@ -212,53 +213,50 @@ function MoreInformation({
     account.archivedAt === null || imports.isPending || mine.length > 0
   const careful = importsNeedCare(history, mine)
   return (
-    <View style={{ gap: 10 }}>
-      <SectionTitle>Plus d’informations</SectionTitle>
-      <Card style={{ paddingVertical: 4 }}>
-        {source}
-        {statements && (
-          <Row
-            leading={
-              <Disc
-                icon={Upload}
-                color={careful ? theme.amber : theme.primary}
-              />
-            }
-            title="Relevés"
-            subtitle={
-              imports.data ? importsSummary(history, today, mine) : undefined
-            }
-            onPress={() => openImports(account.id)}
-          />
-        )}
-        {debits !== null && (
-          <Row
-            leading={<Disc icon={Repeat} color={theme.primary} />}
-            title="Abonnements"
-            subtitle={debits}
-            onPress={() => {
-              haptic.open()
-              router.push({
-                pathname: '/subscriptions',
-                params: { account: account.id },
-              })
-            }}
-          />
-        )}
-        <ValuesRow
-          bare
-          account={account}
-          count={performance.data?.snapshots.length}
+    <MoreSection>
+      <SplitKeyRow
+        accountId={account.id}
+        writable={account.archivedAt === null}
+      />
+      {source}
+      {statements && (
+        <Row
+          card
+          leading={
+            <Disc icon={Upload} color={careful ? theme.amber : theme.primary} />
+          }
+          title="Relevés"
+          subtitle={
+            imports.data ? importsSummary(history, today, mine) : undefined
+          }
+          onPress={() => openImports(account.id)}
         />
-      </Card>
-    </View>
+      )}
+      {debits !== null && (
+        <Row
+          card
+          leading={<Disc icon={Repeat} color={theme.primary} />}
+          title="Abonnements"
+          subtitle={debits}
+          onPress={() => {
+            haptic.open()
+            router.push({
+              pathname: '/subscriptions',
+              params: { account: account.id },
+            })
+          }}
+        />
+      )}
+      <ValuesRow account={account} count={performance.data?.snapshots.length} />
+    </MoreSection>
   )
 }
 
 /**
  * A checking or savings account (#293): its balance and the day it is up
  * to, its month ends as a curve a finger reads, the month's money in and
- * out, its latest operations, then its statements and recurring debits.
+ * out, its envelopes, its latest operations, then « Plus d’informations »: the
+ * web's order (#1547, the owner's choice, 2027-01-01).
  * An archived account only shows: nothing is added to it.
  */
 export function CashPage({
@@ -298,6 +296,7 @@ export function CashPage({
         <HeadMain icon={Upload} label="Importer un relevé" onPress={onImport} />
       )}
       <Standing account={account} history={history} today={today} />
+      <AccountEnvelopes accountId={account.id} writable={writable} />
       <Latest
         account={account}
         count={8}
@@ -308,7 +307,6 @@ export function CashPage({
           <Button icon={Upload} label="Importer un relevé" onPress={onImport} />
         )}
       </Latest>
-      <AccountEnvelopes accountId={account.id} writable={writable} />
       <MoreInformation
         account={account}
         history={history.data}

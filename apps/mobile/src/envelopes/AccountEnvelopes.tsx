@@ -1,31 +1,25 @@
 import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
-import {
-  ArrowLeftRight,
-  Pencil,
-  Plus,
-  TriangleAlert,
-  Wallet,
-} from 'lucide-react-native'
+import { ArrowLeftRight, TriangleAlert, Wallet } from 'lucide-react-native'
 import { View } from 'react-native'
 import { freeShare, FULL_BP } from '@capi/shared/account-envelopes'
 import { formatBasisPoints } from '@capi/shared/envelopes'
 import { formatCents } from '@capi/shared/money'
-import type { AccountEnvelopesDto, EnvelopeSummaryDto } from '#/api/types.gen'
+import type { AccountEnvelopesDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
 import { categoryIcon } from '#/lib/icons'
-import { envelopesQuery, useModules } from '#/lib/queries'
+import { useModules } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
-import { Button } from '#/ui/Button'
+import { AddPill } from '#/ui/AddPill'
 import { Card } from '#/ui/Card'
 import { Disc } from '#/ui/Disc'
 import { Meter } from '#/ui/Meter'
+import { PalePill } from '#/ui/PalePill'
 import { Press } from '#/ui/Press'
 import { Row } from '#/ui/Row'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { T } from '#/ui/T'
 import { accountEnvelopesQuery } from './queries'
-import { StepRow } from './StepRow'
 
 /** « Libre »: a wallet, muted. */
 export function FreeDisc() {
@@ -47,14 +41,15 @@ export function EnvelopeDisc({
   )
 }
 
-type Panel = '/deplacer' | '/cle' | '/reduire' | '/nouvelle-enveloppe'
+type Panel = '/deplacer' | '/reduire' | '/nouvelle-enveloppe'
 
 /**
  * An account's envelopes (#428; « E », the owner 2026-12-18), on its page:
  * the warning when the balance is under its envelopes, a card per envelope
  * with its share of the balance, « Libre » last, « Déplacer » and
- * « Nouvelle enveloppe », then the split key. Nothing while the module is
- * off; an archived account only shows.
+ * « Ajouter » beside the title as on the web. Nothing while the module is
+ * off; an archived account only shows. The split key is a row of « Plus
+ * d’informations » (`SplitKeyRow`, #1547).
  */
 export function AccountEnvelopes({
   accountId,
@@ -65,7 +60,6 @@ export function AccountEnvelopes({
 }) {
   const on = useModules()('envelopes')
   const split = useQuery({ ...accountEnvelopesQuery(accountId), enabled: on })
-  const all = useQuery({ ...envelopesQuery, enabled: on })
   if (!on || !split.data) return null
   const data = split.data
   const open = (pathname: Panel) => {
@@ -81,38 +75,30 @@ export function AccountEnvelopes({
         />
       )}
       <View style={{ gap: 11 }}>
-        <SectionTitle>Enveloppes</SectionTitle>
-        <Shares data={data} />
-        {writable && (
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            {data.envelopes.length > 0 && (
-              <View style={{ flex: 1 }}>
-                <Button
-                  kind="quiet"
-                  icon={ArrowLeftRight}
-                  label="Déplacer"
-                  onPress={() => open('/deplacer')}
+        <SectionTitle
+          end={
+            writable && (
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                {data.envelopes.length > 0 && (
+                  <PalePill
+                    grey
+                    icon={ArrowLeftRight}
+                    label="Déplacer"
+                    onPress={() => open('/deplacer')}
+                  />
+                )}
+                <AddPill
+                  label="Nouvelle enveloppe"
+                  onPress={() => open('/nouvelle-enveloppe')}
                 />
               </View>
-            )}
-            <View style={{ flex: 1 }}>
-              <Button
-                kind="quiet"
-                icon={Plus}
-                label="Nouvelle"
-                onPress={() => open('/nouvelle-enveloppe')}
-              />
-            </View>
-          </View>
-        )}
+            )
+          }
+        >
+          Enveloppes
+        </SectionTitle>
+        <Shares data={data} />
       </View>
-      {(all.data ?? []).length > 0 && (
-        <SplitKey
-          data={data}
-          envelopes={all.data ?? []}
-          onEdit={writable ? () => open('/cle') : undefined}
-        />
-      )}
     </>
   )
 }
@@ -206,6 +192,8 @@ function Shares({ data }: { data: AccountEnvelopesDto }) {
               />
             )
           }
+          // No ›, as on the web: the amounts line up with « Libre »'s.
+          picks
           onPress={() => {
             haptic.open()
             router.push(`/envelopes/${envelope.envelopeId}`)
@@ -230,49 +218,5 @@ function Shares({ data }: { data: AccountEnvelopesDto }) {
         }
       />
     </>
-  )
-}
-
-/** « Clé de répartition »: each envelope's share of a saving, « Libre » the rest. */
-function SplitKey({
-  data,
-  envelopes,
-  onEdit,
-}: {
-  data: AccountEnvelopesDto
-  envelopes: readonly EnvelopeSummaryDto[]
-  onEdit?: () => void
-}) {
-  return (
-    <View style={{ gap: 11 }}>
-      <SectionTitle>Clé de répartition</SectionTitle>
-      <Card style={{ padding: 6 }}>
-        {data.splitKey.map((share) => {
-          const envelope = envelopes.find(({ id }) => id === share.envelopeId)
-          if (!envelope) return null
-          return (
-            <StepRow
-              key={share.envelopeId}
-              disc={<EnvelopeDisc envelope={envelope} />}
-              name={envelope.name}
-              value={formatBasisPoints(share.basisPoints)}
-            />
-          )
-        })}
-        <StepRow
-          disc={<FreeDisc />}
-          name="Libre"
-          value={formatBasisPoints(data.freeBasisPoints)}
-        />
-      </Card>
-      {onEdit && (
-        <Button
-          kind="quiet"
-          icon={Pencil}
-          label="Modifier la clé"
-          onPress={onEdit}
-        />
-      )}
-    </View>
   )
 }

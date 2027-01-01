@@ -5,12 +5,15 @@ import {
   cutsLeft,
   cutSteps,
   freeShare,
+  FULL_BP,
   keyExample,
   keyExampleFree,
   keyFree,
   keyShares,
   moveBetweenError,
+  splitKeySummary,
 } from './account-envelopes'
+import { formatBasisPoints } from './envelopes'
 
 describe('an account’s envelopes', () => {
   it('gives « Libre » its share of the balance', () => {
@@ -18,6 +21,18 @@ describe('an account’s envelopes', () => {
     expect(freeShare({ freeCents: -50_00, balanceCents: 1_000_00 })).toBe(0)
     expect(freeShare({ freeCents: null, balanceCents: 1_000_00 })).toBeNull()
     expect(freeShare({ freeCents: 10, balanceCents: 0 })).toBeNull()
+  })
+
+  it('says the key in a few words', () => {
+    expect(splitKeySummary({ freeBasisPoints: 8_000 })).toBe(
+      `${formatBasisPoints(2_000)} mis de côté`,
+    )
+    expect(splitKeySummary({ freeBasisPoints: 0 })).toBe(
+      `${formatBasisPoints(FULL_BP)} mis de côté`,
+    )
+    expect(splitKeySummary({ freeBasisPoints: FULL_BP })).toBe(
+      'tout reste libre',
+    )
   })
 
   it('moves a share of the key, never past what is libre', () => {

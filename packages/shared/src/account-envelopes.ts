@@ -1,4 +1,4 @@
-import { tooMuch } from './envelopes'
+import { formatBasisPoints, tooMuch } from './envelopes'
 
 /**
  * An account's envelopes (#428): « Libre »'s share, the split key, what to
@@ -32,6 +32,15 @@ const total = (amounts: ReadonlyMap<string, number>) =>
 /** What the key leaves « libre », in basis points. */
 export const keyFree = (key: ReadonlyMap<string, number>) =>
   FULL_BP - total(key)
+
+/**
+ * The key in a few words, its row in « Plus d’informations » (#1547): what
+ * every saving sets aside.
+ */
+export const splitKeySummary = (key: { freeBasisPoints: number }) =>
+  key.freeBasisPoints >= FULL_BP
+    ? 'tout reste libre'
+    : `${formatBasisPoints(FULL_BP - key.freeBasisPoints)} mis de côté`
 
 /** The key with an envelope's share moved, never past what is « libre ». */
 export function changeKey(

@@ -1,8 +1,7 @@
 import { Button, cn, Meter, Skeleton } from '@capi/ui'
-import type { ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ArrowLeftRightIcon, PencilIcon, TriangleAlertIcon } from 'lucide-react'
+import { ArrowLeftRightIcon, TriangleAlertIcon } from 'lucide-react'
 import { useState } from 'react'
 import { ActionPill, AddPill, SectionTitle } from '#/components/shared'
 import { withModule } from '#/lib/modules'
@@ -14,9 +13,8 @@ import { freeShare } from '@capi/shared/account-envelopes'
 import { formatBasisPoints } from '@capi/shared/envelopes'
 import { envelopeColor, FREE_COLOR } from './colors'
 import { MoveSheet } from './MoveSheet'
-import { accountEnvelopesQuery, envelopesQuery } from './queries'
+import { accountEnvelopesQuery } from './queries'
 import { ReduceSheet } from './ReduceSheet'
-import { SplitKeySheet } from './SplitKeySheet'
 
 /**
  * The balance is under its envelopes (#1531, the owner's « A · Une ligne »,
@@ -61,9 +59,9 @@ function ShortfallLine({
 
 /**
  * An account's envelopes (#428; E, the owner 2026-12-18): a card per
- * envelope with
- * its share of the balance, « Libre » last, « Déplacer »; the warning when
- * the balance is under its envelopes; then the split key.
+ * envelope with its share of the balance, « Libre » last, « Déplacer »; the
+ * warning when the balance is under its envelopes. The split key is a row
+ * of « Plus d’informations » (`useSplitKeyDetail`, #1547).
  */
 function AccountEnvelopesCard({
   accountId,
@@ -73,17 +71,14 @@ function AccountEnvelopesCard({
   writable: boolean
 }) {
   const split = useQuery(accountEnvelopesQuery(accountId))
-  const all = useQuery(envelopesQuery())
   const [moving, setMoving] = useState(false)
   const [creating, setCreating] = useState(false)
-  const [editingKey, setEditingKey] = useState(false)
   const [reducing, setReducing] = useState(false)
 
   if (split.isPending) return <Skeleton className="h-48 rounded-xl" />
   if (split.isError) return null
   const data = split.data
   const envelopes = data.envelopes
-  const hasAny = (all.data ?? []).length > 0
 
   return (
     <>
@@ -154,48 +149,6 @@ function AccountEnvelopesCard({
         </ul>
       </section>
 
-      {hasAny && (
-        <section
-          aria-labelledby={`key-${accountId}`}
-          className="min-w-0 space-y-1.5"
-        >
-          <SectionTitle
-            id={`key-${accountId}`}
-            title="Clé de répartition"
-            end={
-              writable && (
-                <ActionPill
-                  icon={<PencilIcon aria-hidden />}
-                  label="Modifier"
-                  onClick={() => setEditingKey(true)}
-                />
-              )
-            }
-          />
-          <ul className="space-y-2" aria-label="Clé de répartition">
-            {data.splitKey.map((k) => {
-              const envelope = (all.data ?? []).find(
-                (e) => e.id === k.envelopeId,
-              )
-              if (!envelope) return null
-              return (
-                <KeyRow
-                  key={k.envelopeId}
-                  avatar={<EnvelopeAvatar envelope={envelope} />}
-                  name={envelope.name}
-                  basisPoints={k.basisPoints}
-                />
-              )
-            })}
-            <KeyRow
-              avatar={<FreeAvatar />}
-              name="Libre"
-              basisPoints={data.freeBasisPoints}
-            />
-          </ul>
-        </section>
-      )}
-
       {writable && (
         <>
           <MoveSheet
@@ -208,11 +161,6 @@ function AccountEnvelopesCard({
             onOpenChange={setCreating}
             accountId={accountId}
           />
-          <SplitKeySheet
-            open={editingKey}
-            onOpenChange={setEditingKey}
-            split={data}
-          />
           <ReduceSheet
             open={reducing}
             onOpenChange={setReducing}
@@ -224,7 +172,7 @@ function AccountEnvelopesCard({
   )
 }
 
-/** A card's name, its share of the balance as a bar, its amount. */
+/** A card's name and amount on a line, its share of the balance as a bar under both, as in the app. */
 function ShareLine({
   name,
   cents,
@@ -238,53 +186,32 @@ function ShareLine({
   color: string
 }) {
   return (
-    <>
-      <span className="min-w-0 flex-1">
-        <span className="line-clamp-2 leading-tight font-medium break-normal">
+    <span className="min-w-0 flex-1">
+      <span className="flex items-baseline justify-between gap-2 text-sm">
+        <span className="line-clamp-2 min-w-0 leading-tight font-medium break-normal">
           {name}
         </span>
-        {share !== null && (
-          <Meter
-            label={`${name} : part du solde`}
-            valueText={formatBasisPoints(share)}
-            value={share}
-            max={10000}
-            track="glass"
-            color={color}
-            className="mt-1.5"
-          />
-        )}
+        <span
+          className={cn(
+            'shrink-0 font-semibold whitespace-nowrap tabular-nums',
+            cents !== null && cents < 0 && 'text-chart-delta-bad',
+          )}
+        >
+          {cents === null ? '—' : formatCents(cents)}
+        </span>
       </span>
-      <span
-        className={cn(
-          'shrink-0 font-semibold whitespace-nowrap tabular-nums',
-          cents !== null && cents < 0 && 'text-chart-delta-bad',
-        )}
-      >
-        {cents === null ? '—' : formatCents(cents)}
-      </span>
-    </>
-  )
-}
-
-/** A line of the split key, a card of its own. */
-function KeyRow({
-  avatar,
-  name,
-  basisPoints,
-}: {
-  avatar: ReactNode
-  name: string
-  basisPoints: number
-}) {
-  return (
-    <li className="card-surface flex min-h-14 items-center gap-3 rounded-card px-3 py-2">
-      {avatar}
-      <span className="min-w-0 flex-1 truncate font-medium">{name}</span>
-      <span className="font-semibold tabular-nums">
-        {formatBasisPoints(basisPoints)}
-      </span>
-    </li>
+      {share !== null && (
+        <Meter
+          label={`${name} : part du solde`}
+          valueText={formatBasisPoints(share)}
+          value={share}
+          max={10000}
+          track="glass"
+          color={color}
+          className="mt-1.5"
+        />
+      )}
+    </span>
   )
 }
 

@@ -1,4 +1,5 @@
 import {
+  ArrowLeftRight,
   Car,
   House,
   Landmark,
@@ -89,6 +90,12 @@ export function Rows() {
             Banque
           </T>
           <PalePill word="Renouveler" label="Renouveler" onPress={nothing} />
+          <PalePill
+            grey
+            icon={ArrowLeftRight}
+            label="Déplacer"
+            onPress={nothing}
+          />
           <AddPill label="Ajouter" onPress={nothing} />
         </Card>
       </Shown>
