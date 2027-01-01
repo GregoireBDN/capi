@@ -46,11 +46,14 @@ export const DEMO_CHATS: Readonly<Record<DemoChat, readonly DemoBubble[]>> = {
     {
       by: 'assistant',
       thinks: 'Avion, hôtel, pastéis de nata…',
-      text: 'Compte 600 €, 100 € par mois :',
+      text: 'Compte 600 €, soit 100 € par mois :',
       card: 'trip',
     },
     { by: 'me', text: 'Ok, enregistre-le dans Capi' },
-    { by: 'assistant', text: 'C’est fait, tout est dans Capi.' },
+    {
+      by: 'assistant',
+      text: 'C’est fait : 100 € de côté par mois, et tu pars en juin.',
+    },
   ],
 }
 

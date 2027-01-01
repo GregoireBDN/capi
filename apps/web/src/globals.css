@@ -563,33 +563,6 @@ html[data-feedback-shot]::view-transition-new(root) {
     transform: scaleX(0);
   }
 }
-/* « Suivant » once the gesture was seen. */
-.demo-calls {
-  animation: demo-calls 2.4s 1s ease-in-out infinite;
-  & svg {
-    animation: demo-points 2.4s 1s ease-in-out infinite;
-  }
-}
-@keyframes demo-calls {
-  0%,
-  60%,
-  100% {
-    box-shadow: 0 0 0 0 transparent;
-  }
-  20% {
-    box-shadow: 0 0 0 6px #ffffff40;
-  }
-}
-@keyframes demo-points {
-  0%,
-  40%,
-  100% {
-    transform: none;
-  }
-  20% {
-    transform: translateX(5px);
-  }
-}
 /* A page of Capi that opens, and a card that arrives on it. */
 .demo-pages,
 .demo-pops {
