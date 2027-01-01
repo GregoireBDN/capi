@@ -753,10 +753,9 @@ describe('RulesPage', () => {
     expect(rows.map((row) => row.getAttribute('aria-label'))).toEqual([
       '1. Libellé contient « FAKEMART EXPRESS » → Cafés',
       '2. Libellé contient « FAKEMART » → Courses',
-      '3. Libellé contient « FLEUR TEST » → Ancienne',
+      '3. Libellé contient « FLEUR TEST » → Ancienne, désactivée',
       '4. Libellé contient « SALAIRE TEST » → Salaire',
     ])
-    expect(rows[2].textContent).toContain('Désactivée')
     expect(rows[0].textContent).not.toContain('priorité')
 
     await user.click(screen.getByText('Avancé'))
