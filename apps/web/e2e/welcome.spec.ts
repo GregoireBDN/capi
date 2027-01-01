@@ -64,25 +64,32 @@ test('invitation, statement, month, needs, dashboard', async ({ page }) => {
   await expect(page.getByText(/^Dépensé (en|au) /)).toBeVisible()
   await expect(page.getByText(/^\d+ abonnements$/)).toBeVisible()
 
-  // The other accounts, one at a time: a savings account by its balance.
-  await page.getByRole('button', { name: 'Ajouter un compte' }).click()
+  await page.getByRole('button', { name: 'Continuer' }).click()
+
+  // « Tu as »: the other accounts, one at a time, a savings account first.
+  await expect(page.getByText('Tu as', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Livret' }).click()
   await page.getByRole('button', { name: 'Taper son solde' }).click()
   await page.getByLabel('Solde, Livret').fill('2500')
   await page.getByRole('button', { name: 'Continuer' }).click()
-  await expect(page.getByText(/^Dépensé (en|au) /)).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Livret/ })).toContainText('€')
 
   // An investment by its value today: its module is switched on for it.
-  await page.getByRole('button', { name: 'Ajouter un compte' }).click()
   await page.getByRole('button', { name: 'PEA' }).click()
   await page.getByLabel('Valeur, PEA').fill('8000')
   await page.getByRole('button', { name: 'Continuer' }).click()
-  await expect(page.getByText(/^Dépensé (en|au) /)).toBeVisible()
+  await expect(page.getByRole('button', { name: /^PEA/ })).toContainText('€')
   await page.getByRole('button', { name: 'Continuer' }).click()
 
-  // 4. « On garde quoi ? »: what was found is ticked and named.
-  const found = page.getByRole('button', { name: /abonnements trouvés$/ })
-  await expect(found).toHaveAttribute('aria-pressed', 'true')
+  // 4. « On garde quoi ? »: one card at a time, what was found first; a card
+  // comes back with its answer. Placements is not asked: one was added.
+  await expect(page.getByText(/^Capi en a trouvé \d+/)).toBeVisible()
+  const yes = page.getByRole('button', { name: 'Oui' })
+  await yes.click()
+  await page.getByRole('button', { name: 'Retour' }).click()
+  await expect(yes).toHaveAttribute('aria-pressed', 'true')
+  for (let card = 1; card <= 9; card += 1) await yes.click()
+  await expect(page.getByText('Tu gardes 9 choses')).toBeVisible()
   await page.getByRole('button', { name: 'Continuer' }).click()
 
   // The recovery key, the welcome's last screen (#1568): why in three

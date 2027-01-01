@@ -10,13 +10,11 @@ import {
   kindTakesStatement,
   foundLines,
   monthParts,
-  needLabel,
   offeredNeeds,
   previewFound,
   previewNeedsReview,
   readingTitle,
   spentLabel,
-  tickedNeeds,
   welcomeCards,
   welcomeDot,
   welcomeStepBefore,
@@ -172,26 +170,12 @@ describe('« Ton mois »', () => {
 })
 
 describe('« On garde quoi ? »', () => {
-  it('ticks what is on and what Capi found', () => {
-    const ticked = tickedNeeds((id) => id === 'forecast', ['envelopes'])
-    expect([...ticked]).toEqual(['forecast', 'envelopes'])
-  })
-
   it('puts what was found first', () => {
     expect(offeredNeeds(['envelopes', 'subscriptions']).slice(0, 3)).toEqual([
       'subscriptions',
       'envelopes',
       'assistant',
     ])
-  })
-
-  it('names a need by what was found', () => {
-    expect(needLabel('subscriptions', summary)).toBe('6 abonnements trouvés')
-    expect(needLabel('envelopes', summary)).toBe('Mettre de côté')
-    expect(needLabel('subscriptions', { ...summary, suggested: [] })).toBe(
-      'Voir mes abonnements',
-    )
-    expect(needLabel('subscriptions', undefined)).toBe('Voir mes abonnements')
   })
 })
 
@@ -276,26 +260,30 @@ describe('welcomeBankFeeds', () => {
 
 describe('welcomeStepBefore', () => {
   it('goes back to the first screen from its ways', () => {
-    expect(welcomeStepBefore('bank', false)).toBe('ways')
-    expect(welcomeStepBefore('guide', false)).toBe('ways')
-    expect(welcomeStepBefore('accounts', false)).toBe('ways')
-    expect(welcomeStepBefore('balance', false)).toBe('ways')
+    expect(welcomeStepBefore('bank', undefined)).toBe('ways')
+    expect(welcomeStepBefore('guide', undefined)).toBe('ways')
+    expect(welcomeStepBefore('accounts', undefined)).toBe('ways')
+    expect(welcomeStepBefore('balance', undefined)).toBe('ways')
   })
 
-  it('goes back to « Ton mois » from another account and the needs', () => {
-    expect(welcomeStepBefore('another', true)).toBe('month')
-    expect(welcomeStepBefore('balance', true)).toBe('another')
-    expect(welcomeStepBefore('needs', true)).toBe('month')
+  it('goes back to « Tu as » from another account and the needs', () => {
+    expect(welcomeStepBefore('another', 'savings')).toBe('worth')
+    expect(welcomeStepBefore('balance', 'savings')).toBe('another')
+    // Only a bank account has two ways to go back to.
+    expect(welcomeStepBefore('balance', 'brokerage')).toBe('worth')
+    expect(welcomeStepBefore('balance', 'meal_voucher')).toBe('worth')
+    expect(welcomeStepBefore('needs', undefined)).toBe('worth')
   })
 
   it('goes back to the needs from the recovery key (#1568)', () => {
-    expect(welcomeStepBefore('key', false)).toBe('needs')
+    expect(welcomeStepBefore('key', undefined)).toBe('needs')
   })
 
-  it('leaves the first screen, the reading and the month to their keys', () => {
-    expect(welcomeStepBefore('ways', false)).toBeNull()
-    expect(welcomeStepBefore('reading', false)).toBeNull()
-    expect(welcomeStepBefore('month', true)).toBeNull()
+  it('leaves the others to their keys', () => {
+    expect(welcomeStepBefore('ways', undefined)).toBeNull()
+    expect(welcomeStepBefore('reading', undefined)).toBeNull()
+    expect(welcomeStepBefore('month', undefined)).toBeNull()
+    expect(welcomeStepBefore('worth', 'savings')).toBeNull()
   })
 })
 

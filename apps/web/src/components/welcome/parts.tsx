@@ -139,7 +139,7 @@ export function PickRow({
       aria-pressed={pressed}
       onClick={onSelect}
       className={cn(
-        'flex min-h-[2.1rem] w-full min-w-0 items-center gap-2.5 rounded-[0.9rem] px-2 text-left text-[0.8rem] font-semibold',
+        'flex min-h-[44px] w-full min-w-0 items-center gap-2.5 rounded-[0.9rem] px-2 text-left text-[0.8rem] font-semibold',
         'focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]',
         'transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none',
         'max-[359px]:gap-2 max-[359px]:px-1 max-[359px]:text-[0.7rem]',

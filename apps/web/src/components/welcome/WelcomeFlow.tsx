@@ -1,5 +1,10 @@
 import { welcomeOffersRecoveryKey } from '@capi/shared/security'
-import { previewNeedsReview, welcomeDot } from '@capi/shared/welcome'
+import {
+  kindTakesStatement,
+  previewNeedsReview,
+  welcomeDot,
+  welcomeStepBefore,
+} from '@capi/shared/welcome'
 import type {
   WelcomeAccountKind,
   WelcomeStep as Step,
@@ -29,17 +34,22 @@ import {
 import { AccountsStep } from './AccountsStep'
 import { useWelcomeBack } from './back-key'
 import { BalanceStep } from './BalanceStep'
+import { CoinStep } from './CoinStep'
 import { AsideStep } from './GuideStep'
 import { anotherAccount, firstAccountId } from './first-account'
 import { iris, irisFrom } from '#/lib/iris'
 import { KeyStep } from './KeyStep'
-import { ModulesChoice } from './ModulesChoice'
 import { MonthStep } from './MonthStep'
-import { StepTitle, WelcomeBar, WelcomeSteps } from './parts'
+import { NeedsStep } from './NeedsStep'
+import { WelcomeBar, WelcomeSteps } from './parts'
 import { welcomeSummaryQuery } from './queries'
 import { ReadingStep } from './ReadingStep'
 import { useWelcomeLeft } from './use-welcome-left'
 import { AnotherStep, WaysStep } from './WaysStep'
+import { WorthStep } from './WorthStep'
+
+/** The screens with the most on them: as high as they can, no scroll. */
+const FULL: ReadonlySet<Step> = new Set(['ways', 'worth', 'needs'])
 
 /** A statement to read: for the first account, or another of a kind. */
 interface Dropped {
@@ -52,13 +62,13 @@ interface Dropped {
 /**
  * The welcome in four steps (#1536, the owner's « Tes chiffres d'abord »):
  * where the operations come from, « Capi lit » (the import's preview),
- * « Ton mois » (where the other accounts are added, one at a time), then
- * « On garde quoi ? », and to end, while none is kept, the recovery key
+ * « Ton mois » then « Tu as » (the other accounts, added one at a time),
+ * then « On garde quoi ? », and to end, while none is kept, the recovery key
  * (#1568, `KeyStep`). One column, the same on a phone
  * and on a computer, the same column centred, on a screen of its own:
  * no app header, no menu, only its bar with « Passer » (`WelcomeBar`).
  * « Plein bleu » (his choice among three demos, 2026-12-27): every screen
- * in the action colour but « Ton mois », which arrives on the pale page,
+ * in the action colour but « Ton mois » and « Tu as », on the pale page,
  * and each opens as a circle from the key just touched (`iris`). The
  * browser's back shows the screen before (#1589, `useBackKey`).
  */
@@ -76,11 +86,9 @@ export function WelcomeFlow({ name, email }: { name: string; email: string }) {
   const [queue, setQueue] = useState<ImportDetailDto[]>([])
   /** The kind of the account being added after the first. */
   const [another, setAnother] = useState<WelcomeAccountKind>()
-  /** In « Un autre compte », the bank account's kind whose ways show. */
-  const [picked, setPicked] = useState<WelcomeAccountKind | null>(null)
   /** Accounts made for a statement then dropped: used by the next one. */
   const spare = useRef<Partial<Record<WelcomeAccountKind, string>>>({})
-  const back: Step = another ? 'month' : 'ways'
+  const back: Step = another ? 'worth' : 'ways'
   const left = useWelcomeLeft(step)
   // Back from a statement confirmed elsewhere (the bank, its own page).
   useEffect(() => {
@@ -98,16 +106,19 @@ export function WelcomeFlow({ name, email }: { name: string; email: string }) {
     spare.current[kind] ??= (await anotherAccount(queryClient, kind)).id
     return spare.current[kind]
   }
-  /** « Ton mois » is read afresh after anything was written. */
-  const toMonth = () => {
+  /**
+   * « Ton mois » after the first statement, « Tu as » after another
+   * account: what Capi found is read afresh once anything was written.
+   */
+  const arrive = (next: Step) => {
     queryClient.removeQueries({ queryKey: welcomeSummaryQuery.queryKey })
-    setStep('month')
+    setStep(next)
   }
-  /** The bank's statements, « Capi lit » for each; none left: « Ton mois ». */
+  /** The statements, « Capi lit » for each; none left: `fallback`. */
   const readNext = (reads: ImportDetailDto[], fallback: Step) => {
     const next = reads.at(0)
     const rest = reads.slice(1)
-    if (!next) return fallback === 'month' ? toMonth() : setStep(fallback)
+    if (!next) return arrive(fallback)
     if (previewNeedsReview(next)) {
       // Something to decide: the usual page, which comes back here.
       welcomeWaits()
@@ -161,7 +172,7 @@ export function WelcomeFlow({ name, email }: { name: string; email: string }) {
     onSuccess: () => {
       // The account now holds its statement: the next one gets its own.
       if (another) spare.current[another] = undefined
-      readNext(queue, 'month')
+      readNext(queue, another ? 'worth' : 'month')
     },
     onError: (error) => toast.error(commitErrorMessage(error)),
   })
@@ -187,17 +198,13 @@ export function WelcomeFlow({ name, email }: { name: string; email: string }) {
 
   // The browser's back: the screen before, never out but from the first.
   useWelcomeBack({
-    screen: { step, picked: picked !== null },
-    another: another !== undefined,
+    step,
+    another,
     busy: [read, confirm, cancel].some((request) => request.isPending),
-    show: (before) =>
-      iris(() => {
-        if (!before.picked) setPicked(null)
-        setShown(before.step)
-      }),
+    show: setStep,
   })
 
-  const blue = step !== 'month'
+  const blue = step !== 'month' && step !== 'worth'
   return (
     <div
       className="welcome relative isolate flex flex-1 flex-col"
@@ -212,7 +219,10 @@ export function WelcomeFlow({ name, email }: { name: string; email: string }) {
         <WelcomeBar onSkip={left} />
         <div
           key={step}
-          className="welcome-rise mx-auto flex w-full max-w-md flex-1 flex-col gap-4 pt-[6vh] max-[359px]:gap-2.5 max-[359px]:pt-2 sm:justify-center sm:gap-5 sm:pt-0"
+          className={cn(
+            'welcome-rise mx-auto flex w-full max-w-md flex-1 flex-col max-[359px]:gap-2.5 max-[359px]:pt-2 sm:justify-center sm:gap-5 sm:pt-0',
+            FULL.has(step) ? 'gap-3 pt-2' : 'gap-4 pt-[6vh]',
+          )}
         >
           {step === 'ways' && (
             <WaysStep
@@ -237,25 +247,29 @@ export function WelcomeFlow({ name, email }: { name: string; email: string }) {
               onBack={() => setStep('ways')}
             />
           )}
-          {step === 'another' && (
+          {step === 'another' && another && (
             <AnotherStep
-              kind={picked}
-              onKind={(kind) => iris(() => setPicked(kind))}
-              onFile={(kind, file) => take(file, kind)}
-              onBalance={(kind) => {
-                setAnother(kind)
-                setStep('balance')
-              }}
-              onBack={() => setStep('month')}
+              kind={another}
+              onFile={(file) => take(file, another)}
+              onBalance={() => setStep('balance')}
+              onBack={() => setStep('worth')}
             />
           )}
-          {step === 'balance' && (
-            <BalanceStep
-              another={another}
-              onDone={toMonth}
-              onBack={() => setStep(another ? 'another' : 'ways')}
-            />
-          )}
+          {step === 'balance' &&
+            (another === 'crypto' ? (
+              <CoinStep
+                onDone={() => arrive('worth')}
+                onBack={() => setStep('worth')}
+              />
+            ) : (
+              <BalanceStep
+                another={another}
+                onDone={() => arrive('worth')}
+                onBack={() =>
+                  setStep(welcomeStepBefore('balance', another) ?? 'ways')
+                }
+              />
+            ))}
           {step === 'reading' && (
             <ReadingStep
               detail={detail}
@@ -265,53 +279,28 @@ export function WelcomeFlow({ name, email }: { name: string; email: string }) {
               onCancel={() => detail && cancel.mutate(detail)}
             />
           )}
-          {step === 'month' && (
-            <MonthStep
-              onAdd={() =>
-                iris(() => {
-                  setPicked(null)
-                  setShown('another')
-                })
-              }
+          {step === 'month' && <MonthStep onDone={() => setStep('worth')} />}
+          {step === 'worth' && (
+            <WorthStep
+              onKind={(kind) => {
+                setAnother(kind)
+                setStep(kindTakesStatement(kind) ? 'another' : 'balance')
+              }}
               onDone={() => setStep('needs')}
             />
           )}
           {step === 'needs' && (
             <NeedsStep
               last={!withKey}
+              onBack={() => setStep('worth')}
               onDone={withKey ? () => setStep('key') : leave}
             />
           )}
           {step === 'key' && <KeyStep email={email} onDone={leave} />}
         </div>
-        {/* Another account is part of « Ton mois », whatever its screen. */}
+        {/* Another account is part of « Tu as », whatever its screen. */}
         <WelcomeSteps step={welcomeDot(step, another !== undefined)} />
       </div>
     </div>
-  )
-}
-
-/** 4. « On garde quoi ? »: what Capi found is ticked. */
-function NeedsStep({
-  last,
-  onDone,
-}: {
-  /** No screen after it: its key reads « C’est parti ». */
-  last: boolean
-  onDone: () => void
-}) {
-  const summary = useQueryClient().getQueryData(welcomeSummaryQuery.queryKey)
-  return (
-    <>
-      <StepTitle
-        title="On garde quoi&nbsp;?"
-        note={
-          summary?.suggested.length
-            ? 'Capi a coché ce qu’il a trouvé.'
-            : 'Tout se change dans Réglages.'
-        }
-      />
-      <ModulesChoice summary={summary} last={last} onDone={onDone} />
-    </>
   )
 }

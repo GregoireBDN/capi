@@ -12,7 +12,9 @@ import {
   createAccount,
   saveSnapshot,
 } from '#/components/account-core'
+import { afterHoldingsChanged, saveHolding } from '#/components/crypto'
 import { currentDay } from '@capi/shared/calendar'
+import { previousDay } from '@capi/shared/days'
 import { accountsQuery, isImportedAccount } from '#/lib/queries'
 
 /**
@@ -29,37 +31,89 @@ export async function firstAccountId(queryClient: QueryClient, bank?: string) {
   return (await makeAccount(queryClient, firstAccountOf(bank))).id
 }
 
+/** The module an account of that kind belongs to, on: its routes need it. */
+async function moduleOnFor(kind: WelcomeAccountKind) {
+  const module = moduleOfAccountType(kind)
+  if (!module) return
+  await modulesControllerSwitch({
+    body: { id: module, enabled: true },
+    throwOnError: true,
+  })
+}
+
+async function nextNameOf(queryClient: QueryClient, kind: WelcomeAccountKind) {
+  const accounts = await queryClient.fetchQuery(accountsQuery)
+  return anotherAccountName(
+    kind,
+    accounts.map((account) => account.name),
+  )
+}
+
 /**
- * Another account of the user (« Ajouter un compte »): always a new one,
+ * Another account of the user, from a line of « Tu as »: always a new one,
  * named by its kind, numbered when one of that name exists. An investment's
  * figure is its value today, typed like any other, and its module is
- * switched on first: its routes answer 404 without it, and « On garde
- * quoi ? » then shows it ticked.
+ * switched on first: its routes answer 404 without it. A meal voucher
+ * card's is what it held at the end of yesterday, as its own form writes
+ * it: today's payments still count.
  */
 export async function anotherAccount(
   queryClient: QueryClient,
   kind: WelcomeAccountKind,
   balanceCents?: number,
 ) {
-  const accounts = await queryClient.fetchQuery(accountsQuery)
-  const name = anotherAccountName(
-    kind,
-    accounts.map((account) => account.name),
-  )
+  const name = await nextNameOf(queryClient, kind)
   if (kindTakesStatement(kind) || balanceCents === undefined) {
     return makeAccount(queryClient, { name, type: kind, balanceCents })
   }
-  const module = moduleOfAccountType(kind)
-  if (module) {
-    await modulesControllerSwitch({
-      body: { id: module, enabled: true },
-      throwOnError: true,
-    })
-  }
+  await moduleOnFor(kind)
   const created = await createAccount({ name, type: kind })
-  await saveSnapshot(created.id, currentDay(), { valueCents: balanceCents })
+  const today = currentDay()
+  await saveSnapshot(
+    created.id,
+    kind === 'meal_voucher' ? previousDay(today) : today,
+    { valueCents: balanceCents },
+  )
   await afterAccountsChanged(queryClient)
   return created
+}
+
+/** A coin the user holds and how much, as an exact decimal string. */
+export interface HeldCoin {
+  id: string
+  symbol: string
+  name: string
+  quantity: string
+}
+
+/**
+ * A crypto account by hand and its one line; its value is computed by the
+ * API from the price of the day, when there is one. `made`: the account of
+ * a try whose line failed, used by the next one.
+ */
+export async function cryptoAccount(
+  queryClient: QueryClient,
+  { id, symbol, name, quantity }: HeldCoin,
+  made: { current: string | null },
+) {
+  await moduleOnFor('crypto')
+  made.current ??= (
+    await createAccount({
+      name: await nextNameOf(queryClient, 'crypto'),
+      type: 'crypto',
+      cryptoSource: 'manual',
+    })
+  ).id
+  await saveHolding(made.current, undefined, {
+    assetId: id,
+    symbol,
+    name,
+    quantity,
+    location: '',
+    investedCents: null,
+    note: null,
+  })
+  await afterHoldingsChanged(queryClient)
 }
 
 interface NewAccount {

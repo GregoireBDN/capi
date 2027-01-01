@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest'
+import { worthLines, worthParts, worthTotal } from './welcome-worth'
+import type { WorthAccount } from './welcome-worth'
+
+const accounts: WorthAccount[] = [
+  { type: 'checking', balanceCents: 124_000 },
+  { type: 'savings', balanceCents: 250_000 },
+  { type: 'savings', balanceCents: 50_000 },
+  { type: 'brokerage', balanceCents: 800_000 },
+]
+const line = (kind: string, from = accounts) =>
+  worthLines(from).find((one) => one.kind === kind)
+
+describe('« Tu as »', () => {
+  it('adds every account, an unknown value for nothing', () => {
+    expect(worthTotal(accounts)).toBe(1_224_000)
+    expect(
+      worthTotal([...accounts, { type: 'crypto', balanceCents: null }]),
+    ).toBe(1_224_000)
+  })
+
+  it('cuts the bar in families, none for what is empty or below zero', () => {
+    expect(worthParts(accounts)).toEqual([
+      { key: 'accounts', label: 'Comptes', value: 124_000 },
+      { key: 'savings', label: 'Épargne', value: 300_000 },
+      { key: 'investments', label: 'Placements', value: 800_000 },
+    ])
+    expect(worthParts([{ type: 'checking', balanceCents: -5_000 }])).toEqual([])
+  })
+
+  it('has one line a kind, with what it holds', () => {
+    expect(worthLines(accounts)).toHaveLength(8)
+    expect(line('savings')).toMatchObject({ added: true, cents: 300_000 })
+    expect(line('crypto')).toMatchObject({ added: false, cents: null })
+  })
+
+  it('keeps the first checking account for the total only', () => {
+    expect(line('checking')).toEqual({
+      kind: 'checking',
+      label: 'Autre compte courant',
+      added: false,
+      cents: null,
+    })
+    expect(
+      line('checking', [
+        ...accounts,
+        { type: 'checking', balanceCents: 10_000 },
+      ]),
+    ).toMatchObject({ added: true, cents: 10_000 })
+  })
+
+  it('shows a kind as added while its value is unknown', () => {
+    expect(line('crypto', [{ type: 'crypto', balanceCents: null }])).toEqual({
+      kind: 'crypto',
+      label: 'Crypto',
+      added: true,
+      cents: null,
+    })
+  })
+})

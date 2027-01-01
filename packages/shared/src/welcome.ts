@@ -7,7 +7,7 @@
 
 import { monthOf, monthWord } from './calendar'
 import { formatWholeEuros } from './money'
-import { MODULES, OFFERED_MODULES } from './modules'
+import { OFFERED_MODULES } from './modules'
 import type { ModuleId } from './modules'
 import { plural } from './plural'
 
@@ -231,47 +231,24 @@ export function offeredNeeds(suggested: readonly ModuleId[]): ModuleId[] {
   return [...found, ...OFFERED_MODULES.filter((id) => !found.includes(id))]
 }
 
-/** The needs ticked at first: those already on, and what Capi found. */
-export function tickedNeeds(
-  enabled: (id: ModuleId) => boolean,
-  suggested: readonly ModuleId[],
-): Set<ModuleId> {
-  return new Set(
-    OFFERED_MODULES.filter((id) => suggested.includes(id) || enabled(id)),
-  )
-}
-
 /**
- * A need's words: what was found when Capi found it (« 6 abonnements
- * trouvés », short enough for one line at 320px), else the need itself.
- */
-export function needLabel(
-  id: ModuleId,
-  summary: WelcomeSummary | undefined,
-): string {
-  const count = summary?.recurring?.count ?? 0
-  if (id === 'subscriptions' && summary?.suggested.includes(id) && count > 0) {
-    return count > 1 ? `${count} abonnements trouvés` : '1 abonnement trouvé'
-  }
-  return MODULES[id].need
-}
-
-/**
- * The kinds of account the welcome makes, in the order it offers them: the
- * bank accounts, then the investments whose value is typed (never a crypto
- * account: its value is computed).
+ * The kinds of account the welcome makes, in the order « Tu as » lists them,
+ * one a line: savings, investments, then the everyday ones. A crypto account
+ * is a coin and a quantity (its value is computed); the others, a figure.
  */
 export const WELCOME_ACCOUNT_KINDS = [
   'savings',
-  'checking',
+  'employee_savings',
   'brokerage',
   'life_insurance',
-  'employee_savings',
   'securities',
+  'crypto',
+  'checking',
+  'meal_voucher',
 ] as const
 export type WelcomeAccountKind = (typeof WELCOME_ACCOUNT_KINDS)[number]
 
-/** A bank account takes a statement; an investment only its value today. */
+/** A bank account takes a statement; the others only their figure today. */
 export function kindTakesStatement(kind: WelcomeAccountKind): boolean {
   return kind === 'checking' || kind === 'savings'
 }
@@ -292,7 +269,7 @@ export function firstAccountOf(bank: string | undefined) {
   }
 }
 
-/** The name each kind's account gets, and its tile's label. */
+/** The name each kind's account gets. */
 export const WELCOME_KIND_NAMES: Record<WelcomeAccountKind, string> = {
   checking: FIRST_ACCOUNT_NAME,
   savings: 'Livret',
@@ -300,6 +277,8 @@ export const WELCOME_KIND_NAMES: Record<WelcomeAccountKind, string> = {
   life_insurance: 'Assurance vie',
   employee_savings: 'Épargne salariale',
   securities: 'Compte-titres',
+  crypto: 'Crypto',
+  meal_voucher: 'Titres-restaurant',
 }
 
 /**
@@ -429,6 +408,7 @@ export type WelcomeStep =
   | 'balance'
   | 'reading'
   | 'month'
+  | 'worth'
   | 'needs'
   | 'key'
 
@@ -436,16 +416,20 @@ export type WelcomeStep =
  * The screen a way back goes to, the app's swipe from the left edge (the
  * owner, 2026-12-28: it closed the whole welcome) and the browser's back
  * on the web (#1589); null where there is none, or where a key decides
- * (« Capi lit », « Ton mois »). `another`: an account is being added after
- * the first.
+ * (« Capi lit », « Ton mois », « Tu as »). `another`: the kind of the
+ * account being added after the first; only a bank account has two ways to
+ * go back to.
  */
 export function welcomeStepBefore(
   step: WelcomeStep,
-  another: boolean,
+  another: WelcomeAccountKind | undefined,
 ): WelcomeStep | null {
   if (step === 'guide' || step === 'bank' || step === 'accounts') return 'ways'
-  if (step === 'balance') return another ? 'another' : 'ways'
-  if (step === 'another' || step === 'needs') return 'month'
+  if (step === 'balance') {
+    if (!another) return 'ways'
+    return kindTakesStatement(another) ? 'another' : 'worth'
+  }
+  if (step === 'another' || step === 'needs') return 'worth'
   if (step === 'key') return 'needs'
   return null
 }
@@ -459,6 +443,7 @@ const WELCOME_DOTS: Record<WelcomeStep, 1 | 2 | 3 | 4> = {
   balance: 1,
   reading: 2,
   month: 3,
+  worth: 3,
   another: 3,
   needs: 4,
   key: 4,

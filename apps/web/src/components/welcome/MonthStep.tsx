@@ -11,7 +11,7 @@ import {
   SplitBar,
 } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
-import { PiggyBankIcon, PlusIcon, RefreshCwIcon } from 'lucide-react'
+import { PiggyBankIcon, RefreshCwIcon } from 'lucide-react'
 import { categoryIconComponent, NO_CATEGORY } from '#/components/categories'
 import { StepTitle } from './parts'
 import { welcomeSummaryQuery } from './queries'
@@ -41,17 +41,9 @@ function CardIcon({ card }: { card: WelcomeCard }) {
 
 /**
  * 3. « Ton mois », from `GET /api/welcome/summary`: one figure, where it
- * went, and up to three things found. « Ajouter un compte » takes the user's
- * other accounts, one at a time, and comes back here.
+ * went, and up to three things found.
  */
-export function MonthStep({
-  onAdd,
-  onDone,
-}: {
-  /** « Ajouter un compte »: a savings account, another checking account. */
-  onAdd: () => void
-  onDone: () => void
-}) {
+export function MonthStep({ onDone }: { onDone: () => void }) {
   const summary = useQuery(welcomeSummaryQuery)
   const month = summary.data?.month ?? null
 
@@ -101,27 +93,16 @@ export function MonthStep({
       </>
     )
   } else {
-    // No month to tell: a balance typed, or a statement without expenses.
-    main = <StepTitle title="C’est noté" note="Tes autres comptes aussi ?" />
+    // No month to tell: a statement without expenses.
+    main = <StepTitle title="C’est noté" />
   }
 
   return (
     <>
       {main}
-      <div className="mt-auto space-y-2 sm:mt-0">
-        <Button size="lg" fullWidth onClick={onDone}>
-          Continuer
-        </Button>
-        <Button
-          variant="secondary"
-          size="lg"
-          fullWidth
-          iconStart={<PlusIcon />}
-          onClick={onAdd}
-        >
-          Ajouter un compte
-        </Button>
-      </div>
+      <Button size="lg" fullWidth className="mt-auto sm:mt-0" onClick={onDone}>
+        Continuer
+      </Button>
     </>
   )
 }

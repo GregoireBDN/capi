@@ -52,6 +52,8 @@ const WELCOME_CAUSES: Readonly<Record<WelcomeStep, UsageCause>> = {
   guide: 'at_guide',
   bank: 'at_bank',
   accounts: 'at_accounts',
+  // « Tu as » follows « Ton mois », under the same name.
+  worth: 'at_month',
   another: 'at_accounts',
   balance: 'at_balance',
   reading: 'at_reading',
