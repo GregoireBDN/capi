@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest'
 import {
   childrenOn,
+  isAccountTypeClosed,
+  isModuleClosed,
   MODULE_GLYPHS,
   moduleChildren,
   moduleParent,
@@ -27,6 +29,18 @@ it('answers every module, a missing one at its default', () => {
   const states = statesOfModules([{ id: 'crypto', enabled: false }])
   expect(states.crypto).toBe(false)
   expect(Object.keys(states)).toHaveLength(MODULE_IDS.length)
+})
+
+it('tells a module closed to the account from one switched off', () => {
+  const listed = [
+    { id: 'pea', closed: true },
+    { id: 'life-insurance', enabled: false },
+  ]
+  expect(isModuleClosed(listed, 'pea')).toBe(true)
+  expect(isModuleClosed(listed, 'life-insurance')).toBe(false)
+  expect(isModuleClosed(undefined, 'pea')).toBe(false)
+  expect(isAccountTypeClosed(listed, 'brokerage')).toBe(true)
+  expect(isAccountTypeClosed(listed, 'checking')).toBe(false)
 })
 
 it('has an icon for every module', () => {

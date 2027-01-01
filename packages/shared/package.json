@@ -21,6 +21,11 @@
       "import": "./src/ask-capi.ts",
       "require": "./dist/ask-capi.js"
     },
+    "./dictation": {
+      "types": "./src/dictation.ts",
+      "import": "./src/dictation.ts",
+      "require": "./dist/dictation.js"
+    },
     "./envelopes": {
       "types": "./src/envelopes.ts",
       "import": "./src/envelopes.ts",

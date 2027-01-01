@@ -8,6 +8,7 @@ import { useTheme } from '#/lib/theme'
 import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
 import { SettingTile } from '#/ui/SettingTile'
+import { SoonTag } from '#/ui/SoonTag'
 import { T } from '#/ui/T'
 import { useInk } from './ink'
 
@@ -219,6 +220,43 @@ export function Key({
   )
 }
 
+/** The end of a `PickRow`: « Bientôt », what it holds, an arrow or a tick. */
+function PickEnd({
+  amount,
+  on,
+  soon,
+}: {
+  amount?: string
+  on?: boolean
+  soon: boolean
+}) {
+  const theme = useTheme()
+  if (soon) return <SoonTag />
+  if (amount !== undefined)
+    return (
+      <T weight={600} tabular>
+        {amount}
+      </T>
+    )
+  if (on === undefined) return <ChevronRight size={18} color={theme.muted} />
+  return (
+    <View
+      style={{
+        width: 26,
+        height: 26,
+        borderRadius: 13,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: on ? theme.primary : 'transparent',
+        borderWidth: on ? 0 : 2,
+        borderColor: theme.track,
+      }}
+    >
+      {on && <Check size={15} strokeWidth={3.5} color={theme.onPrimary} />}
+    </View>
+  )
+}
+
 /**
  * A choice on one line of a white card (the owner's « Lignes blanches »,
  * 2026-12-28: one blue only): what it is in a disc, its name, then an
@@ -234,6 +272,7 @@ export function PickRow({
   color,
   added = false,
   amount,
+  soon = false,
   onPress,
 }: {
   icon?: LucideIcon
@@ -250,16 +289,21 @@ export function PickRow({
   added?: boolean
   /** What it holds, in the arrow's place. */
   amount?: string
+  /** Not open yet: greyed, it cannot be touched. */
+  soon?: boolean
   onPress: () => void
 }) {
   const theme = useTheme()
-  const off = on === false
+  const off = on === false || soon
   return (
     <Press
       sink={0.98}
+      disabled={soon}
       accessibilityRole={on === undefined ? 'button' : 'checkbox'}
-      accessibilityLabel={amount ? `${label}, ${amount}` : label}
-      accessibilityState={on === undefined ? undefined : { checked: on }}
+      accessibilityLabel={
+        soon ? `${label}, bientôt` : amount ? `${label}, ${amount}` : label
+      }
+      accessibilityState={{ checked: on, disabled: soon }}
       onPress={() => {
         haptic.choice()
         onPress()
@@ -282,7 +326,7 @@ export function PickRow({
         ) : (
           <Disc
             icon={icon}
-            color={color ?? theme.primary}
+            color={soon ? theme.muted : (color ?? theme.primary)}
             solid={added}
             size={32}
           />
@@ -295,28 +339,7 @@ export function PickRow({
       >
         {label}
       </T>
-      {amount !== undefined ? (
-        <T weight={600} tabular>
-          {amount}
-        </T>
-      ) : on === undefined ? (
-        <ChevronRight size={18} color={theme.muted} />
-      ) : (
-        <View
-          style={{
-            width: 26,
-            height: 26,
-            borderRadius: 13,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: on ? theme.primary : 'transparent',
-            borderWidth: on ? 0 : 2,
-            borderColor: theme.track,
-          }}
-        >
-          {on && <Check size={15} strokeWidth={3.5} color={theme.onPrimary} />}
-        </View>
-      )}
+      <PickEnd amount={amount} on={on} soon={soon} />
     </Press>
   )
 }

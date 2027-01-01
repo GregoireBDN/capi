@@ -11,11 +11,23 @@ import {
 } from '@capi/shared/modules'
 import { DatabaseService } from '#/database/database.service'
 import { usersTable } from '#/database/schema'
+import { closedModules } from '#/database/request-scope/early-modules'
+import { withoutClosed } from '#/database/request-scope/module-switches'
 import type { ModulesDto, SwitchedModulesDto } from './modules.dto'
 import { userModulesTable } from '#/database/schema/user-modules.schema'
 
+/** What an assistant writes in a PEA or a compte-titres: one of them open. */
+const POSITIONS_TOOL = 'sync_security_positions'
+const WITH_POSITIONS = ['pea', 'securities'] as const
+
 /** The MCP tool that reads what the testers sent. */
 const TESTERS_REPORT_TOOL = 'testers_report'
+
+/** What a user switched, and the modules closed to their account. */
+interface OwnModules {
+  saved: ModuleStates
+  closed: readonly ModuleId[]
+}
 
 /**
  * The signed-in user's modules (ADR 0013, #980). Switching one hides or
@@ -27,12 +39,15 @@ export class ModulesService {
   constructor(private readonly database: DatabaseService) {}
 
   async list(owner: string): Promise<ModulesDto> {
-    const states = await this.states(owner)
-    return {
-      modules: states ? toList(states) : [],
-      mcpToolsOff: await this.toolsOff(owner, states),
-      mcpOff: !states?.assistant,
+    const own = await this.states(owner)
+    if (!own) {
+      return {
+        modules: [],
+        mcpToolsOff: await this.toolsOff(owner, null),
+        mcpOff: true,
+      }
     }
+    return this.shown(owner, own)
   }
 
   /**
@@ -46,13 +61,14 @@ export class ModulesService {
     enabled: boolean,
   ): Promise<SwitchedModulesDto> {
     const before = await this.states(owner)
-    if (!before) throw new NotFoundException()
-    return this.save(owner, before, switchModule(before, id, enabled))
+    if (!before || before.closed.includes(id)) throw new NotFoundException()
+    return this.save(owner, before, switchModule(before.saved, id, enabled))
   }
 
   /**
    * Switches on exactly `chosen` and what they depend on, every other
-   * module off (the welcome screen, #985), in one statement.
+   * module off (the welcome screen, #985), in one statement. One closed to
+   * the account is saved and stays off: it is on the day it opens.
    */
   async choose(
     owner: string,
@@ -66,7 +82,7 @@ export class ModulesService {
   /** Writes the modules whose state moves from `before` to `after`. */
   private async save(
     owner: string,
-    before: ModuleStates,
+    { saved: before, closed }: OwnModules,
     after: ModuleStates,
   ): Promise<SwitchedModulesDto> {
     const changed = MODULE_IDS.filter(
@@ -82,10 +98,31 @@ export class ModulesService {
         })
     }
     return {
-      modules: toList(after),
-      mcpToolsOff: await this.toolsOff(owner, after),
-      mcpOff: !after.assistant,
-      changed,
+      ...(await this.shown(owner, { saved: after, closed })),
+      changed: changed.filter((id) => !closed.includes(id)),
+    }
+  }
+
+  /** What the account is told of its modules. */
+  private async shown(
+    owner: string,
+    { saved, closed }: OwnModules,
+  ): Promise<ModulesDto> {
+    const states = withoutClosed(saved, closed)
+    return {
+      modules: MODULE_IDS.map((id) => ({
+        id,
+        enabled: states[id],
+        ...(closed.includes(id) && { closed: true }),
+      })),
+      mcpToolsOff: [
+        ...(await this.toolsOff(owner, states)),
+        ...(states.investments &&
+        WITH_POSITIONS.every((id) => closed.includes(id))
+          ? [POSITIONS_TOOL]
+          : []),
+      ],
+      mcpOff: !states.assistant,
     }
   }
 
@@ -110,11 +147,11 @@ export class ModulesService {
     return reader ? off : [...off, TESTERS_REPORT_TOOL]
   }
 
-  /** Every module's state, or nothing for an admin account (#704). */
-  private async states(owner: string): Promise<ModuleStates | null> {
+  /** What the user saved, or nothing for an admin account (#704). */
+  private async states(owner: string): Promise<OwnModules | null> {
     const db = this.database.db
     const [user] = await db
-      .select({ role: usersTable.role })
+      .select({ role: usersTable.role, email: usersTable.email })
       .from(usersTable)
       .where(eq(usersTable.id, owner))
     if (!user || user.role === 'admin') return null
@@ -124,12 +161,11 @@ export class ModulesService {
         enabled: userModulesTable.enabled,
       })
       .from(userModulesTable)
-    return moduleStates(
-      Object.fromEntries(rows.map((row) => [row.module, row.enabled])),
-    )
+    return {
+      saved: moduleStates(
+        Object.fromEntries(rows.map((row) => [row.module, row.enabled])),
+      ),
+      closed: closedModules(user.email),
+    }
   }
-}
-
-function toList(states: ModuleStates) {
-  return MODULE_IDS.map((id) => ({ id, enabled: states[id] }))
 }

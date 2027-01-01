@@ -1,4 +1,7 @@
-import { RequiresModule } from '#/database/request-scope/requires-module.decorator'
+import {
+  RequiresModule,
+  RequiresOneOpen,
+} from '#/database/request-scope/requires-module.decorator'
 import {
   BadRequestException,
   Body,
@@ -71,6 +74,7 @@ const ISIN_PARAM = {
 @ApiUnauthorizedResponse()
 @UseGuards(JwtGuard)
 @RequiresModule('investments')
+@RequiresOneOpen('pea', 'securities')
 @Controller('accounts/:id/positions')
 export class PositionsController {
   constructor(
@@ -217,6 +221,7 @@ export class PositionsController {
 @ApiUnauthorizedResponse()
 @UseGuards(JwtGuard)
 @RequiresModule('investments')
+@RequiresOneOpen('pea', 'securities')
 @Controller('securities')
 export class SecuritiesController {
   constructor(

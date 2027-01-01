@@ -12,7 +12,8 @@ import {
 } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronRightIcon } from 'lucide-react'
-import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
+import { ACCOUNT_TYPE_ICONS, SoonBadge } from '#/components/shared'
+import { useAccountTypeClosed } from '#/lib/modules'
 import { accountsQuery } from '#/lib/queries'
 import { PickRow, PickRows } from './parts'
 
@@ -36,6 +37,7 @@ export function WorthStep({
   onDone: () => void
 }) {
   const query = useQuery(accountsQuery)
+  const isClosed = useAccountTypeClosed()
   const accounts = query.data ?? []
   const parts = worthParts(accounts).map((part) => ({
     ...part,
@@ -58,44 +60,49 @@ export function WorthStep({
       )}
       <div className="space-y-1.5">
         <h2 className="px-1 font-semibold">Tu as aussi&nbsp;?</h2>
-        {worthGroups(accounts).map(({ key, label: family, lines }) => (
-          <section key={key} aria-label={family} className="space-y-1">
-            <FamilyName color={COLORS[key]}>{family}</FamilyName>
-            <PickRows>
-              {lines.map(({ kind, label, added, cents }) => {
-                const { icon: Icon } = ACCOUNT_TYPE_ICONS[kind]
-                return (
-                  <PickRow
-                    key={kind}
-                    label={label}
-                    leading={
-                      <IconDisc
-                        color={COLORS[key]}
-                        tone={added ? 'solid' : 'tint'}
-                        size="sm"
-                      >
-                        <Icon />
-                      </IconDisc>
-                    }
-                    trailing={
-                      cents !== null ? (
-                        <span className="shrink-0 tabular-nums">
-                          {formatWholeEuros(cents)}
-                        </span>
-                      ) : (
-                        <ChevronRightIcon
-                          aria-hidden
-                          className="text-muted-foreground size-4 shrink-0"
-                        />
-                      )
-                    }
-                    onSelect={() => onKind(kind)}
-                  />
-                )
-              })}
-            </PickRows>
-          </section>
-        ))}
+        {worthGroups(accounts, isClosed).map(
+          ({ key, label: family, lines }) => (
+            <section key={key} aria-label={family} className="space-y-1">
+              <FamilyName color={COLORS[key]}>{family}</FamilyName>
+              <PickRows>
+                {lines.map(({ kind, label, added, cents, soon }) => {
+                  const { icon: Icon } = ACCOUNT_TYPE_ICONS[kind]
+                  return (
+                    <PickRow
+                      key={kind}
+                      label={label}
+                      soon={soon}
+                      leading={
+                        <IconDisc
+                          color={soon ? null : COLORS[key]}
+                          tone={soon ? 'muted' : added ? 'solid' : 'tint'}
+                          size="sm"
+                        >
+                          <Icon />
+                        </IconDisc>
+                      }
+                      trailing={
+                        soon ? (
+                          <SoonBadge />
+                        ) : cents !== null ? (
+                          <span className="shrink-0 tabular-nums">
+                            {formatWholeEuros(cents)}
+                          </span>
+                        ) : (
+                          <ChevronRightIcon
+                            aria-hidden
+                            className="text-muted-foreground size-4 shrink-0"
+                          />
+                        )
+                      }
+                      onSelect={() => onKind(kind)}
+                    />
+                  )
+                })}
+              </PickRows>
+            </section>
+          ),
+        )}
       </div>
       <Button size="lg" fullWidth className="mt-auto sm:mt-0" onClick={onDone}>
         Continuer

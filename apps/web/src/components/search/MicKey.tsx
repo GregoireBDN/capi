@@ -1,11 +1,12 @@
 import { LoaderCircleIcon, MicIcon } from 'lucide-react'
 import { cn } from '@capi/ui'
+import { MIC } from '@capi/shared/dictation'
 import type { Dictation } from './use-dictation'
 
 const SAYS: Record<Dictation['state'], string> = {
-  ready: 'Parler',
+  ready: MIC.start,
   getting: 'Installation de la voix',
-  listening: 'Arrêter d’écouter',
+  listening: MIC.stop,
 }
 
 /** The field's microphone: blue, with a halo, for as long as it listens. */

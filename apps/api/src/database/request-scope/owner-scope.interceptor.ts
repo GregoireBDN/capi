@@ -24,10 +24,11 @@ import {
 } from '#/database/text-sweep'
 import '#/auth/request-user'
 import type { ModuleId } from '@capi/shared/modules'
-import { moduleIsOn } from '#/database/request-scope/module-switches'
+import { moduleIsOn, oneIsOpen } from '#/database/request-scope/module-switches'
 import {
   OPEN_WHILE_ASSISTANT_OFF,
   REQUIRES_MODULE,
+  REQUIRES_ONE_OPEN,
 } from '#/database/request-scope/requires-module.decorator'
 
 export const WITHOUT_OWNER_SCOPE = 'withoutOwnerScope'
@@ -95,12 +96,21 @@ export class OwnerScopeInterceptor implements NestInterceptor {
 
   /**
    * A route of a module the user switched off answers 404 (ADR 0013 § 5,
-   * `@RequiresModule`, #980), like a row of someone else.
+   * `@RequiresModule`, #980), like a row of someone else; so does one of
+   * modules all closed to them (`@RequiresOneOpen`).
    */
   private async assertModuleOn(context: ExecutionContext, owner: string) {
+    const places = [context.getHandler(), context.getClass()]
+    const oneOf = this.reflector.getAllAndOverride<ModuleId[] | undefined>(
+      REQUIRES_ONE_OPEN,
+      places,
+    )
+    if (oneOf && !(await oneIsOpen(this.database.db, owner, oneOf))) {
+      throw new NotFoundException()
+    }
     const module = this.reflector.getAllAndOverride<ModuleId | undefined>(
       REQUIRES_MODULE,
-      [context.getHandler(), context.getClass()],
+      places,
     )
     if (!module) return
     if (!(await moduleIsOn(this.database.db, owner, module))) {

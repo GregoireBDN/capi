@@ -16,6 +16,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger'
 import { JwtGuard } from '#/auth'
+import { RequiresOneOpen } from '#/database/request-scope/requires-module.decorator'
 import { FoundSecurityDto } from './dto/securities-search.dto'
 import { SecuritiesSearchService } from './securities-search.service'
 
@@ -24,11 +25,13 @@ const SEARCH_MAX = 60
 /**
  * The search by name (#1955). Not behind the investments module: the first
  * steps search a security before the account that switches it on is made.
+ * Closed with the accounts it serves (`EARLY_MODULES`).
  */
 @ApiTags('Positions')
 @ApiCookieAuth('token')
 @ApiUnauthorizedResponse()
 @UseGuards(JwtGuard)
+@RequiresOneOpen('pea', 'securities')
 @Controller('securities/search')
 export class SecuritiesSearchController {
   constructor(

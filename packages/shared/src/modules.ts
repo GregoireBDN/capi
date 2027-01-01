@@ -382,6 +382,19 @@ export function modulesOf(offered: ReadonlySet<ModuleId>): ModuleId[] {
   return MODULE_IDS.filter((id) => offered.has(MODULES[id].dependsOn[0] ?? id))
 }
 
+/**
+ * Modules still being tried (the owner, 2027-01-01): open only to the
+ * accounts the server names (`EARLY_MODULES_USER_EMAIL`), closed to everyone
+ * else. Closed, a module is off whatever was saved, cannot be switched on and
+ * is not shown, not even as a switch; what was saved and its rows stay.
+ * Opening one to everyone: take it off this list.
+ */
+export const EARLY_MODULES: readonly ModuleId[] = [
+  'pea',
+  'securities',
+  'crypto',
+]
+
 /** Whether `id` names a module. */
 export function isModuleId(id: string): id is ModuleId {
   return (MODULE_IDS as readonly string[]).includes(id)

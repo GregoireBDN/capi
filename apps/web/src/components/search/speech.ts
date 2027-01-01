@@ -1,7 +1,11 @@
+import { SPOKEN } from '@capi/shared/dictation'
+
 /**
  * The browser's own dictation, **on the computer only**: the sound never
- * leaves it. A browser that would send it to a server (Safari, or Chrome
- * without `processLocally`) is as good as one without it.
+ * leaves it. A browser that would send it to a server (Chrome without
+ * `processLocally`) is as good as one without it. So is Safari: it listens on
+ * the Mac when it can and through Apple when it cannot, and tells no page which
+ * (read in WebKit's `WebSpeechRecognizerTask.mm`, 2027-01-01).
  *
  * The part of the Web Speech API used here, that TypeScript does not know.
  */
@@ -37,8 +41,7 @@ export interface Speech {
   install: (what: OnThisComputer) => Promise<boolean>
 }
 
-const FRENCH = 'fr-FR'
-const WHAT: OnThisComputer = { langs: [FRENCH], processLocally: true }
+const WHAT: OnThisComputer = { langs: [SPOKEN], processLocally: true }
 
 interface BrowserKind {
   mobile: boolean
@@ -87,13 +90,11 @@ export function newListening(): Listening | null {
   const Speech = browserSpeech()
   if (!Speech) return null
   const listening = new Speech()
-  listening.lang = FRENCH
+  listening.lang = SPOKEN
   listening.interimResults = true
   listening.processLocally = true
   return listening
 }
 
-export const heardWords = (results: HeardWords): string =>
-  Array.from(results, (stretch) => stretch[0].transcript.trim())
-    .filter(Boolean)
-    .join(' ')
+export const heardWords = (results: HeardWords): string[] =>
+  Array.from(results, (stretch) => stretch[0].transcript)

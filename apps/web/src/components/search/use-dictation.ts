@@ -1,26 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
-import { ASSISTANT_QUESTION_MAX } from '@capi/shared/ask-capi'
+import { isQuiet, wordsAfter } from '@capi/shared/dictation'
 import { toast } from '#/lib/toast'
 import { heardWords, installSpeech, newListening, speechReady } from './speech'
-import type { HeardWords, Listening } from './speech'
-
-/** Nothing was said, or the user left: nothing to tell them. */
-const QUIET = new Set(['no-speech', 'aborted'])
+import type { Listening } from './speech'
 
 function sayWhy(error: string): void {
-  if (QUIET.has(error)) return
+  if (isQuiet(error)) return
   toast.error(
     error === 'not-allowed'
       ? 'Micro bloqué : autorisez-le dans le navigateur'
       : 'Le micro ne répond pas',
   )
 }
-
-const wordsAfter = (before: string, results: HeardWords): string =>
-  [before, heardWords(results)]
-    .filter(Boolean)
-    .join(' ')
-    .slice(0, ASSISTANT_QUESTION_MAX)
 
 export interface Dictation {
   /** `getting`: its voice is being downloaded, the first time only. */
@@ -89,7 +80,8 @@ export function useDictation({
     const now = here.current ? newListening() : null
     if (!now) return
     const before = typed().trim()
-    now.onresult = ({ results }) => onWords(wordsAfter(before, results))
+    now.onresult = ({ results }) =>
+      onWords(wordsAfter(before, heardWords(results)))
     now.onerror = ({ error }) => sayWhy(error)
     now.onend = () => {
       listening.current = null
