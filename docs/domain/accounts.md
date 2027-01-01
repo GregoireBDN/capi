@@ -48,4 +48,22 @@ Details (meal vouchers, « Solde seul », archive or delete, a cash account's pa
 
 ## Account lists
 
-- **Account lists** (#267): Épargne and Comptes draw their accounts with `AccountList` / `AccountListRow` (`components/accounts/AccountList.tsx`, on `ItemList` from `@capi/ui`): no rules, one target per row (account page, or a cash account's transactions on the dashboard) with its chevron last, a 32px type badge (`ACCOUNT_TYPE_ICONS`), left the name and « institution · au 31 oct. » (the type only when neither the group nor the name says it), both cut with … when they don't fit, right the value and the gain over contributions, never cut, and for an old value a clock and « À mettre à jour » on the line under the name (`StaleNote` of `components/shared`, the owner, 2026-12-30: a date alone was not understood) (#262, owner's « Pastille + montant »); on a row under 464px (every phone) `AccountListRow` takes two lines (`ItemListRow` `compactWhenNarrow` + `compactDetail`, #344, owner's « D. Nom puis chiffres », after « C. Empilé » was found too tall): the name alone, then the value and the rate in the gain's colour, « À mettre à jour » alone under the name; the badge stays centred, the gaps tighten to 8px so a 20-character name fits at 375px, and « institution · date » and the gain in euros are left to wider rows and the account page. No edit button in a list: a value is updated on the account page (« Mettre à jour la valeur », primary for hand-valued accounts), the month close and `StaleValuesReminder`; the dashboard's « À faire » opens Comptes for the values to update. The add buttons are stacked at full width, one primary per page (`primaryAction`).
+- **Account lists** (#267): Épargne and Comptes draw their accounts with `AccountList` / `AccountListRow` (`components/accounts/AccountList.tsx`, on `ItemList` from `@capi/ui`): no rules, one target per row (account page, or a cash account's transactions on the dashboard) with its chevron last, a 32px type badge (`ACCOUNT_TYPE_ICONS`, [the icons](#each-types-icon)), left the name and « institution · au 31 oct. » (the type only when neither the group nor the name says it), both cut with … when they don't fit, right the value and the gain over contributions, never cut, and for an old value a clock and « À mettre à jour » on the line under the name (`StaleNote` of `components/shared`, the owner, 2026-12-30: a date alone was not understood) (#262, owner's « Pastille + montant »); on a row under 464px (every phone) `AccountListRow` takes two lines (`ItemListRow` `compactWhenNarrow` + `compactDetail`, #344, owner's « D. Nom puis chiffres », after « C. Empilé » was found too tall): the name alone, then the value and the rate in the gain's colour, « À mettre à jour » alone under the name; the badge stays centred, the gaps tighten to 8px so a 20-character name fits at 375px, and « institution · date » and the gain in euros are left to wider rows and the account page. No edit button in a list: a value is updated on the account page (« Mettre à jour la valeur », primary for hand-valued accounts), the month close and `StaleValuesReminder`; the dashboard's « À faire » opens Comptes for the values to update. The add buttons are stacked at full width, one primary per page (`primaryAction`).
+
+## Each type's icon
+
+The owner's « Blanches sur couleur pleine » (2027-01-01, over small coloured objects and two-tone drawings): one solid Phosphor icon a type, **white on its type's full colour**, in the app and on the web, in every list, choice, corner badge and page tile; greyed on a muted disc while the type is « Bientôt ». The thin ones on a pale tint told nothing at a glance, and a PEA had another icon in Réglages › Modules.
+
+| Type               | Icon               |
+| ------------------ | ------------------ |
+| `checking`         | a bank card        |
+| `savings`          | a piggy bank       |
+| `meal_voucher`     | a fork and a knife |
+| `gift_card`        | a gift             |
+| `employee_savings` | a briefcase        |
+| `brokerage`        | bars               |
+| `securities`       | a globe            |
+| `life_insurance`   | an umbrella        |
+| `crypto`           | a bitcoin          |
+
+The only list is `ACCOUNT_GLYPHS` (`@capi/shared/account-glyphs`), read by `MODULE_GLYPHS` too; the colours are `ACCOUNT_TONES`. The web draws it through `ACCOUNT_TYPE_ICONS` (`IconDisc` with a colour and no `tone`), the app through `accountDisc(type, theme)` or `ACCOUNT_ICONS` with a `solid` `Disc`. A money panel's badge (`MoneyBadge`) keeps its own look, the icon in its colour.

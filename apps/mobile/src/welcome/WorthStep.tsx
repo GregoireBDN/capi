@@ -75,13 +75,13 @@ export function WorthStep({
               <View key={key} accessibilityLabel={family} style={{ gap: 5 }}>
                 <FamilyName color={colors[key]}>{family}</FamilyName>
                 <Card style={{ paddingVertical: 4, paddingHorizontal: 6 }}>
-                  {lines.map(({ kind, label, added, cents, soon }) => (
+                  {lines.map(({ kind, label, cents, soon }) => (
                     <PickRow
                       key={kind}
                       icon={ACCOUNT_ICONS[kind].icon}
                       color={colors[key]}
                       label={label}
-                      added={added}
+                      solid={!soon}
                       soon={soon}
                       amount={
                         cents === null ? undefined : formatWholeEuros(cents)

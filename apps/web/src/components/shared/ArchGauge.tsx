@@ -113,7 +113,7 @@ function ArchGauge({
             data-slot="arch-icon"
             // Centred on the middle of its arc's stroke, whatever its size.
             className={cn(
-              'pointer-events-none absolute block -translate-x-1/2 -translate-y-1/2 text-white [&_svg]:block [&_svg]:size-[0.8rem]',
+              'pointer-events-none absolute block -translate-x-1/2 -translate-y-1/2 text-white [&_svg]:block [&_svg]:size-[0.8rem] [&_img]:size-[1rem] [&_img]:rounded-full',
               part.pale && 'text-foreground dark:text-white',
             )}
             style={{

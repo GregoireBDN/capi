@@ -13,7 +13,7 @@ import { ChoiceList } from '#/components/shared'
 import { FigureBar } from '#/components/amount'
 import { EnvelopeAvatar } from './EnvelopeAvatar'
 import { EnvelopeSheet } from './EnvelopeSheet'
-import { envelopeColor } from './colors'
+import { ENVELOPE_COLOR } from './colors'
 import {
   afterEnvelopesChanged,
   envelopeErrorMessage,
@@ -62,7 +62,7 @@ function EnvelopeMonthLines({ month }: { month: string }) {
                     doneCents: item.paidCents,
                     targetCents: item.putAsideCents,
                   })}
-                  color={envelopeColor(item)}
+                  color={ENVELOPE_COLOR}
                 />
               </span>
               <ChevronRightIcon
@@ -124,10 +124,10 @@ function EnvelopeMonthSheet({
       onOpenChange={(next) => !next && onClose()}
       title={item.name}
       description={`${formatWholeEuros(item.paidCents)} payés ce mois`}
-      actionLabel={choosing ? 'Déplacer' : 'Fermer'}
+      actionLabel={choosing ? 'Déplacer' : undefined}
       loading={move.isPending}
-      disabled={choosing && target === null}
-      onSubmit={() => (choosing ? move.mutate(target) : onClose())}
+      disabled={target === null}
+      onSubmit={() => choosing && move.mutate(target)}
     >
       <ul className="space-y-2 text-sm" aria-label="Payé par catégorie">
         {item.categories.map((paid) => {

@@ -42,7 +42,7 @@ export function EnvelopesSection({ widget }: { widget: DashboardWidgetDto }) {
           <FilledRow
             key={envelope.id}
             icon={categoryIcon(envelope.icon ?? 'piggy-bank')}
-            color={envelope.color ?? theme.primary}
+            color={theme.primary}
             name={envelope.name}
             label={`${envelope.name}, ${held}${share === null ? '' : `, ${share} %`}${envelope.plan.reached ? ', objectif atteint' : ''}`}
             fill={share === null ? undefined : { value: share, max: 100 }}

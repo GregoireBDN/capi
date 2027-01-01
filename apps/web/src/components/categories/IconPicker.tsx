@@ -1,9 +1,11 @@
 import { cn } from '@capi/ui/lib/utils'
+import type { FlagIconKey } from '@capi/shared/flags'
 import type { CategoryIcon } from '#/api/types.gen'
 import { CATEGORY_ICON_KEYS, CATEGORY_ICONS } from './category-icons'
 
 interface IconPickerProps {
-  value: CategoryIcon | null
+  /** A flag, chosen in the other list, leaves every icon unchosen. */
+  value: CategoryIcon | FlagIconKey | null
   onChange: (icon: CategoryIcon) => void
   /** Colour of the category, for the chosen icon. */
   color: string

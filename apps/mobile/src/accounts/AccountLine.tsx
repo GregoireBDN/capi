@@ -48,7 +48,7 @@ export function AccountLine({ account }: { account: AccountListItem }) {
           alignItems: 'center',
         }}
       >
-        <Disc icon={icon} color={theme[tone]} />
+        <Disc icon={icon} color={theme[tone]} solid />
         <View style={{ flex: 1, gap: 3 }}>
           <T weight={500} numberOfLines={2}>
             {account.name}

@@ -33,7 +33,7 @@ The logic is in `scripts/mobile-preview/` (`lib.mjs` holds the rules, tested by 
 - **From the Aperçus panel** ([apercus](https://github.com/GregoireBDN/apercus)): « Ouvrir dans Expo » is the address of the comment. « Générer » publishes any open pull request, one that does not change `apps/mobile` too. « Couper » deletes the channel and marks the comment (`<!-- expo:cut -->`): a push does not publish it again, « Générer » does. The panel follows the run by its name, `Expo pr-<n> <do> <id>`: keep the comment's format and that name in step with `lib/expo.py` there.
 - **The project** on Expo is named after `slug` in `apps/mobile/app.json` and created by the first run: no id in the repository.
 - **What Expo receives**: the app's bundle, which is public code, and the phone's requests for it. Never an account, an amount or a password: those go from the phone to Capi.
-- **eas-cli** has its own lockfile in `scripts/mobile-preview/`, outside the workspace, with the same supply-chain settings: its 400 packages would otherwise move the app's own dependencies. `overrides` there replaces the ones with a high advisory.
+- **eas-cli** has its own lockfile in `scripts/mobile-preview/`, outside the workspace, with the same supply-chain settings: its 400 packages would otherwise move the app's own dependencies. `overrides` there replaces the ones with a high advisory. The dependency audit prints a warning when this lockfile has one (#1982).
 
 ## Staging's app, always there
 

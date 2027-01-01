@@ -3,14 +3,11 @@ import { ArrowLeftRight } from 'lucide-react-native'
 import { categoryIcon } from '#/lib/icons'
 import type { Theme } from '#/lib/theme'
 
-/** An envelope's icon and colour: on a money panel's card, in a list. */
-export function envelopeBadge(
-  envelope: { icon: string | null; color: string | null },
-  theme: Theme,
-) {
+/** An envelope's icon and the blue: on a money panel's card, in a list. */
+export function envelopeBadge(envelope: { icon: string | null }, theme: Theme) {
   return {
     icon: categoryIcon(envelope.icon ?? 'piggy-bank'),
-    color: envelope.color ?? theme.primary,
+    color: theme.primary,
   }
 }
 

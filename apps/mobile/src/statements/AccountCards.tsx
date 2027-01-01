@@ -95,7 +95,7 @@ function AccountCard({
           alignItems: 'center',
         }}
       >
-        <Disc icon={icon.icon} color={theme[icon.tone]} size={44} />
+        <Disc icon={icon.icon} color={theme[icon.tone]} solid size={44} />
         <View style={{ flex: 1, gap: 1 }}>
           <T weight={600} numberOfLines={1}>
             {group.name}

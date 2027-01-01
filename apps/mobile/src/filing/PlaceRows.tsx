@@ -10,7 +10,7 @@ import { View } from 'react-native'
 import type { AccountDto } from '#/api/types.gen'
 import { shortDay } from '#/lib/days'
 import { haptic } from '#/lib/haptics'
-import { ACCOUNT_ICONS } from '#/lib/icons'
+import { ACCOUNT_ICONS, accountDisc } from '#/lib/icons'
 import { useTheme } from '#/lib/theme'
 import { operationQuery } from '#/operations/queries'
 import { Amount } from '#/ui/Amount'
@@ -109,8 +109,7 @@ function Account({
         options={accounts.map(({ id, name, type }) => ({
           value: id,
           label: name,
-          icon: ACCOUNT_ICONS[type].icon,
-          color: theme[ACCOUNT_ICONS[type].tone],
+          ...accountDisc(type, theme),
         }))}
         onChange={(id) => {
           onPick(id)
@@ -133,6 +132,7 @@ function Account({
           <Disc
             icon={look?.icon ?? Landmark}
             color={theme[look?.tone ?? 'chart1']}
+            solid
             size={DISC}
           />
         }

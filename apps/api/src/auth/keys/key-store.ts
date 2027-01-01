@@ -61,6 +61,12 @@ export interface CarriedKey {
   challengeKey?: Buffer | null
 }
 
+/** What a wrapper of the data key is opened with. */
+export type WrapperSecret =
+  | { kind: 'password'; password: string }
+  | { kind: 'recovery'; recoveryKey: Buffer }
+  | { kind: 'passkey'; passkeyId: string; prfOutput: Buffer }
+
 export const hashToken = (token: string) =>
   createHash('sha256').update(token).digest('hex')
 
@@ -106,6 +112,17 @@ export async function findWrapper(
       ),
     )
   return row
+}
+
+export async function hasKeys(
+  executor: Executor,
+  userId: string,
+): Promise<boolean> {
+  const [row] = await executor
+    .select({ id: userKeysTable.id })
+    .from(userKeysTable)
+    .where(eq(userKeysTable.userId, userId))
+  return !!row
 }
 
 export async function createKeys(

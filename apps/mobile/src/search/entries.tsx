@@ -95,7 +95,7 @@ function accountEntries(
         id: account.id,
         name: account.name,
         also: account.institution ? [account.institution] : undefined,
-        mark: <Disc icon={icon} color={theme[tone]} size={DISC} />,
+        mark: <Disc icon={icon} color={theme[tone]} solid size={DISC} />,
         color: theme[tone],
         detail:
           account.balanceCents === null

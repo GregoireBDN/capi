@@ -5,7 +5,6 @@ import {
   ConfirmDialog,
   Sheet,
   SheetBar,
-  SheetBarAction,
   SheetContent,
   cn,
   useIsMobile,
@@ -27,7 +26,7 @@ import type {
   DashboardWidgetType,
 } from '#/api/types.gen'
 import { reorder, useSortable } from '#/components/shared'
-import { SheetScroll, editorSide } from '#/components/sheets'
+import { FormSheetSave, SheetScroll, editorSide } from '#/components/sheets'
 import { AccountTypeBadge } from '#/components/transactions'
 import { accountsQuery } from '#/lib/queries'
 import {
@@ -63,7 +62,8 @@ function ElementBadge({ type }: { type: DashboardWidgetType }) {
  * the keyboard), a switch to show it, its
  * accounts as icons; a tap opens its settings. « Ajouter » lists the
  * elements not placed, « Par défaut » brings today's dashboard back. Like
- * every editor, it edits one draft and ✓ saves it all at once; ✕ with
+ * every editor, it edits one draft and « Enregistrer », always in sight at
+ * the bottom (the owner, 2027-01-01), saves it all at once; ✕ with
  * changes asks first.
  */
 export function DashboardEditor({
@@ -177,13 +177,7 @@ function Editor({
     }
   }
 
-  const saveAction = (
-    <SheetBarAction
-      label="Enregistrer"
-      loading={saving}
-      onClick={() => void save()}
-    />
-  )
+  const saveKey = <FormSheetSave loading={saving} onSave={() => void save()} />
 
   if (current) {
     return (
@@ -192,7 +186,6 @@ function Editor({
           title={ELEMENTS[current.type].name}
           onBack={() => setEditing(null)}
           backLabel="Personnaliser"
-          action={saveAction}
         />
         <SheetScroll className="space-y-5 px-4 pb-6">
           <ElementSettings
@@ -200,6 +193,7 @@ function Editor({
             onChange={(values) => update(current.type, values)}
           />
         </SheetScroll>
+        {saveKey}
       </>
     )
   }
@@ -209,8 +203,8 @@ function Editor({
 
   return (
     <>
-      <SheetBar title="Personnaliser" closeLabel="Fermer" action={saveAction} />
-      <SheetScroll className="space-y-3 px-3 pb-6">
+      <SheetBar title="Personnaliser" closeLabel="Fermer" />
+      <SheetScroll className="space-y-3 px-3 pb-6 min-[360px]:px-4">
         <p
           id="dashboard-drag-help"
           className="text-muted-foreground flex items-center gap-1 px-1 text-xs"
@@ -284,6 +278,7 @@ function Editor({
           </Button>
         </div>
       </SheetScroll>
+      {saveKey}
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}

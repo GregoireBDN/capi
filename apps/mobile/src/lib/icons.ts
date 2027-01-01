@@ -5,14 +5,11 @@ import {
   Banknote,
   Beer,
   Bike,
-  Bitcoin,
   BookOpen,
   Briefcase,
   Building2,
   Bus,
   Car,
-  ChartCandlestick,
-  ChartLine,
   CircleHelp,
   Coffee,
   Coins,
@@ -55,7 +52,6 @@ import {
   TrainFront,
   TrendingUp,
   Tv,
-  Umbrella,
   Undo2,
   Users,
   Utensils,
@@ -65,9 +61,13 @@ import {
   Zap,
 } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
+import { flagOf } from '@capi/shared/flags'
 import type { AccountType } from '#/api/types.gen'
+import { ACCOUNT_GLYPHS } from '@capi/shared/account-glyphs'
 import { ACCOUNT_TONES } from '@capi/shared/tones'
-import type { Tone } from './theme'
+import { accountGlyph } from './account-glyph'
+import { flagComponent } from './flag'
+import type { Theme, Tone } from './theme'
 
 /** The category icons of `@capi/ui`, by their stored name. */
 const ICONS: Record<string, LucideIcon> = {
@@ -137,26 +137,39 @@ const ICONS: Record<string, LucideIcon> = {
 export const CATEGORY_ICON_NAMES = Object.keys(ICONS)
 export const isCategoryIcon = (name: string) => name in ICONS
 
-export const categoryIcon = (name: string | null): LucideIcon =>
-  (name ? ICONS[name] : undefined) ?? Tag
+/** A stored icon; an envelope's may be a country's flag. */
+export function categoryIcon(name: string | null): LucideIcon {
+  const flag = flagOf(name)
+  if (flag) return flagComponent(flag)
+  return (name ? ICONS[name] : undefined) ?? Tag
+}
 
-const account = (type: AccountType, icon: LucideIcon) => ({
-  icon,
+const account = (type: AccountType) => ({
+  icon: accountGlyph(ACCOUNT_GLYPHS[type]),
   tone: ACCOUNT_TONES[type],
 })
 
-/** Each account type's icon, in its family's colour (#1723). */
+/** Each account type's solid icon, and its family's colour (#1723). */
 export const ACCOUNT_ICONS: Record<
   AccountType,
   { icon: LucideIcon; tone: Tone }
 > = {
-  checking: account('checking', Wallet),
-  savings: account('savings', PiggyBank),
-  brokerage: account('brokerage', ChartCandlestick),
-  securities: account('securities', ChartLine),
-  life_insurance: account('life_insurance', Umbrella),
-  employee_savings: account('employee_savings', Briefcase),
-  crypto: account('crypto', Bitcoin),
-  meal_voucher: account('meal_voucher', Utensils),
-  gift_card: account('gift_card', Gift),
+  checking: account('checking'),
+  savings: account('savings'),
+  brokerage: account('brokerage'),
+  securities: account('securities'),
+  life_insurance: account('life_insurance'),
+  employee_savings: account('employee_savings'),
+  crypto: account('crypto'),
+  meal_voucher: account('meal_voucher'),
+  gift_card: account('gift_card'),
+}
+
+/**
+ * An account's disc wherever it has one: its icon white on its type's full
+ * colour (the owner's « Blanches sur couleur pleine », 2027-01-01).
+ */
+export function accountDisc(type: AccountType, theme: Theme) {
+  const { icon, tone } = ACCOUNT_ICONS[type]
+  return { icon, color: theme[tone], solid: true }
 }

@@ -75,7 +75,7 @@ export function WorthStep({
             <section key={key} aria-label={family} className="space-y-1">
               <FamilyName color={COLORS[key]}>{family}</FamilyName>
               <PickRows>
-                {lines.map(({ kind, label, added, cents, soon }) => {
+                {lines.map(({ kind, label, cents, soon }) => {
                   const { icon: Icon } = ACCOUNT_TYPE_ICONS[kind]
                   return (
                     <PickRow
@@ -85,7 +85,7 @@ export function WorthStep({
                       leading={
                         <IconDisc
                           color={soon ? null : COLORS[key]}
-                          tone={soon ? 'muted' : added ? 'solid' : 'tint'}
+                          tone={soon ? 'muted' : 'solid'}
                           size="sm"
                         >
                           <Icon />

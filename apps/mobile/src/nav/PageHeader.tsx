@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { useContext } from 'react'
 import { View } from 'react-native'
 import { useTheme } from '#/lib/theme'
+import { flagFill } from '#/lib/flag'
 import type { IconType } from '#/ui/Glyph'
 import { T } from '#/ui/T'
 import { HeadSlot, usePinned } from './head-slot'
@@ -130,7 +131,9 @@ function PageTile({ icon: Icon, color }: { icon: IconType; color?: string }) {
         boxShadow: `0 8px 18px -10px ${tone}`,
       }}
     >
-      <Icon size={26} color={color ? '#ffffff' : theme.onPrimary} />
+      {flagFill(Icon, TILE, TILE * PAGE_TILE_CORNER) ?? (
+        <Icon size={26} color={color ? '#ffffff' : theme.onPrimary} />
+      )}
     </View>
   )
 }

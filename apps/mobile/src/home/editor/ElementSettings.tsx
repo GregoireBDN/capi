@@ -19,7 +19,7 @@ import {
 import type { LucideIcon } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
-import { ACCOUNT_ICONS, categoryIcon } from '#/lib/icons'
+import { categoryIcon, accountDisc } from '#/lib/icons'
 import {
   accountsQuery,
   budgetsQuery,
@@ -171,8 +171,7 @@ function Accounts({ widget, onChange, onDragging }: Props) {
         items={accounts.map(({ id, name, type }) => ({
           id,
           name,
-          icon: ACCOUNT_ICONS[type].icon,
-          color: theme[ACCOUNT_ICONS[type].tone],
+          ...accountDisc(type, theme),
         }))}
       />
     </Part>
@@ -229,11 +228,11 @@ function Envelopes({ widget, onChange, onDragging }: Props) {
         onDragging={onDragging}
         items={(data ?? [])
           .filter((envelope) => !envelope.archived)
-          .map(({ id, name, icon, color }) => ({
+          .map(({ id, name, icon }) => ({
             id,
             name,
             icon: categoryIcon(icon ?? 'piggy-bank'),
-            color,
+            color: null,
           }))}
       />
     </Part>

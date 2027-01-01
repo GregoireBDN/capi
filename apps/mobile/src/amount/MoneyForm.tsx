@@ -213,6 +213,7 @@ function ListField({ list, onOpen }: { list: ListEntry; onOpen: () => void }) {
       icon={chosen?.icon ?? none?.icon}
       letters={chosen?.letters}
       color={chosen?.color}
+      solid={chosen?.solid}
       value={none?.hint ?? chosen?.label ?? 'Choisir'}
       note={none ? undefined : chosen?.note}
       hint={none !== undefined}
