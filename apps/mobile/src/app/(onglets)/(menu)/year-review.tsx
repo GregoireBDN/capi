@@ -43,7 +43,8 @@ function YearReview() {
   const params = useLocalSearchParams<{ year?: string }>()
   const year = yearAsked(params.year)
   const review = useQuery(yearReviewQuery(year))
-  const months = useQuery(coverageQuery).data?.months ?? []
+  const coverage = useQuery(coverageQuery).data
+  const months = coverage?.months ?? []
   const { data } = review
   const today = currentMonth()
   const shown = year ?? data?.period.year ?? yearOf(today)
@@ -64,6 +65,7 @@ function YearReview() {
           max={today}
           firstYear={Math.min(data?.years[0] ?? shown, shown)}
           withData={new Set(months)}
+          dataMonth={coverage?.defaultMonth}
           onPick={(month) => switchReview(`/month-review?month=${month}`)}
           onYear={show}
         />

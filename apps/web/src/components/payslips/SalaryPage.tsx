@@ -16,6 +16,7 @@ import { budgetMonthQuery, PlanSheet } from '#/components/budget'
 import type { Plan } from '@capi/shared/budget-plan'
 import { categoriesQuery } from '#/lib/queries'
 import { currentMonth } from '@capi/shared/calendar'
+import { payslipMonths } from '@capi/shared/month-picker'
 import { formatWholeEuros } from '@capi/shared/money'
 import { LoadError } from '#/components/errors'
 import { PayCheque } from './PayCheque'
@@ -203,6 +204,7 @@ function useChequeMonth(
         onMonthChange,
         max: currentMonth(),
         first: firstYear ? `${firstYear}-01` : undefined,
+        ...(data && payslipMonths(data)),
       }
     : null
   return { month, picker }

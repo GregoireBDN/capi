@@ -2,50 +2,14 @@ import { Button, cn, YearCalendar } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { CalendarIcon, CalendarRangeIcon } from 'lucide-react'
 import { useState } from 'react'
-import { currentMonth, formatMonth, shiftMonth } from '@capi/shared/calendar'
+import { currentMonth, formatMonth } from '@capi/shared/calendar'
+import { monthShortcuts } from '@capi/shared/month-picker'
+import type { MonthShortcut } from '@capi/shared/month-picker'
 import { coverageQuery } from './coverage'
 import { YearTurn } from './YearTurn'
 
 /** Oldest year the picker offers when there is no data before it. */
 const YEARS_BACK = 5
-
-export interface MonthShortcut {
-  label: string
-  month: string
-}
-
-/**
- * The shortcuts under the picker: the latest month reachable ("Mois en
- * cours", or "Mois dernier" on the pages that stop at the previous one) and,
- * when the data stops earlier, the month it stops in ("Dernières données").
- */
-export function monthShortcuts({
-  max,
-  current,
-  defaultMonth,
-}: {
-  max: string
-  current: string
-  defaultMonth: string | undefined
-}): MonthShortcut[] {
-  // Months to come are offered too (a budget's « À partir de », #1265).
-  if (max > current) return [{ label: 'Mois en cours', month: current }]
-  const shortcuts: MonthShortcut[] = [
-    {
-      label:
-        max === current
-          ? 'Mois en cours'
-          : max === shiftMonth(current, -1)
-            ? 'Mois dernier'
-            : formatMonth(max),
-      month: max,
-    },
-  ]
-  if (defaultMonth !== undefined && defaultMonth < max) {
-    shortcuts.push({ label: 'Dernières données', month: defaultMonth })
-  }
-  return shortcuts
-}
 
 /** « Toute l’année » in the picker: the year shown in the grid, chosen. */
 export interface WholeYearEntry {
@@ -64,6 +28,13 @@ export interface MonthPickerPanelProps {
   first?: string
   /** The only months that can be picked, marked in place of the others. */
   only?: ReadonlySet<string>
+  /**
+   * The months of the page's own data, when they are not the operations'
+   * (a payslip, a net worth): the others are faint but can be picked.
+   */
+  withData?: ReadonlySet<string>
+  /** The month that data stops in (« Dernières données »). */
+  dataMonth?: string
   allDates?: { selected: boolean; onSelect: () => void }
   /**
    * « Toute l’année 2026 » beside the shortcuts (Bilan, the owner's « A ·
@@ -83,6 +54,8 @@ interface PickerYearProps {
   selected: string | undefined
   max: string
   monthsWithData: ReadonlySet<string>
+  /** Said after the name of a month with data (« avec des opérations »). */
+  dataWords: string
   firstYear: number
   /** The year shown, turned by its ‹ › (`PickerBody` keeps it). */
   year: number
@@ -98,6 +71,7 @@ function PickerYear({
   selected: selectedMonth,
   max,
   monthsWithData,
+  dataWords,
   firstYear,
   year,
   onYearChange: setYear,
@@ -123,7 +97,7 @@ function PickerYear({
           const hasData = monthsWithData.has(value)
           return {
             month: value,
-            label: `${formatMonth(value)}${hasData ? ', avec des opérations' : ''}`,
+            label: `${formatMonth(value)}${hasData ? dataWords : ''}`,
             // A month to come that can be chosen (« À partir de ») is not faint.
             empty: value > max || (value <= now && !hasData),
             current: value === now,
@@ -141,9 +115,9 @@ function PickerYear({
 const PRESSED =
   'aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary'
 
-/** A shortcut key of the sheet: a flat fill, the year's in light blue. */
+/** A shortcut key of the sheet, as the app's: blue words, filled when it is what the page shows. */
 const LARGE_KEY =
-  'h-[2.45rem] min-w-0 rounded-control border-0 px-2 text-[0.75rem] [&_svg]:size-[0.95rem]'
+  'h-[2.45rem] min-w-0 rounded-control border-0 px-2 text-sm font-semibold text-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground max-[360px]:text-[0.75rem]'
 
 /**
  * What the month picker shows (`MonthNavigator`, `MonthTitle`): a year of
@@ -159,12 +133,6 @@ function oldest(months: readonly (string | undefined)[]): string | undefined {
   return months.filter((month) => month !== undefined).sort()[0]
 }
 
-/** The shortcuts of a page that offers its own months only (`only`). */
-function lastOnly(max: string, current: string): MonthShortcut[] {
-  const label = max === current ? 'Mois en cours' : 'Dernier mois'
-  return [{ label, month: max }]
-}
-
 /** The first year the picker goes back to. */
 function firstYearOf(firstData: string | undefined, maxYear: number): number {
   return firstData ? Number(firstData.slice(0, 4)) : maxYear - YEARS_BACK
@@ -176,35 +144,36 @@ function PickerBody({
   onSelect,
   first,
   only,
+  withData,
+  dataMonth,
   allDates,
   wholeYear,
   large = false,
 }: MonthPickerPanelProps) {
   const coverage = useQuery(coverageQuery)
-  const monthsWithData = only ?? new Set(coverage.data?.months ?? [])
-  const firstData = oldest(only ? [...only] : [first, coverage.data?.months[0]])
+  const own = only ?? withData
+  const monthsWithData = own ?? new Set(coverage.data?.months ?? [])
+  const firstData = oldest(
+    own ? [first, ...own] : [first, coverage.data?.months[0]],
+  )
   const maxYear = Number(max.slice(0, 4))
   const [year, setYear] = useState(() =>
     Math.min(Number(month.slice(0, 4)), maxYear),
   )
   const firstYear = firstYearOf(firstData, maxYear)
   const current = currentMonth()
-  const shortcuts = only
-    ? lastOnly(max, current)
-    : monthShortcuts({
-        max,
-        current,
-        defaultMonth: coverage.data?.defaultMonth,
-      })
-  const yearChosen =
-    wholeYear?.selected === true && year === Number(month.slice(0, 4))
-  const keyClass = large ? LARGE_KEY : undefined
+  const shortcuts = monthShortcuts({
+    max,
+    current,
+    dataMonth: own ? dataMonth : coverage.data?.defaultMonth,
+  })
   return (
     <>
       <PickerYear
-        selected={wholeYear?.selected ? undefined : month}
+        selected={wholeYear?.selected || allDates?.selected ? undefined : month}
         max={max}
         monthsWithData={monthsWithData}
+        dataWords={withData ? '' : ', avec des opérations'}
         firstYear={firstYear}
         year={year}
         onYearChange={setYear}
@@ -212,57 +181,88 @@ function PickerBody({
         strict={only !== undefined}
         large={large}
       />
-      <div
-        className={cn(
-          large
-            ? 'grid grid-cols-2 gap-2 pt-4 [&>*]:whitespace-nowrap [&>*:last-child:nth-child(odd)]:col-span-2'
-            : 'grid gap-1.5 pt-2.5',
-        )}
-      >
-        {wholeYear && (
-          <Button
-            outline={!large}
-            variant="secondary"
-            iconStart={<CalendarRangeIcon />}
-            aria-label={`Toute l’année ${year}`}
-            aria-pressed={yearChosen}
-            data-slot="whole-year"
-            className={cn(
-              PRESSED,
-              keyClass,
-              large &&
-                'bg-month-band text-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground',
-            )}
-            onClick={() => wholeYear.onSelect(year)}
-          >
-            {large ? 'Toute l’année' : `Toute l’année ${year}`}
-          </Button>
-        )}
-        {shortcuts.map((shortcut) => (
-          <Button
-            key={shortcut.label}
-            outline={!large}
-            variant="secondary"
-            iconStart={<CalendarIcon />}
-            className={keyClass}
-            onClick={() => onSelect(shortcut.month)}
-          >
-            {shortcut.label}
-          </Button>
-        ))}
-        {allDates && (
-          <Button
-            outline={!large}
-            variant="secondary"
-            iconStart={<CalendarRangeIcon />}
-            aria-pressed={allDates.selected}
-            className={cn(PRESSED, keyClass)}
-            onClick={allDates.onSelect}
-          >
-            Toutes les dates
-          </Button>
-        )}
-      </div>
+      <PickerKeys
+        year={year}
+        yearChosen={year === Number(month.slice(0, 4))}
+        shortcuts={shortcuts}
+        onSelect={onSelect}
+        allDates={allDates}
+        wholeYear={wholeYear}
+        large={large}
+      />
     </>
+  )
+}
+
+interface PickerKeysProps extends Pick<
+  MonthPickerPanelProps,
+  'onSelect' | 'allDates' | 'wholeYear'
+> {
+  /** The year in the grid. */
+  year: number
+  /** It is the page's. */
+  yearChosen: boolean
+  shortcuts: readonly MonthShortcut[]
+  large: boolean
+}
+
+/** Under the months: the whole year, the shortcuts, « Toutes les dates ». */
+function PickerKeys({
+  year,
+  yearChosen,
+  shortcuts,
+  onSelect,
+  allDates,
+  wholeYear,
+  large,
+}: PickerKeysProps) {
+  const keyClass = large ? LARGE_KEY : PRESSED
+  return (
+    <div
+      className={cn(
+        large
+          ? 'flex flex-wrap gap-2 pt-4 [&>*]:grow [&>*]:whitespace-nowrap'
+          : 'grid gap-1.5 pt-2.5',
+      )}
+    >
+      {wholeYear && (
+        <Button
+          outline={!large}
+          variant="secondary"
+          iconStart={large ? undefined : <CalendarRangeIcon />}
+          aria-label={`Toute l’année ${year}`}
+          aria-pressed={wholeYear.selected && yearChosen}
+          data-slot="whole-year"
+          className={keyClass}
+          onClick={() => wholeYear.onSelect(year)}
+        >
+          {large ? 'Toute l’année' : `Toute l’année ${year}`}
+        </Button>
+      )}
+      {shortcuts.map((shortcut) => (
+        <Button
+          key={shortcut.label}
+          outline={!large}
+          variant="secondary"
+          iconStart={large ? undefined : <CalendarIcon />}
+          className={keyClass}
+          onClick={() => onSelect(shortcut.month)}
+        >
+          {shortcut.label}
+        </Button>
+      ))}
+      {allDates && (
+        <Button
+          outline={!large}
+          variant="secondary"
+          iconStart={large ? undefined : <CalendarRangeIcon />}
+          aria-pressed={allDates.selected}
+          className={keyClass}
+          onClick={allDates.onSelect}
+        >
+          Toutes les dates
+        </Button>
+      )}
+    </div>
   )
 }

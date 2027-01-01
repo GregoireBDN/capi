@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { View } from 'react-native'
 import { haptic } from '#/lib/haptics'
 import { formatMonth } from '@capi/shared/calendar'
+import { monthShortcuts } from '@capi/shared/month-picker'
 import { monthsOf, yearOf } from '#/lib/months'
 import { Button } from './Button'
 import { YearCalendar } from './YearCalendar'
@@ -19,6 +20,8 @@ export interface MonthPickerProps {
   firstYear: number
   /** The months that hold something; the others are faint. */
   withData: ReadonlySet<string>
+  /** The month the data stops in (« Dernières données »). */
+  dataMonth?: string
   /** Only the months of `withData` can be picked (« Les comptes »). */
   strict?: boolean
   onPick: (month: string) => void
@@ -36,15 +39,15 @@ export function MonthPicker({
   max,
   firstYear,
   withData,
+  dataMonth,
   strict = false,
   onPick,
   onYear,
   onAll,
 }: MonthPickerProps) {
   const [year, setYear] = useState(
-    month ? yearOf(month) : (shown ?? yearOf(max)),
+    month ? yearOf(month) : (shown ?? yearOf(dataMonth ?? max)),
   )
-  const now = strict || max < current ? max : current
   return (
     <View style={{ gap: 18 }}>
       <YearTurn
@@ -64,42 +67,52 @@ export function MonthPicker({
           onPress: () => onPick(own),
         }))}
       />
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        {onYear && (
-          <View style={{ flex: 1 }}>
-            <Button
-              kind="quiet"
-              label="Toute l’année"
-              onPress={() => {
-                haptic.choice()
-                onYear(year)
-              }}
-            />
-          </View>
-        )}
-        {onAll && (
-          <View style={{ flex: 1 }}>
-            <Button
-              kind="quiet"
-              label="Toutes les dates"
-              onPress={() => {
-                haptic.choice()
-                onAll()
-              }}
-            />
-          </View>
-        )}
-        <View style={{ flex: 1 }}>
+      <Shortcuts
+        keys={[
+          onYear && {
+            label: 'Toute l’année',
+            chosen: !month && year === shown,
+            onPress: () => onYear(year),
+          },
+          ...monthShortcuts({ max, current, dataMonth }).map((one) => ({
+            label: one.label,
+            chosen: false,
+            onPress: () => onPick(one.month),
+          })),
+          onAll && {
+            label: 'Toutes les dates',
+            chosen: !month,
+            onPress: onAll,
+          },
+        ].filter((one) => one !== undefined)}
+      />
+    </View>
+  )
+}
+
+interface Shortcut {
+  label: string
+  /** It is what the page shows: filled, as the month chosen. */
+  chosen: boolean
+  onPress: () => void
+}
+
+/** Under the thumb, as many a line as their words let, filling it. */
+function Shortcuts({ keys }: { keys: Shortcut[] }) {
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      {keys.map(({ label, chosen, onPress }) => (
+        <View key={label} style={{ flexGrow: 1 }}>
           <Button
-            kind="quiet"
-            label={now === current ? 'Ce mois' : 'Dernier mois'}
+            kind={chosen ? 'solid' : 'quiet'}
+            label={label}
             onPress={() => {
               haptic.choice()
-              onPick(now)
+              onPress()
             }}
           />
         </View>
-      </View>
+      ))}
     </View>
   )
 }

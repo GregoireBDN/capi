@@ -133,6 +133,9 @@ function titleClass({
 >): string {
   return cn(
     titleWrap(Boolean(back), Boolean(trailing)),
+    // The line under it as close with a picture as with one that goes
+    // back: the month at one place on every page (#1542).
+    leading && 'leading-tight',
     compactTitle ? !back && 'line-clamp-2' : 'md:text-2xl',
     // Beside a logo that goes back (an account), two lines on the
     // narrowest phones rather than « Compte co… ».
@@ -350,14 +353,15 @@ export function PageHeader({
                   </span>
                 </TitleMeasure>
               )}
-              {/* 44px high, so what a section puts at its end (#401) moves
-                nothing when it arrives. */}
+              {/* Without a picture, 44px high: what a section puts at its end
+                (#401) moves nothing when it arrives. */}
               <div
                 ref={fit.row}
                 data-head-row
                 className={cn(
                   'flex items-center gap-x-2 gap-y-1',
-                  back ? 'flex-nowrap' : 'min-h-8 flex-wrap',
+                  back ? 'flex-nowrap' : 'flex-wrap',
+                  !lead && 'min-h-8',
                   FOLDED.row,
                 )}
               >

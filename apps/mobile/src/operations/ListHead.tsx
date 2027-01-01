@@ -17,7 +17,7 @@ type Change = (next: Partial<TransactionsSearch>) => void
 
 /** The month: its picker also offers « Toutes les dates ». */
 export function OperationsMonth({
-  page: { month, today, months },
+  page: { month, today, months, dataMonth },
   onMonth,
   onChange,
 }: {
@@ -33,6 +33,7 @@ export function OperationsMonth({
         max={today}
         firstYear={yearOf(months.at(0) ?? today)}
         withData={new Set(months)}
+        dataMonth={dataMonth}
         onPick={onMonth}
         onAll={() => onChange({ month: ALL_MONTHS })}
       />

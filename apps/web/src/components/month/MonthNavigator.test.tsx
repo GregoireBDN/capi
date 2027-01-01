@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CoverageDto } from '#/api/types.gen'
 import { MonthNavigator } from './MonthNavigator'
-import { monthShortcuts } from './MonthPicker'
+import { MonthPickerPanel } from './MonthPicker'
 
 const api = vi.hoisted(() => ({ coverageControllerCoverage: vi.fn() }))
 vi.mock('#/api', () => api)
@@ -155,7 +155,7 @@ describe('MonthNavigator', () => {
     await user.click(trigger('Septembre 2026'))
     await user.click(
       within(await screen.findByRole('dialog')).getByRole('button', {
-        name: 'Mois en cours',
+        name: 'Ce mois',
       }),
     )
     expect(onChange).toHaveBeenLastCalledWith('2026-11')
@@ -214,7 +214,7 @@ describe('MonthNavigator', () => {
     await user.click(trigger('Toutes les dates'))
     await user.click(
       within(await screen.findByRole('dialog')).getByRole('button', {
-        name: 'Mois en cours',
+        name: 'Ce mois',
       }),
     )
     expect(onChange).toHaveBeenLastCalledWith('2026-11')
@@ -249,32 +249,31 @@ describe('MonthNavigator « Toutes les dates »', () => {
   })
 })
 
-describe('monthShortcuts', () => {
-  it('names the latest month and the month the data stops in', () => {
+describe('MonthPickerPanel of a page with data of its own', () => {
+  it('says its months, and the month they stop in', async () => {
+    const onSelect = vi.fn()
+    const user = userEvent.setup()
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MonthPickerPanel
+          open
+          large
+          month="2026-10"
+          max="2026-11"
+          withData={new Set(['2026-07', '2026-10'])}
+          dataMonth="2026-10"
+          onSelect={onSelect}
+        />
+      </QueryClientProvider>,
+    )
+    // Never « avec des opérations »: a payslip is not one. No year before.
+    expect(screen.getByRole('button', { name: 'Juillet 2026' })).toBeEnabled()
     expect(
-      monthShortcuts({
-        max: '2026-11',
-        current: '2026-11',
-        defaultMonth: '2026-09',
-      }),
-    ).toEqual([
-      { label: 'Mois en cours', month: '2026-11' },
-      { label: 'Dernières données', month: '2026-09' },
-    ])
-    // The reviews stop at the previous month.
-    expect(
-      monthShortcuts({
-        max: '2026-10',
-        current: '2026-11',
-        defaultMonth: '2026-11',
-      }),
-    ).toEqual([{ label: 'Mois dernier', month: '2026-10' }])
-    expect(
-      monthShortcuts({
-        max: '2026-11',
-        current: '2026-11',
-        defaultMonth: undefined,
-      }),
-    ).toEqual([{ label: 'Mois en cours', month: '2026-11' }])
+      screen.getByRole('button', { name: 'Année précédente' }),
+    ).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Dernières données' }))
+    expect(onSelect).toHaveBeenLastCalledWith('2026-10')
+    await user.click(screen.getByRole('button', { name: 'Ce mois' }))
+    expect(onSelect).toHaveBeenLastCalledWith('2026-11')
   })
 })

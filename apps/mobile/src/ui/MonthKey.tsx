@@ -1,6 +1,7 @@
 import { ChevronDown } from 'lucide-react-native'
 import { createContext, useContext } from 'react'
-import { formatMonth, formatShortMonth } from '@capi/shared/calendar'
+import { formatMonth } from '@capi/shared/calendar'
+import { shortMonthTitle } from '@capi/shared/month-picker'
 import { useTheme } from '#/lib/theme'
 import { askMonth } from './ask-month'
 import type { MonthPickerProps } from './Months'
@@ -26,7 +27,7 @@ export function MonthKey({
 }: MonthPickerProps & { name?: string }) {
   const { month, onYear } = picker
   const name = said ?? (month ? formatMonth(month) : 'Toutes les dates')
-  const short = said || !month ? name : formatShortMonth(month)
+  const short = said || !month ? name : shortMonthTitle(month)
   const theme = useTheme()
   const shape = useContext(InHeader)
   const small = shape === 'name' || shape === 'short'

@@ -26,7 +26,8 @@ export function FlowMonth({
   previous: string
 }) {
   const today = currentMonth()
-  const months = useQuery(coverageQuery).data?.months ?? []
+  const coverage = useQuery(coverageQuery).data
+  const months = coverage?.months ?? []
   const pick = (next: string) => showMonth(next, previous)
   return (
     <Pinned>
@@ -36,6 +37,7 @@ export function FlowMonth({
         max={today}
         firstYear={yearOf(months.at(0) ?? today)}
         withData={new Set(months)}
+        dataMonth={coverage?.defaultMonth}
         onPick={pick}
       />
     </Pinned>

@@ -78,6 +78,7 @@ export function useOperations(search: TransactionsSearch) {
     shownMonth,
     month,
     months: coverage.data?.months ?? [],
+    dataMonth: coverage.data?.defaultMonth,
     reviewing,
     filtered,
     /** Only « À revoir » is on, besides the month: its own empty state. */

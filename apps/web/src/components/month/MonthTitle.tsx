@@ -12,11 +12,8 @@ import {
 } from '@capi/ui'
 import { ChevronDownIcon } from 'lucide-react'
 import { useState } from 'react'
-import {
-  currentMonth,
-  formatMonth,
-  formatShortMonth,
-} from '@capi/shared/calendar'
+import { currentMonth, formatMonth } from '@capi/shared/calendar'
+import { shortMonthTitle } from '@capi/shared/month-picker'
 import { useMonthKeys } from './MonthNavigator'
 import { MonthPickerPanel } from './MonthPicker'
 import type { WholeYearEntry } from './MonthPicker'
@@ -31,20 +28,16 @@ interface MonthTitleLabelProps {
   first?: string
   /** The only months that can be picked (a person's « Les comptes »). */
   only?: ReadonlySet<string>
+  /** The months of the page's own data, when not the operations'. */
+  withData?: ReadonlySet<string>
+  /** The month that data stops in. */
+  dataMonth?: string
   /** Shown instead of the month (Opérations' « Toutes les dates »). */
   label?: string
-  /** The label on the narrowest phones. */
-  shortLabel?: string
   /** « Toutes les dates » in the picker, `onSelect` when it is picked. */
   allDates?: { selected: boolean; onSelect: () => void }
   /** « Toute l’année » in the picker (Bilan): `onSelect` with the year. */
   wholeYear?: WholeYearEntry
-}
-
-/** « Déc. 2026 »: the short month, capitalised, for the narrowest phones. */
-function shortName(month: string): string {
-  const text = formatShortMonth(month)
-  return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
 /**
@@ -60,8 +53,9 @@ export function MonthTitleLabel({
   max: maxProp,
   first,
   only,
+  withData,
+  dataMonth,
   label,
-  shortLabel = label,
   allDates,
   wholeYear,
 }: MonthTitleLabelProps) {
@@ -80,11 +74,17 @@ export function MonthTitleLabel({
       type="button"
       data-slot="month-title"
       aria-label={`${name}, ${wholeYear ? 'choisir un mois ou l’année' : 'choisir un mois'}`}
-      className="text-primary focus-visible:ring-ring/50 pointer-coarse:touch-hitbox relative -mx-1 rounded-md px-1 text-sm font-semibold whitespace-nowrap capitalize outline-none focus-visible:ring-[3px]"
+      className="text-primary focus-visible:ring-ring/50 pointer-coarse:touch-hitbox relative -mx-1 rounded-md px-1 text-sm font-semibold whitespace-nowrap outline-none focus-visible:ring-[3px]"
     >
-      <span className="@max-[330px]:hidden">{name}</span>
-      <span aria-hidden className="hidden @max-[330px]:inline">
-        {shortLabel ?? shortName(month)}
+      {/* Whole; short beside the folded title of the narrowest phones. */}
+      <span className="group-data-[folded]/head:@max-[330px]:hidden">
+        {name}
+      </span>
+      <span
+        aria-hidden
+        className="hidden group-data-[folded]/head:@max-[330px]:inline"
+      >
+        {label ?? shortMonthTitle(month)}
       </span>
       {/* It opens: a ⌄ on every month under a title (owner, 2026-12-18). */}
       <ChevronDownIcon
@@ -99,6 +99,8 @@ export function MonthTitleLabel({
       max={max}
       first={first}
       only={only}
+      withData={withData}
+      dataMonth={dataMonth}
       open={open}
       large
       onSelect={select}
