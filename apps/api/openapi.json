@@ -25498,6 +25498,10 @@
         "enum": [
           "binance",
           "coinbase",
+          "kraken",
+          "bitpanda",
+          "crypto_com",
+          "bitstamp",
           "other",
           null
         ],
@@ -43449,7 +43453,11 @@
         "enum": [
           "binance_csv",
           "coinbase_csv",
-          "ledger_live_csv"
+          "ledger_live_csv",
+          "kraken_csv",
+          "bitpanda_csv",
+          "crypto_com_csv",
+          "bitstamp_csv"
         ]
       },
       "CryptoImportCountsDto": {
