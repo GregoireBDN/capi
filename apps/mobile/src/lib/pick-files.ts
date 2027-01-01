@@ -1,3 +1,4 @@
+import { DOCUMENT_TYPES, photoType } from '@capi/shared/import-queue'
 import * as DocumentPicker from 'expo-document-picker'
 import { File as PhoneFile } from 'expo-file-system'
 
@@ -17,15 +18,22 @@ const PDF = 'application/pdf'
 
 /** A file's media type when the phone does not say it: its name's. */
 export const typeOfName = (name: string) =>
-  /\.pdf$/i.test(name) ? PDF : 'text/csv'
+  /\.pdf$/i.test(name) ? PDF : (photoType(name) ?? 'text/csv')
 
-/** The phone's files: bank exports and PDFs, several at once. */
+const OFFERED = {
+  pdf: [PDF],
+  statements: [...CSV, PDF],
+  /** What « Ranger » takes: photos too, as receipts (#1676). */
+  documents: [...new Set([...CSV, ...DOCUMENT_TYPES])],
+}
+
+/** The phone's files: one PDF, or several of what Capi takes. */
 export async function pickFiles(
-  kind: 'statements' | 'pdf',
+  kind: keyof typeof OFFERED,
 ): Promise<PickedFile[]> {
   const { assets } = await DocumentPicker.getDocumentAsync({
-    type: kind === 'pdf' ? PDF : [...CSV, PDF],
-    multiple: kind === 'statements',
+    type: OFFERED[kind],
+    multiple: kind !== 'pdf',
     copyToCacheDirectory: true,
   })
   return (assets ?? []).map((asset) => ({

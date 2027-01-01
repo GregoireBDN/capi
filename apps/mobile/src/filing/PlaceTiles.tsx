@@ -9,7 +9,8 @@ import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
 import { T, TIGHT_TEXT } from '#/ui/T'
 
-const LOOK = {
+/** A place's icon and colour. */
+export const PLACE_LOOK = {
   statement: KIND_LOOK.bank_statement,
   payslip: KIND_LOOK.payslip,
   receipt: KIND_LOOK.receipt,
@@ -34,7 +35,7 @@ export function PlaceTiles({
     >
       {places.map((place) => {
         const chosen = place === value
-        const { icon, tone } = LOOK[place]
+        const { icon, tone } = PLACE_LOOK[place]
         return (
           <Press
             key={place}

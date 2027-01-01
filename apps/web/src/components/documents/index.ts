@@ -23,4 +23,5 @@ export {
   ReceiptFieldIfOn,
   ReceiptThumb,
   ReceiptViewer,
+  usePhoto,
 } from './Receipt'

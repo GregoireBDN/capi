@@ -20,6 +20,7 @@ import {
   buildQueue,
   IMPORT_MAX_BYTES,
   isPdfFile,
+  isPhotoFile,
   isStatementFile,
 } from './import-queue'
 import type {
@@ -55,6 +56,8 @@ export interface DocumentReader<TFile> {
 
 /** What the vault keeps at most. */
 const KEPT_MAX_BYTES = 10 * 1024 * 1024
+/** Neither read nor kept by Capi: another program may read it. */
+const UNREAD = 'Capi ne sait pas le lire'
 const UNKNOWN: IdentifiedDocument = { kind: 'unknown', statements: [] }
 
 /** The API reads so many files a minute: the next ones wait their turn. */
@@ -73,8 +76,6 @@ async function lookAtPdf<TFile extends SizedFile>(
   { identify, readPayslip, refusal }: DocumentReader<TFile>,
 ): Promise<Seen<TFile>> {
   const size = file.size ?? 0
-  if (size > KEPT_MAX_BYTES)
-    return { dropped: { file, error: 'Plus de 10 Mo' } }
   // Too large to be read, not to be kept.
   if (size > IMPORT_MAX_BYTES) return { dropped: { file, identified: UNKNOWN } }
   try {
@@ -108,9 +109,13 @@ export async function lookAtDocument<TFile extends SizedFile>(
   payslips: boolean,
   reader: DocumentReader<TFile>,
 ): Promise<Seen<TFile>> {
+  const photo = isPhotoFile(file)
+  if ((photo || isPdfFile(file)) && (file.size ?? 0) > KEPT_MAX_BYTES)
+    return { dropped: { file, error: 'Plus de 10 Mo' } }
+  // Nothing reads a photo: it is kept as a receipt (#1676).
+  if (photo) return { dropped: { file, identified: UNKNOWN } }
   if (isPdfFile(file)) return lookAtPdf(file, payslips, reader)
-  if (!isStatementFile(file))
-    return { dropped: { file, error: 'Ni PDF ni CSV' } }
+  if (!isStatementFile(file)) return { dropped: { file, error: UNREAD } }
   if ((file.size ?? 0) > IMPORT_MAX_BYTES)
     return { dropped: { file, error: 'Plus de 5 Mo' } }
   try {
@@ -153,6 +158,7 @@ export function documentOf(
       employer: payslip?.employer ?? null,
     }
   const said = 'identified' in dropped ? dropped.identified.statements : []
+  if (isPhotoFile(dropped.file)) return { kind: 'photo' }
   const parts = items.flatMap((item, at): FilingPart[] =>
     item.kind === 'statement'
       ? [
@@ -171,10 +177,20 @@ export function documentOf(
 }
 
 /** What Capi cannot do anything with, once the vault is switched off. */
-const NO_PLACE: FilingDocument = {
-  kind: 'blocked',
-  reason: 'Capi ne sait pas le lire',
-}
+const NO_PLACE: FilingDocument = { kind: 'blocked', reason: UNREAD }
+
+/**
+ * Whether an assistant may make something of it (#1676): a PDF Capi does not
+ * know, which prints no total either, or a file it takes nowhere. Never one
+ * it could open smaller or without its password.
+ */
+export const isUnread = (
+  document: FilingDocument,
+  receipt: PrintedReceipt | undefined,
+): boolean =>
+  document.kind === 'blocked'
+    ? document.reason === UNREAD
+    : document.kind === 'unknown' && !receipt
 
 /** A document of « Ranger », as far as Capi has looked at it. */
 export interface FiledDocument {
@@ -208,7 +224,13 @@ export function filedDocument(
   const document =
     found && found.kind !== 'blocked' && places.length === 0 ? NO_PLACE : found
   const accountId = context && onlyAccount(context)
-  const choice = said ?? firstFiling(document ?? NO_PLACE, { accountId, month })
+  const choice =
+    said ??
+    firstFiling(document ?? NO_PLACE, {
+      accountId,
+      month,
+      receipt: seen?.receipt,
+    })
   const known = (id: string | null) =>
     context?.accounts.some((account) => account.id === id) ? id : null
   return {

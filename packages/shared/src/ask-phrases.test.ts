@@ -15,6 +15,7 @@ const ALL: AskPhraseId[] = [
   'month-review',
   'import',
   'import-pdf',
+  'read-file',
   'spending',
   'pea',
   'investments',

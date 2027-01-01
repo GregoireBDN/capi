@@ -2,7 +2,7 @@
 
 A field where the user asks Capi something in their own words, and Capi answers with its own figures. **No paid AI, no key**: a request is recognised by comparing it with example phrases, never written by a model. What it cannot do goes to the user's own Claude (the MCP server, [`mcp.md`](mcp.md)).
 
-Being built: a question is understood (#1668), answered (`POST /api/assistant/ask`, #1671) in a conversation (#1670), or handed over to Claude (#1673). A figure over several months is drawn (#1674). A budget, an envelope and the money put in one are prepared (#1675), and an operation, a sharing, a repayment (#1929), a subscription that stops, an operation filed, a trip, an investment's value and what someone paid (#1936). An answer is read aloud (#1677). Left: files (#1676), the app's own microphone (#1678).
+Being built: a question is understood (#1668), answered (`POST /api/assistant/ask`, #1671) in a conversation (#1670), or handed over to Claude (#1673). A figure over several months is drawn (#1674). A budget, an envelope and the money put in one are prepared (#1675), and an operation, a sharing, a repayment (#1929), a subscription that stops, an operation filed, a trip, an investment's value and what someone paid (#1936). An answer is read aloud (#1677). A file is given to it (#1676). Left: the app's own microphone (#1678).
 
 ## In short
 
@@ -176,6 +176,18 @@ In the search's panel, opened by the dashboard's field « Demander à Capi » ([
 - **On a phone the keyboard goes away once asked**, so the answer is read whole; the newest question comes to the top when its answer is long. On a computer the field keeps the focus.
 - Three dots only after 300 ms; « Pas de réponse. », « Réessayer » when none came. A screen reader hears each answer.
 - Code: `apps/web/src/components/search/` and `apps/mobile/src/search/`, one name on both sides (`Conversation`, `AskedBubble`, `AnswerBubble`, `AskField`, `AskPills`, `use-conversation`).
+
+## A file (#1676)
+
+The owner's « Dans la conversation » (2027-01-01), over thumbnails laid on the field and over going straight to « Ranger »: the clip at the field's start, where the magnifier was (« Donner un fichier »), makes of a file the user's blue bubble; Capi answers what it is. In the bubble, a small sheet in the mosaic's full colours and its name, a line each, five at most then « et 8 autres » (`givenSheets`, `@capi/shared/given-sheets`): the owner's « Une ligne par fichier » (2027-01-01), over the real pages in a pocket and over big drawn sheets.
+
+- **Where it comes from**: on the website, the browser's own picker, and on a computer a file dropped anywhere while the panel is open (« Déposez vos fichiers »; never while a page stands in the conversation's place). In the app, three pills over the field: « Fichier », « Photos », « Caméra ». Several at once.
+- **What Capi says of one** (`givenAnswer`, `@capi/shared/given-files`): its place's icon, what it is, one figure (« 24 opérations », « 428,00 € »), when and which account, and one key, « Ranger ». Of several: a row each, and « Ranger les 3 ».
+- **« Ranger » goes where a file shared to Capi goes**: [« Documents importés », then « Ranger »](imports.md#documents-importés-then-ranger-1647) ([app](mobile/filing.md)), what Capi recognised chosen already and not read twice (`addedOf` on the web, `carrySeen` in the app). On the website a CSV alone opens its preview, as on Relevés. **The preview is never skipped**, and nothing is imported nor kept before « Terminer ».
+- **The same limits and the same refusals**: the file goes only to `POST /api/imports/identify` (session only, writes nothing, 10 a minute) and the readers « Ranger » asks; no request of the assistant carries it. Too large, or locked by a password: said on its row, no key. A photo is never sent to be read: it can only be a receipt.
+- **What Capi cannot read** has a bubble of its own (`handOverFiles`): three steps, « Ouvrir Claude », « Y ajouter ce fichier », « Envoyer », as in [the hand-over](#the-hand-over-to-claude-1673). **Capi sends the file to nobody**, and the words it types there name neither the file nor what is in it. « Le garder dans Capi » files a PDF in the vault all the same. « Assistant IA » off: « Capi ne sait pas le lire », no assistant named.
+- **Nothing is kept of it**: the files go with the conversation. In the app the picker's copies that « Ranger » did not take are erased from the phone when the panel closes or another conversation starts.
+- Code: `FilePile` (the user's bubble), `FilesAnswer`, `GiveKey` / `GiveKeys`; the turn's `given` in `@capi/shared/conversation`.
 
 ## Read aloud (#1677)
 

@@ -6,8 +6,17 @@ import { useTheme } from '#/lib/theme'
 /** The pill's height, its left edge, its icon and what follows it. */
 export const PILL = { height: 56, inset: 18, icon: 21, gap: 12, words: 18 }
 
-/** The white pill: the panel's fields and the home screen's way to them. */
-export function FieldPill({ children }: { children: ReactNode }) {
+/**
+ * The white pill: the panel's fields and the home screen's way to them.
+ * `lead`: what starts it, the magnifier otherwise.
+ */
+export function FieldPill({
+  lead,
+  children,
+}: {
+  lead?: ReactNode
+  children: ReactNode
+}) {
   const theme = useTheme()
   return (
     <View
@@ -23,7 +32,7 @@ export function FieldPill({ children }: { children: ReactNode }) {
         boxShadow: theme.shadow,
       }}
     >
-      <Search size={PILL.icon} color={theme.primary} />
+      {lead ?? <Search size={PILL.icon} color={theme.primary} />}
       {children}
     </View>
   )
