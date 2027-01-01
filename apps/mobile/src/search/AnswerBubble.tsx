@@ -14,7 +14,7 @@ import type {
   AssistantRowDto,
 } from '#/api/types.gen'
 import { AssistantLogo } from '#/assistants/AssistantLogo'
-import { useAccesses } from '#/assistants/use-accesses'
+import { useConnected } from '#/assistants/use-connected'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import { Meter } from '#/ui/Meter'
@@ -208,19 +208,10 @@ function HandOver({
   question: string
   onConnect: () => void
 }) {
-  const { states, reading } = useAccesses()
-  const link = ownAskLink(
-    question,
-    states.flatMap(({ connected, assistant }) =>
-      connected ? [assistant.id] : [],
-    ),
-  )
+  const connected = useConnected()
+  const link = ownAskLink(question, connected ?? [])
   return (
-    // Its place is kept while the assistants are read: the key never changes.
-    <View
-      style={{ opacity: reading ? 0 : 1 }}
-      pointerEvents={reading ? 'none' : 'auto'}
-    >
+    <OnceRead read={connected !== null}>
       <Quiet
         size={16}
         top={6}
@@ -242,11 +233,29 @@ function HandOver({
       ) : (
         <LinkKey label="Brancher Claude" onPress={onConnect} />
       )}
+    </OnceRead>
+  )
+}
+
+/** Its place is kept while the assistants are read: the key never changes. */
+export function OnceRead({
+  read,
+  children,
+}: {
+  read: boolean
+  children: ReactNode
+}) {
+  return (
+    <View
+      style={{ opacity: read ? 1 : 0 }}
+      pointerEvents={read ? 'auto' : 'none'}
+    >
+      {children}
     </View>
   )
 }
 
-function Quiet({
+export function Quiet({
   words,
   size,
   top,
@@ -325,7 +334,7 @@ function Gauge({ gauge, color }: { gauge: AssistantGaugeDto; color: string }) {
 }
 
 /** The page where it is done: the bubble's one key. */
-function LinkKey({
+export function LinkKey({
   label,
   icon: Icon = ChevronRight,
   beside = false,

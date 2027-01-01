@@ -1,5 +1,5 @@
 import { recognisedWords } from '@capi/shared/document-filing'
-import { isPdfFile } from '@capi/shared/import-queue'
+import { isPdfFile, isPhotoFile } from '@capi/shared/import-queue'
 import { Check, FileLock, Maximize2 } from 'lucide-react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
@@ -9,6 +9,7 @@ import { CsvSheet } from '#/statements/CsvSheet'
 import { Disc } from '#/ui/Disc'
 import { RoundKey } from '#/ui/RoundKey'
 import { T, TIGHT_TEXT } from '#/ui/T'
+import { PhotoPage } from './PhotoPage'
 import type { Filed } from './use-filing'
 
 const HEIGHT = 292
@@ -19,8 +20,8 @@ const SHEET_RADIUS = 14
 
 /**
  * The document being filed (#1640), as it is: a PDF's first page, which its
- * key opens whole; an export as the operations it holds, never a page; a
- * padlock for one that cannot be opened.
+ * key opens whole; a photo; an export as the operations it holds, never a
+ * page; a padlock for one that cannot be opened.
  */
 export function DocumentPreview({
   filed,
@@ -36,6 +37,7 @@ export function DocumentPreview({
   const top = pill ? UNDER_PILL : TOP
   const sheet = Math.round(width * 0.84)
   const blocked = document?.kind === 'blocked'
+  const Page = isPhotoFile(file) ? PhotoPage : PdfPage
   return (
     <View
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
@@ -55,9 +57,9 @@ export function DocumentPreview({
         <Blocked reason={document.reason} />
       ) : (
         <View style={{ paddingTop: top }}>
-          {isPdfFile(file) ? (
+          {isPdfFile(file) || isPhotoFile(file) ? (
             width > 0 && (
-              <PdfPage
+              <Page
                 uri={file.uri}
                 width={sheet}
                 height={HEIGHT}

@@ -6,7 +6,8 @@
  */
 
 import { currentMonth, monthWord, ofMonth } from './calendar'
-import { pdfTitle, previewSections } from './import-preview'
+import { fileTitle } from './file-title'
+import { previewSections } from './import-preview'
 import type { PreviewRow } from './import-preview'
 import { isPdfFile } from './import-queue'
 import type { QueuedFile, QueueItem } from './import-queue'
@@ -162,8 +163,7 @@ export function stepTitle(
   thisMonth = currentMonth(),
 ): string {
   if (item.kind === 'payslip') return 'Fiche de paie'
-  if (item.kind !== 'statement')
-    return pdfTitle(item.file.name.replace(/\.csv$/i, ''), 'Document')
+  if (item.kind !== 'statement') return fileTitle(item.file.name, 'Document')
   const { month } = item
   if (!month) return isPdfFile(item.file) ? 'Relevé' : 'Export'
   const year = month.slice(0, 4)

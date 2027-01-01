@@ -32,12 +32,16 @@ export const isSeen = (
 export const isReady = (filed: Filed) =>
   isSeen(filed) && filingReady(filed.document, filed.choice)
 
-/**
- * Every document waiting, what it is, and what was said of it so far: the
- * pages only draw.
- */
-export function useFiling() {
-  const { documents: added, choices, picked } = useFilingRun()
+const NOTHING_SAID = { choices: {}, picked: null }
+
+/** What each file is, and what was said of it so far: the pages only draw. */
+export function useLooked(
+  added: readonly Added[],
+  {
+    choices,
+    picked,
+  }: Pick<ReturnType<typeof useFilingRun>, 'choices' | 'picked'> = NOTHING_SAID,
+) {
   const modules = {
     documents: useModuleOn('documents'),
     payslips: useModuleOn('salary'),
@@ -68,4 +72,10 @@ export function useFiling() {
     }
   })
   return { documents, accounts, payslips: modules.payslips, assistant }
+}
+
+/** Every document waiting in « Ranger ». */
+export function useFiling() {
+  const run = useFilingRun()
+  return useLooked(run.documents, run)
 }

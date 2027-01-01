@@ -84,10 +84,12 @@ A file can come from Google Drive instead of the phone, on the Relevés page, an
 
 The app's two screens ([Documents importés, Ranger](mobile/filing.md)) for files dropped or picked on Relevés, with the same rules: `@capi/shared/document-filing` (where one may go), `document-look` (what the API and the readers say of it) and `document-finish` (« Terminer »). Web parts in `components/filing/`.
 
-- **« Documents importés »** (`/import/documents`, `DocumentsPage`): several files, a card each (a PDF's first page, an export's green table, its name, a cross), « Ajouter » or dropped anywhere on the page, « Continuer », « Annuler l’import », which asks first. No way back, and no header nor tab bar on a phone.
-- **« Ranger »** (`/import/filing`, `FilingPage`): one document at a time, as it is (`PdfCover`, whole in `PdfViewer`; an export as its count and first operations), the four tiles, the account, the month or the operation. What Capi recognised is chosen already, an unknown one asks « C’est quoi ? ». Nothing is read, imported or kept before « Terminer », so a wrong guess costs a tap.
+- **« Documents importés »** (`/import/documents`, `DocumentsPage`): several files, a card each (a PDF's first page, an export's green table, a photo, its name, a cross), « Ajouter » or dropped anywhere on the page, « Continuer », « Annuler l’import », which asks first. No way back, and no header nor tab bar on a phone.
+- **« Ranger »** (`/import/filing`, `FilingPage`): one document at a time, as it is (`PdfCover`, whole in `PdfViewer`; an export as its count and first operations), the four tiles, the account, the month or the operation. What Capi recognised is chosen already, a PDF that prints a total as « Justificatif » (#1676); an unknown one asks « C’est quoi ? ». Nothing is read, imported or kept before « Terminer », so a wrong guess costs a tap.
 - **The receipt's operation** (`OperationPanel`): « Même montant » first, then the expenses by day, a name or an amount, and the pills Mois, Catégorie and Compte.
 - **Fewer screens when there is less to say**: a document alone skips the list; a CSV alone goes straight to its preview, as before; one statement alone has no « La suite ».
+- **A photo** (JPEG, PNG, WebP, HEIC, 10 MB; #1676) is a receipt and nothing else, the only thing the vault keeps one as (#889): no tiles, its operation only. It is not read.
+- **From the assistant too** (#1676): a file given in the conversation, or dropped on it, comes here by « Ranger » ([a file](assistant.md#a-file-1676)).
 - **Left halfway**, « À faire » shows « Documents à ranger ». Kept in the tab's memory (`filing-run.ts`), never on the device: a reload forgets them.
 
 ## Several files at once, « La suite » (#1648)
