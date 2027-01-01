@@ -7,7 +7,9 @@ import { INLINE_SCRIPTS } from './inline-scripts'
  * `eval`…). The app's own sinks go through this single `capi` policy, which
  * lets through only:
  * - HTML: the exact texts of the app's inline `<head>` scripts
- *   (`lib/inline-scripts.ts`, React sets them through `innerHTML`);
+ *   (`lib/inline-scripts.ts`, React sets them through `innerHTML`), and
+ *   drawings: an SVG of plain shapes and words, nothing else
+ *   (`isPlainDrawing`);
  * - script URLs: same-origin ones (the service worker, the proof-of-work
  *   worker).
  * Anything else throws, so a future sink fed with user text fails loudly.
@@ -35,9 +37,31 @@ export type TrustedScriptURL = string & { readonly __trustedScriptURL?: never }
 
 export const POLICY_NAME = 'capi'
 
-/** The HTML rule: only the app's own inline scripts, character for character. */
+/**
+ * The attributes a drawing may have: where a shape is and how it is painted.
+ * No handler (`on…`), link, `style` nor `class`. A value holds no « : », so
+ * it names no address.
+ */
+const PAINT =
+  '(?: (?:cx|cy|d|fill|fill-opacity|font-family|font-size|font-weight|height|id|offset|opacity|preserveAspectRatio|r|rx|stop-color|stop-opacity|stroke|stroke-dasharray|stroke-linecap|stroke-opacity|stroke-width|text-anchor|transform|viewBox|width|x|x1|x2|y|y1|y2)="[^"<>&:]*")*'
+const SHAPES = 'circle|defs|g|linearGradient|path|rect|stop|text'
+const PLAIN_DRAWING = new RegExp(
+  `^<svg xmlns="http://www\\.w3\\.org/2000/svg"${PAINT}>(?:<(?:${SHAPES})${PAINT}/?>|</(?:${SHAPES})>|[^<>&])*</svg>$`,
+  'u',
+)
+
+/** Whether `input` is an SVG of shapes and words only: nothing that can run. */
+export function isPlainDrawing(input: string): boolean {
+  return PLAIN_DRAWING.test(input)
+}
+
+/**
+ * The HTML rule: the app's own inline scripts, character for character, and
+ * plain drawings.
+ */
 export function allowHTML(input: string): string {
   if ((INLINE_SCRIPTS as readonly string[]).includes(input)) return input
+  if (isPlainDrawing(input)) return input
   throw new TypeError('Trusted Types: HTML refused by the capi policy')
 }
 
@@ -70,6 +94,11 @@ function capiPolicy(): CapiPolicy | null {
 /** One of the app's inline scripts, for `dangerouslySetInnerHTML`. */
 export function trustedInlineScript(source: string): string | TrustedHTML {
   return capiPolicy()?.createHTML(source) ?? allowHTML(source)
+}
+
+/** A picture drawn by `@capi/shared`, for `dangerouslySetInnerHTML`. */
+export function trustedDrawing(svg: string): string | TrustedHTML {
+  return capiPolicy()?.createHTML(svg) ?? allowHTML(svg)
 }
 
 /** A same-origin script URL, for `new Worker` and `serviceWorker.register`. */

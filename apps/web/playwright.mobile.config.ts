@@ -1,7 +1,8 @@
 import { defineConfig, devices } from '@playwright/test'
 
 /**
- * Mobile layout audit (e2e/mobile-layout.spec.ts), kept out of the default
+ * Mobile layout audit (e2e/mobile-layout.spec.ts) and the welcome's cards on
+ * the built app (e2e/welcome-cards.spec.ts), kept out of the default
  * e2e run. Starts no server: point WEB_URL at a running web app backed by a
  * throwaway database with data, and set MOBILE_AUDIT_EMAIL /
  * MOBILE_AUDIT_PASSWORD (the spec skips itself otherwise).
@@ -25,7 +26,7 @@ const chromium = <T extends object>(d: T) => ({
 
 export default defineConfig({
   testDir: './e2e',
-  testMatch: 'mobile-layout.spec.ts',
+  testMatch: ['mobile-layout.spec.ts', 'welcome-cards.spec.ts'],
   globalSetup: './e2e/mobile-layout.setup.ts',
   fullyParallel: true,
   workers: 6,
