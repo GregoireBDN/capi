@@ -1,11 +1,10 @@
 import type { TransferRecap } from '@capi/shared/transfer-recap'
-import { isAvailableAsync, shareAsync } from 'expo-sharing'
 import { Share2 } from 'lucide-react-native'
 import { useRef, useState } from 'react'
 import { Platform, View } from 'react-native'
 import type { ViewInstance } from 'react-native'
-import { captureRef } from 'react-native-view-shot'
 import { haptic } from '#/lib/haptics'
+import { sharePicture } from '#/lib/share-picture'
 import { Button } from '#/ui/Button'
 import { toastFailed } from '#/ui/Toast'
 import { RecapPicture } from './RecapPicture'
@@ -32,24 +31,12 @@ export function SharePicture({
     if (busy || !picture.current) return
     setBusy(true)
     haptic.open()
-    try {
-      const file = await captureRef(picture, {
-        format: 'png',
-        result: 'tmpfile',
-        fileName: 'virement',
-      })
-      if (!(await isAvailableAsync())) throw new Error('no share sheet')
-      await shareAsync(file, {
-        mimeType: 'image/png',
-        UTI: 'public.png',
-        dialogTitle: `Le remboursement pour ${name}`,
-      })
-    } catch {
-      haptic.refused()
-      toastFailed('Image pas partagée, réessaie')
-    } finally {
-      setBusy(false)
-    }
+    const shared = await sharePicture(picture, {
+      fileName: 'virement',
+      title: `Le remboursement pour ${name}`,
+    })
+    if (!shared) toastFailed('Image pas partagée, réessaie')
+    setBusy(false)
   }
   return (
     <View style={{ gap: 12 }}>

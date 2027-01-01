@@ -1,11 +1,3 @@
-import {
-  HouseIcon,
-  PiggyBankIcon,
-  RepeatIcon,
-  ShoppingCartIcon,
-  WalletIcon,
-} from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
 import { BLOCK_NAMES, SOURCE_NAMES } from '@capi/shared/money-flow'
 import type { MoneyFlowBlockKey, MoneyFlowSourceKey } from '#/api/types.gen'
 import { FLOW_BLOCK_TONES, FLOW_SOURCE_TONES } from '@capi/shared/tones'
@@ -63,12 +55,4 @@ export const BLOCK_LOOKS: Record<MoneyFlowBlockKey, FlowLook> = {
     initial: '=',
     color: TONE_COLORS[FLOW_BLOCK_TONES.left],
   },
-}
-
-export const BLOCK_ICONS: Record<MoneyFlowBlockKey, LucideIcon> = {
-  fixed: HouseIcon,
-  subscriptions: RepeatIcon,
-  saved: PiggyBankIcon,
-  everyday: ShoppingCartIcon,
-  left: WalletIcon,
 }

@@ -7,3 +7,9 @@ export function openBlock(block: FlowBlockKey, month: string) {
   haptic.open()
   router.push(`/money-flow/${block}?month=${month}`)
 }
+
+/** « Voir l’image »: the whole flow, full screen. */
+export function openPicture(month: string) {
+  haptic.open()
+  router.push(`/schema?month=${month}`)
+}

@@ -5,7 +5,12 @@ import type { CSSProperties } from 'react'
 import { formatWholeEuros } from '@capi/shared/money'
 import { STRONG_SOURCES } from '@capi/shared/money-flow'
 import type { FlowLook } from './blocks'
-import { labelY, layoutDeep, ribbonPath } from '@capi/shared/money-flow-layout'
+import {
+  labelY,
+  layoutDeep,
+  layoutFlow,
+  ribbonPath,
+} from '@capi/shared/money-flow-layout'
 import type { PlacedNode, Ribbon } from '@capi/shared/money-flow-layout'
 
 export interface FlowItem {
@@ -14,29 +19,81 @@ export interface FlowItem {
   look: FlowLook
   /** Name shown (the look's by default). */
   name?: string
-  /** Where it goes next: the third column. */
+  /** Where it goes next: a third column from 1024px. */
   parts?: FlowItem[]
 }
 
 interface FlowChartProps {
   sources: FlowItem[]
   targets: FlowItem[]
-  /** The month its blocks' pages open on. */
-  month: string
+  /** With a month, each target opens its block's page. */
+  month?: string
   label: string
+  /** Always landscape: the parts' column at any width (the preview). */
+  wide?: boolean
 }
 
 /** A node's bar, in px. */
 const BAR = 8
 
 /**
- * The whole flow on a computer (#998), drawn like Finary (the owner's « B »,
+ * A proportional flow (#998), drawn like Finary (the owner's « B »,
  * 2026-12-12): thin bars, pale ribbons, a label « Nom · montant » on each
- * node, the sources' total first, every block's categories in a third
- * column. A block's label opens its page, hence its ›. A phone has
- * `FlowDiagram`.
+ * node, the sources' total first. A target that opens a page has its ›.
+ * With parts, a third column shows them from 1024px.
  */
-export function FlowChart({ sources, targets, month, label }: FlowChartProps) {
+export function FlowChart(props: FlowChartProps) {
+  if (!props.targets.some((t) => t.parts?.length)) {
+    return <TwoColumns {...props} />
+  }
+  if (props.wide) return <ThreeColumns {...props} />
+  return (
+    <>
+      <div className="lg:hidden">
+        <TwoColumns {...props} />
+      </div>
+      <div className="hidden lg:block">
+        <ThreeColumns {...props} />
+      </div>
+    </>
+  )
+}
+
+function TwoColumns({ sources, targets, month, label }: FlowChartProps) {
+  const layout = layoutFlow(sources, targets)
+  const colors = colorsOf([...sources, ...targets])
+  const centres = layout.targets.map((t) => t.boxY + t.boxH / 2)
+  return (
+    <figure
+      aria-label={label}
+      className="relative"
+      style={{ height: layout.height }}
+    >
+      <Ribbons
+        ribbons={layout.ribbons}
+        colors={colors}
+        height={layout.height}
+        style={{ left: BAR, width: `calc(100% - ${2 * BAR}px)` }}
+      />
+      {sourceLabels(layout.sources, centres, layout.height).map(
+        ({ placed, y }) => (
+          <SourceNode key={placed.node.key} placed={placed} labelTop={y} />
+        ),
+      )}
+      {layout.targets.map((placed) => (
+        <TargetNode
+          key={placed.node.key}
+          placed={placed}
+          month={month}
+          right="0px"
+          wide
+        />
+      ))}
+    </figure>
+  )
+}
+
+function ThreeColumns({ sources, targets, month, label }: FlowChartProps) {
   const parts = targets.flatMap((t) =>
     (t.parts ?? []).map((p) => ({ ...p, key: `${t.key}:${p.key}` })),
   )
@@ -208,11 +265,14 @@ function TargetNode({
   month,
   right,
   small = false,
+  wide = false,
 }: {
   placed: PlacedNode<FlowItem>
   month?: string
   right: string
   small?: boolean
+  /** Alone on its side: as wide as the flow. */
+  wide?: boolean
 }) {
   const { node } = placed
   const style = {
@@ -221,7 +281,7 @@ function TargetNode({
   }
   const text = cn(
     small ? 'text-[0.68rem]' : 'text-[min(0.75rem,4.2vw)]',
-    'max-w-[calc(50%-2rem)]',
+    wide ? 'max-w-[calc(100%-2rem)]' : 'max-w-[calc(50%-2rem)]',
   )
   return (
     <>
