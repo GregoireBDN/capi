@@ -1,8 +1,7 @@
-import { useRegisterPageAction } from '#/components/app-shell'
 import { Button, Skeleton, EmptyState } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { PlusIcon, ReceiptEuroIcon, WalletCardsIcon } from 'lucide-react'
+import { PlusIcon, WalletCardsIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { EnvelopesDto } from '#/api/types.gen'
 import { envelopesQuery } from '#/components/budget'
@@ -17,8 +16,7 @@ import { ElementTitle } from './layout/element-card'
  * envelopes (budget lines flagged « suivre pendant le mois »), a tile
  * each (#495): its category in a ring of what's left, the amount, its name
  * and a « + »; a tap on the tile notes an expense in it (owner's « Appuyer =
- * ajouter »). « Ajouter une dépense » is an item of
- * the page's « ⋮ » (#386). The detail and past months are on Budget.
+ * ajouter »). The detail and past months are on Budget.
  */
 export function MonthEnvelopes({
   categoryIds = null,
@@ -49,12 +47,6 @@ export function MonthEnvelopes({
     open: false,
   })
   const data = envelopes.data
-  const inMenu = useRegisterPageAction({
-    label: 'Ajouter une dépense',
-    icon: <ReceiptEuroIcon />,
-    primary: true,
-    onSelect: () => setSheet({ open: true }),
-  })
 
   return (
     <section aria-labelledby="month-envelopes-title" className="min-w-0">
@@ -96,14 +88,6 @@ export function MonthEnvelopes({
             className="px-2"
           >
             <Skeleton className="h-11 w-full" />
-          </div>
-        )}
-        {!inMenu && (
-          <div className="pt-1">
-            <Button className="w-full" onClick={() => setSheet({ open: true })}>
-              <PlusIcon aria-hidden />
-              Ajouter une dépense
-            </Button>
           </div>
         )}
       </div>

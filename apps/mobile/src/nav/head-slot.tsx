@@ -6,10 +6,11 @@ import type { Flight } from './FlyingField'
 
 /**
  * What a page hands to its frame, which keeps it in sight while the page
- * scrolls: its header (`head`), the month's key (`under`), its groups' tabs
+ * scrolls: its header (`head`), the month's key (`under`), its main
+ * action (`main`), its groups' tabs
  * (`tabs`), and at its bottom the page's main key (`foot`).
  */
-export type HeadPart = 'head' | 'under' | 'tabs' | 'foot'
+export type HeadPart = 'head' | 'under' | 'main' | 'tabs' | 'foot'
 
 /** What the header knows of the page under it. */
 export interface HeadState {
@@ -23,6 +24,8 @@ export interface HeadState {
   flight: Flight | null
   /** What the page pinned with `Pinned`, drawn under the title. */
   under: ReactNode
+  /** Its main action (`HeadMain`), at the title's end. */
+  main: ReactNode
 }
 export const HeadStateContext = createContext<HeadState | null>(null)
 

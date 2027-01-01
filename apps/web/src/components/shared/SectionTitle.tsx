@@ -71,10 +71,13 @@ export function SectionTitle({
 export function AddPill({
   label,
   disabled = false,
+  iconOnly = false,
   onClick,
 }: {
   /** What it adds, for readers: « Ajouter un budget ». */
   label: string
+  /** The « + » alone on every width (beside another pill). */
+  iconOnly?: boolean
   disabled?: boolean
   onClick: () => void
 }) {
@@ -85,10 +88,15 @@ export function AddPill({
       onClick={onClick}
       aria-label={label}
       title={label}
-      className="key-primary focus-visible:ring-ring/50 pointer-coarse:touch-hitbox relative inline-flex shrink-0 items-center gap-1 rounded-full py-0.5 pr-2.5 pl-2 text-xs font-semibold outline-none focus-visible:ring-[3px] disabled:opacity-40 max-[360px]:size-[1.6rem] max-[360px]:justify-center max-[360px]:p-0 [&_svg]:size-3.5"
+      className={cn(
+        'key-primary focus-visible:ring-ring/50 pointer-coarse:touch-hitbox relative inline-flex shrink-0 items-center gap-1 rounded-full text-xs font-semibold outline-none focus-visible:ring-[3px] disabled:opacity-40 [&_svg]:size-3.5',
+        iconOnly
+          ? 'size-[1.3rem] justify-center max-[360px]:size-[1.6rem]'
+          : 'py-0.5 pr-2.5 pl-2 max-[360px]:size-[1.6rem] max-[360px]:justify-center max-[360px]:p-0',
+      )}
     >
       <PlusIcon aria-hidden />
-      <span className="max-[360px]:sr-only">Ajouter</span>
+      {!iconOnly && <span className="max-[360px]:sr-only">Ajouter</span>}
     </button>
   )
 }

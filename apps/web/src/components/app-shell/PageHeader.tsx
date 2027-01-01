@@ -2,12 +2,14 @@ import type { ReactNode, Ref } from 'react'
 import { cn } from '@capi/ui'
 import { HeadAmount, HeadField, HeadWords } from './HeadLine'
 import { headLine, useLeaving } from './head-line'
-import { HeaderActions } from './HeaderActions'
+import { HeadMain } from './HeadMain'
+import type { PageMain } from './HeadMain'
 import { PageBack, usePageLead } from './PageBack'
 import { usePinnedHeader } from './pinned-header'
 import type { PageBackLink } from './PageBack'
 import { useSetPageTitleEndSlot } from './page-actions'
 import type { PageAction } from './page-actions'
+import { PageEndActions } from './PageEndActions'
 import { TrailingUnderProvider, useTrailingFit } from './trailing-fit'
 
 interface PageHeaderProps {
@@ -17,9 +19,11 @@ interface PageHeaderProps {
   descriptionAtRest?: boolean
   /** Shown right after the title (e.g. an « Archivé » badge). */
   titleAddon?: ReactNode
+  /** Its main action: a round key at the end of the title's line. */
+  main?: PageMain
   /**
-   * The page's actions: the header's « ⋮ » menu (see `PageAction`). Actions tied to one section (the month
-   * navigator, a card, a sticky bottom bar) stay in that section.
+   * What the page does now and then: wide keys at its very end (#1541). An
+   * action on a section is in it.
    */
   actions?: readonly PageAction[]
   /**
@@ -132,9 +136,11 @@ function titleClass({
   leading,
   trailing,
   compactTitle,
+  main,
+  title,
 }: Pick<
   PageHeaderProps,
-  'back' | 'leading' | 'trailing' | 'compactTitle'
+  'back' | 'leading' | 'trailing' | 'compactTitle' | 'main' | 'title'
 >): string {
   return cn(
     titleWrap(Boolean(back), Boolean(trailing)),
@@ -147,6 +153,8 @@ function titleClass({
     back &&
       leading &&
       'line-clamp-2 [overflow-wrap:anywhere] whitespace-normal',
+    // Beside the round key, a phone keeps « Remboursements » on one line.
+    main && title.length > 12 && 'max-md:text-[min(1.2rem,9.3vw_-_11px)]',
     // A tile that goes back beside ‹ › (Répartition): a step smaller on
     // the narrowest phones so the title keeps one line.
     back && leading && trailing && 'max-[360px]:text-[0.95rem]',
@@ -257,16 +265,15 @@ function GroupEnd({ group }: Pick<PageHeaderProps, 'group'>) {
  * Title block shared by every page of the authenticated app. On phones the
  * title stays on one line (`text-xl` fits « Prévision fin de mois » at
  * 320px: keep new titles that short) and the description goes below in a
- * smaller size. The page's actions are the header's « ⋮ » menu on every
- * width (the owner's choice on #386, after trying them as icons and beside
- * the title): the same header everywhere, nothing beside the title. Outside
- * the shell (no header) they stay as buttons beside the title.
+ * smaller size. Its main action is a round key beside it, its rare
+ * actions are at the page's end (the owner, 2027-01-01, #1541).
  */
 export function PageHeader({
   title,
   description,
   descriptionAtRest = false,
   titleAddon,
+  main,
   actions = [],
   back: ownBack,
   compactTitle = false,
@@ -287,6 +294,7 @@ export function PageHeader({
     field: Boolean(field),
     group: Boolean(group),
     noFigure,
+    main: Boolean(main) && !main?.computerOnly,
   })
   const amount = useLeaving(line.value)
   const beside = fit.under ? undefined : trailing
@@ -354,6 +362,7 @@ export function PageHeader({
                       leading,
                       trailing,
                       compactTitle,
+                      title,
                     })}
                   >
                     {title}
@@ -385,6 +394,8 @@ export function PageHeader({
                       leading,
                       trailing: beside,
                       compactTitle,
+                      main,
+                      title,
                     }),
                   )}
                 >
@@ -410,6 +421,7 @@ export function PageHeader({
             </div>
             <GroupTabs group={group} />
             <GroupEnd group={group} />
+            <HeadMain main={main} />
             {beside && (
               <div
                 ref={fit.keys}
@@ -422,10 +434,10 @@ export function PageHeader({
             )}
             <HeadAmount value={amount} />
           </div>
-          <HeaderActions actions={actions} />
         </div>
       </div>
       <HeadField>{field}</HeadField>
+      <PageEndActions actions={actions} />
     </header>
   )
 }

@@ -76,7 +76,7 @@ export default function Home() {
           ))}
           {layout.data && (
             <Button
-              kind="quiet"
+              kind="card"
               icon={SlidersHorizontal}
               label="Personnaliser"
               onPress={() => openEditor()}

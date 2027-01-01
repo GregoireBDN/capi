@@ -6,6 +6,8 @@ import { useTheme } from '#/lib/theme'
 import type { IconType } from '#/ui/Glyph'
 import { T } from '#/ui/T'
 import { HeadSlot, usePinned } from './head-slot'
+import { HeadMain } from './HeadMain'
+import type { PageMain } from './HeadMain'
 import { BackTile, HeadBar } from './HeadBar'
 import { WholeWords } from './HeadTitle'
 import { TILE } from './head-places'
@@ -27,6 +29,7 @@ import {
 export function PageHeader({
   title,
   subtitle,
+  main,
   group,
   icon,
   color,
@@ -37,6 +40,8 @@ export function PageHeader({
 }: {
   title: string
   subtitle?: string
+  /** Its main action: a round key at the title's end. */
+  main?: PageMain
   /**
    * One group at a time under tabs (Catégories, the owner's « Onglets »,
    * 2026-12-31): the tabs and what ends the title's line stay in the
@@ -79,7 +84,8 @@ export function PageHeader({
     />,
   )
   usePinned('tabs', group?.tabs ?? null)
-  if (held) return null
+  const key = main && <HeadMain {...main} />
+  if (held) return key
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
       {back ? <BackTile back={back}>{tile}</BackTile> : tile}
@@ -97,6 +103,7 @@ export function PageHeader({
         <WholeWords under={null} subtitle={subtitle} />
       </View>
       {group?.end}
+      {key}
       {!bare && (
         <>
           <SearchKey />

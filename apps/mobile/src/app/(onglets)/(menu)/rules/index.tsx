@@ -57,6 +57,12 @@ export default function RulesPage() {
       title="Règles"
       icon={SETTING_ICONS.rules}
       back={{ label: 'Réglages', href: '/settings' }}
+      // Without a rule the page has its own key.
+      main={
+        rules.data?.length === 0
+          ? undefined
+          : { label: 'Nouvelle règle', onPress: () => open() }
+      }
     />
   )
   if (rules.isError && !rules.data)
@@ -81,22 +87,22 @@ export default function RulesPage() {
         />
       </Screen>
     )
-  const add = (
-    <Button icon={WandSparkles} label="Nouvelle règle" onPress={() => open()} />
-  )
   if (rules.data.length === 0)
     return (
       <Screen>
         {header}
         <EmptyState icon={WandSparkles} title="Pas encore de règle">
-          {add}
+          <Button
+            icon={WandSparkles}
+            label="Nouvelle règle"
+            onPress={() => open()}
+          />
         </EmptyState>
       </Screen>
     )
   return (
     <Screen still={dragging}>
       {header}
-      {add}
       <Found
         rules={rules.data}
         categories={categories.data ?? []}

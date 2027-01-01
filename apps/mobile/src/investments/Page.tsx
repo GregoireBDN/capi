@@ -1,16 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
-import {
-  Coins,
-  LineChart,
-  ListPlus,
-  PencilLine,
-  Plus,
-} from 'lucide-react-native'
+import { Coins, LineChart, PencilLine, Plus } from 'lucide-react-native'
+import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import { openValue } from '#/accounts/open'
 import { performanceQuery } from '#/accounts/queries'
 import type { AccountDto, AccountPerformanceDto } from '#/api/types.gen'
 import { useTheme } from '#/lib/theme'
+import { HeadMain } from '#/nav/HeadMain'
+import { PageEnd } from '#/nav/PageEnd'
 import { Button } from '#/ui/Button'
 import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
@@ -18,7 +15,7 @@ import { History } from './History'
 import { PeaFacts, SecuritiesFacts } from './Facts'
 import { Lines } from './Lines'
 import { MoreInformation } from './More'
-import { openDividends, openLine } from './open'
+import { openDividends } from './open'
 import { positionsQuery } from './queries'
 import { InvestmentResult, InvestmentValue } from './Summary'
 import { radii } from '#/lib/tokens'
@@ -38,49 +35,6 @@ function Loading() {
           }}
         />
       ))}
-    </View>
-  )
-}
-
-/**
- * The account's actions, under its last block (the app has no « ⋮ »): the
- * main one first, as on the web. With lines, the value follows them, so
- * adding a line comes first; without, the value is typed from a statement.
- */
-function Keys({
-  account,
-  withLines,
-  positions,
-}: {
-  account: AccountDto
-  /** The account holds lines or cash already. */
-  withLines: boolean
-  /** A PEA or a compte-titres: it can hold lines. */
-  positions: boolean
-}) {
-  return (
-    <View style={{ gap: 8 }}>
-      {positions && withLines && (
-        <Button
-          icon={ListPlus}
-          label="Ajouter une ligne"
-          onPress={() => openLine(account.id)}
-        />
-      )}
-      <Button
-        kind={positions && withLines ? 'quiet' : 'solid'}
-        icon={PencilLine}
-        label="Mettre à jour la valeur"
-        onPress={() => openValue(account.id)}
-      />
-      {account.type === 'securities' && (
-        <Button
-          kind="quiet"
-          icon={Coins}
-          label="Ajouter un dividende"
-          onPress={() => openDividends(account.id, true)}
-        />
-      )}
     </View>
   )
 }
@@ -111,6 +65,13 @@ function Summary({
     )
   return (
     <View style={{ gap: 14 }}>
+      {writable && (
+        <HeadMain
+          icon={PencilLine}
+          label="Mettre à jour la valeur"
+          onPress={() => openValue(account.id)}
+        />
+      )}
       <InvestmentValue performance={figures} today={today} />
       <InvestmentResult account={account} performance={figures}>
         {account.type === 'brokerage' && (
@@ -132,15 +93,18 @@ function Summary({
  * A PEA, a compte-titres, a life insurance or employee savings (#1340), in
  * the web page's order: the value and its change, what was invested and
  * the result with the account's own facts, the lines of a PEA or a
- * compte-titres, its « Historique », « Plus d’informations », then its
+ * compte-titres, its « Historique », « Plus d’informations », then its rare
  * actions. An archived account only shows.
  */
 export function InvestmentPage({
   account,
   today,
+  edit,
 }: {
   account: AccountDto
   today: string
+  /** « Modifier le compte », the page's last key. */
+  edit: ReactNode
 }) {
   const pea = account.type === 'brokerage'
   const securities = account.type === 'securities'
@@ -164,8 +128,6 @@ export function InvestmentPage({
   if (!figures || (withPositions && !positions.data && !positions.isError))
     return <Loading />
   const lines = positions.data
-  const withLines =
-    lines !== undefined && (lines.lines.length > 0 || lines.cashCents > 0)
   return (
     <>
       <Summary
@@ -187,13 +149,17 @@ export function InvestmentPage({
         account={account}
         valueCount={figures.snapshots.length}
       />
-      {writable && figures.valueCents !== null && (
-        <Keys
-          account={account}
-          withLines={withLines}
-          positions={withPositions}
-        />
-      )}
+      <PageEnd>
+        {writable && securities && figures.valueCents !== null && (
+          <Button
+            kind="card"
+            icon={Coins}
+            label="Ajouter un dividende"
+            onPress={() => openDividends(account.id, true)}
+          />
+        )}
+        {edit}
+      </PageEnd>
     </>
   )
 }

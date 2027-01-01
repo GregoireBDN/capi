@@ -80,6 +80,7 @@ export function CashAccount({
         account={account}
         writable={writable}
         onImport={onImport}
+        onAdd={onAddTransaction}
       />
       <AccountDetails
         items={[

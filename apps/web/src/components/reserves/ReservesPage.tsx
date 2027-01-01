@@ -1,19 +1,10 @@
 import { Meter, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import {
-  ChevronRightIcon,
-  MailPlusIcon,
-  PiggyBankIcon,
-  ShieldIcon,
-} from 'lucide-react'
+import { ChevronRightIcon, PiggyBankIcon, ShieldIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { ReservesDto } from '#/api/types.gen'
-import {
-  PageHeader,
-  menuPageLead,
-  useRegisterPageAction,
-} from '#/components/app-shell'
+import { PageHeader, menuPageLead } from '#/components/app-shell'
 import {
   CreateEnvelopeSheet,
   EnvelopeAvatar,
@@ -48,29 +39,12 @@ export function ReservesPage() {
   const [cushion, setCushion] = useState(false)
   const data = plan.data
 
-  useRegisterPageAction({
-    label: 'Nouvelle réserve',
-    icon: <MailPlusIcon />,
-    onSelect: () => setCreating(true),
-  })
-
   return (
     <div className="space-y-6">
       <PageHeader
         title="Réserves"
         // Opened from the menu: its tile goes back there (the owner, #1095).
         {...menuPageLead(<PiggyBankIcon />)}
-        actions={
-          data && data.reserves.length > 0
-            ? [
-                {
-                  label: 'Matelas',
-                  icon: <ShieldIcon />,
-                  onSelect: () => setCushion(true),
-                },
-              ]
-            : []
-        }
       />
 
       {plan.isPending && <Skeleton className="h-80 rounded-card" />}

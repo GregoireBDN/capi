@@ -1,14 +1,11 @@
-import { useRegisterPageAction, PageHeader } from '#/components/app-shell'
+import { PageHeader } from '#/components/app-shell'
 import {
-  Button,
   ItemRow,
   SegmentedControl,
   SegmentedControlItem,
   Skeleton,
-  cn,
 } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
-import { PlusIcon, TagIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import type { CategoryDto, TransactionKind } from '#/api/types.gen'
 import {
@@ -114,17 +111,8 @@ export function CategoriesPage() {
     setEditorOpen(true)
   }
 
-  // In the page's « ⋮ » inside the shell too (#386).
-  const inMenu = useRegisterPageAction({
-    label: 'Ajouter une catégorie',
-    icon: <TagIcon />,
-    primary: true,
-    disabled: !categories.isSuccess,
-    onSelect: () => edit(null),
-  })
-
   return (
-    <div className={cn('@container space-y-6', !inMenu && 'pb-24')}>
+    <div className="@container space-y-6">
       <PageHeader
         title="Catégories"
         group={{
@@ -146,6 +134,7 @@ export function CategoriesPage() {
           end: (
             <AddPill
               label={`Ajouter une catégorie, ${KIND_GROUP_LABELS[kind]}`}
+              disabled={!categories.isSuccess}
               onClick={() => edit(null)}
             />
           ),
@@ -173,19 +162,6 @@ export function CategoriesPage() {
             categories={categories.data}
             onEdit={edit}
           />
-        </div>
-      )}
-
-      {!inMenu && (
-        <div className="sticky bottom-[calc(1rem+var(--page-safe-bottom,env(safe-area-inset-bottom)))] z-10 flex justify-end">
-          <Button
-            className="w-full sm:w-auto"
-            onClick={() => edit(null)}
-            disabled={!categories.isSuccess}
-          >
-            <PlusIcon />
-            Ajouter une catégorie
-          </Button>
         </div>
       )}
 

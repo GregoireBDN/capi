@@ -1,10 +1,12 @@
 import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import { useQuery } from '@tanstack/react-query'
-import { Minus, PencilLine, Plus, Receipt } from 'lucide-react-native'
-import { View } from 'react-native'
+import { PencilLine, Plus, Receipt } from 'lucide-react-native'
+import type { ReactNode } from 'react'
 import type { AccountDto } from '#/api/types.gen'
 import { categoriesQuery } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
+import { HeadMain } from '#/nav/HeadMain'
+import { PageEnd } from '#/nav/PageEnd'
 import { BigFigure } from '#/ui/BigFigure'
 import { Button } from '#/ui/Button'
 import { T } from '#/ui/T'
@@ -18,11 +20,19 @@ const CREDIT_CATEGORY_SLUG = 'meal_vouchers'
 
 /**
  * A meal-voucher card (« Titres-restaurant », #298): everything on it is
- * entered by hand, so the page leads with its two entries (a payment, the
- * monthly credit), then its balance, from those operations, and the latest
- * of them.
+ * entered by hand: its balance, from those operations, then the latest of
+ * them. The payment to add is the title's round key, the monthly credit at
+ * the page's end.
  */
-export function VoucherPage({ account }: { account: AccountDto }) {
+export function VoucherPage({
+  account,
+  edit,
+}: {
+  account: AccountDto
+  /** « Modifier le compte », the page's last key. */
+  edit: ReactNode
+}) {
+  const writable = account.archivedAt === null
   const theme = useTheme()
   const categories = useQuery(categoriesQuery)
   const performance = useQuery(performanceQuery(account.id))
@@ -34,20 +44,11 @@ export function VoucherPage({ account }: { account: AccountDto }) {
   )
   return (
     <>
-      {account.archivedAt === null && (
-        <View style={{ gap: 10 }}>
-          <Button
-            icon={Minus}
-            label="Ajouter un paiement"
-            onPress={() => addOn(account.id)}
-          />
-          <Button
-            kind="quiet"
-            icon={Plus}
-            label="Ajouter un crédit"
-            onPress={() => addOn(account.id, 'income', credit?.id)}
-          />
-        </View>
+      {writable && (
+        <HeadMain
+          label="Ajouter un paiement"
+          onPress={() => addOn(account.id)}
+        />
       )}
       <BigFigure
         label="Solde"
@@ -71,14 +72,25 @@ export function VoucherPage({ account }: { account: AccountDto }) {
         emptyIcon={Receipt}
       />
       <ValuesRow account={account} count={performance.data?.snapshots.length} />
-      {account.archivedAt === null && (
-        <Button
-          kind="quiet"
-          icon={PencilLine}
-          label="Corriger le solde"
-          onPress={() => openValue(account.id)}
-        />
-      )}
+      <PageEnd>
+        {writable && (
+          <>
+            <Button
+              kind="card"
+              icon={Plus}
+              label="Ajouter un crédit"
+              onPress={() => addOn(account.id, 'income', credit?.id)}
+            />
+            <Button
+              kind="card"
+              icon={PencilLine}
+              label="Corriger le solde"
+              onPress={() => openValue(account.id)}
+            />
+          </>
+        )}
+        {edit}
+      </PageEnd>
     </>
   )
 }

@@ -17,6 +17,7 @@ import { InvestmentPage } from '#/investments/Page'
 import { haptic } from '#/lib/haptics'
 import { ACCOUNT_ICONS } from '#/lib/icons'
 import { useTheme } from '#/lib/theme'
+import { PageEnd } from '#/nav/PageEnd'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { Button } from '#/ui/Button'
@@ -25,13 +26,35 @@ import { radii } from '#/lib/tokens'
 
 /** What the page shows under its header, by the account's kind. */
 function Body({ account, today }: { account: AccountDto; today: string }) {
+  const edit = (
+    <Button
+      kind="card"
+      icon={Settings2}
+      label="Modifier le compte"
+      onPress={() => {
+        haptic.open()
+        router.push({ pathname: '/compte', params: { id: account.id } })
+      }}
+    />
+  )
   if (account.type === 'crypto')
-    return <CryptoAccountPage account={account} today={today} />
+    return <CryptoAccountPage account={account} today={today} edit={edit} />
   if (isInvestmentType(account.type))
-    return <InvestmentPage account={account} today={today} />
+    return <InvestmentPage account={account} today={today} edit={edit} />
+  if (account.type === 'meal_voucher')
+    return <VoucherPage account={account} edit={edit} />
+  return (
+    <>
+      <ByKind account={account} today={today} />
+      <PageEnd>{edit}</PageEnd>
+    </>
+  )
+}
+
+/** The accounts whose page ends with « Modifier le compte » alone. */
+function ByKind({ account, today }: { account: AccountDto; today: string }) {
   if (account.type === 'gift_card')
     return <GiftCardPage account={account} today={today} />
-  if (account.type === 'meal_voucher') return <VoucherPage account={account} />
   if (account.balanceOnly)
     return (
       <BalanceOnlyPage
@@ -87,17 +110,6 @@ export default function Account() {
         noFigure
       />
       {current ? <Body account={current} today={today} /> : <Loading />}
-      {current && (
-        <Button
-          kind="quiet"
-          icon={Settings2}
-          label="Modifier le compte"
-          onPress={() => {
-            haptic.open()
-            router.push({ pathname: '/compte', params: { id: current.id } })
-          }}
-        />
-      )}
     </Screen>
   )
 }

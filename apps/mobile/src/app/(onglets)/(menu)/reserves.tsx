@@ -8,6 +8,7 @@ import { Offers } from '#/envelopes/Offers'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import { Gated } from '#/nav/Gated'
+import { PageEnd } from '#/nav/PageEnd'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { Cushion } from '#/reserves/Cushion'
@@ -130,12 +131,14 @@ function Found({
         }}
       />
       {plan.cushionEnvelopeId !== null && (
-        <Button
-          kind="quiet"
-          icon={Shield}
-          label="Changer de matelas"
-          onPress={() => openPanel('/matelas')}
-        />
+        <PageEnd>
+          <Button
+            kind="card"
+            icon={Shield}
+            label="Changer de matelas"
+            onPress={() => openPanel('/matelas')}
+          />
+        </PageEnd>
       )}
     </>
   )

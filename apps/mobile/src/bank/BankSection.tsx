@@ -4,6 +4,7 @@ import { router } from 'expo-router'
 import { Landmark, Link, Plus } from 'lucide-react-native'
 import { View } from 'react-native'
 import { haptic } from '#/lib/haptics'
+import { PageEnd } from '#/nav/PageEnd'
 import { Button } from '#/ui/Button'
 import { BankDisc } from '#/ui/BankDisc'
 import { T } from '#/ui/T'
@@ -59,16 +60,18 @@ export function BankSection({
   ))
 }
 
-/** The web's « ⋮ » entry, as a quiet key under the page's last block. */
+/** Rare once a bank is there: at the page's end, as on the web. */
 export function AnotherBank() {
   const { available, given } = useBanks()
   if (!available || given.length === 0) return null
   return (
-    <Button
-      kind="quiet"
-      icon={Plus}
-      label="Relier une autre banque"
-      onPress={pickBank}
-    />
+    <PageEnd>
+      <Button
+        kind="card"
+        icon={Plus}
+        label="Relier une autre banque"
+        onPress={pickBank}
+      />
+    </PageEnd>
   )
 }

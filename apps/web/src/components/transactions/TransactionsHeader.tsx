@@ -1,20 +1,14 @@
 import { PageHeader, PageTile } from '#/components/app-shell'
 import { MonthTitleLabel } from '#/components/month'
 import { ALL_MONTHS, compactSearch } from '@capi/shared/transaction-search'
-import type { TransactionKind } from '#/api/types.gen'
-import {
-  ArrowDownUpIcon,
-  ArrowLeftRightIcon,
-  BanknoteIcon,
-  ReceiptIcon,
-} from 'lucide-react'
+import { ArrowLeftRightIcon } from 'lucide-react'
 import type { TransactionsSearch } from '@capi/shared/transaction-search'
 
 /**
  * Opérations' title (Mouvements' only page since its « Résumé » left, the
  * owner, 2026-12-12) with its month, like Budget (E, 2026-12-15): the tab
  * bar's icon on a tile, the month under the title (« Toutes les dates » in
- * its picker); the « Ajouter … » actions in the page's menu.
+ * its picker), and a computer's « + » (a phone's is in its tab bar).
  */
 export function TransactionsHeader({
   search,
@@ -26,7 +20,7 @@ export function TransactionsHeader({
   /** The month shown without one in the URL, kept out of it. */
   shownMonth: string
   onSearchChange: (next: TransactionsSearch) => void
-  onAdd: (kind: TransactionKind) => void
+  onAdd: () => void
 }) {
   const allMonths = search.month === ALL_MONTHS
   const month = allMonths ? shownMonth : (search.month ?? shownMonth)
@@ -53,24 +47,11 @@ export function TransactionsHeader({
           }}
         />
       }
-      actions={[
-        {
-          label: 'Ajouter une dépense',
-          icon: <ReceiptIcon />,
-          primary: true,
-          onSelect: () => onAdd('expense'),
-        },
-        {
-          label: 'Ajouter un revenu',
-          icon: <BanknoteIcon />,
-          onSelect: () => onAdd('income'),
-        },
-        {
-          label: 'Ajouter un virement',
-          icon: <ArrowDownUpIcon />,
-          onSelect: () => onAdd('transfer'),
-        },
-      ]}
+      main={{
+        label: 'Ajouter une opération',
+        onSelect: onAdd,
+        computerOnly: true,
+      }}
     />
   )
 }

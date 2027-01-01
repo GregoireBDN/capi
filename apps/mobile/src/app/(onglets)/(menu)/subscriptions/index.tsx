@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
-import { FileUp, Plus, Repeat, ScanSearch } from 'lucide-react-native'
+import { FileUp, Repeat, ScanSearch } from 'lucide-react-native'
 import { useEffect, useRef, useState } from 'react'
 import type { ComponentRef, RefObject } from 'react'
 import type { ScrollView } from 'react-native'
@@ -20,6 +20,7 @@ import { accountsQuery } from '#/lib/queries'
 import { saveFailure } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
 import { Gated } from '#/nav/Gated'
+import { PageEnd } from '#/nav/PageEnd'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import {
@@ -137,6 +138,13 @@ function Subscriptions() {
       subtitle={accounts.data?.find(({ id }) => id === account)?.name}
       icon={Repeat}
       back={{ label: 'Menu', href: '/menu' }}
+      main={{
+        label: 'Ajouter un abonnement',
+        onPress: () => {
+          haptic.open()
+          router.push('/offre')
+        },
+      }}
     />
   )
   if (!groups)
@@ -178,22 +186,15 @@ function Subscriptions() {
         scroll={scroll}
         onOpen={open}
       />
-      <Button
-        kind="quiet"
-        icon={Plus}
-        label="Ajouter un abonnement"
-        onPress={() => {
-          haptic.open()
-          router.push('/offre')
-        }}
-      />
-      <Button
-        kind="quiet"
-        icon={ScanSearch}
-        label="Relancer la recherche"
-        busy={busy}
-        onPress={() => void search(false)}
-      />
+      <PageEnd>
+        <Button
+          kind="card"
+          icon={ScanSearch}
+          label="Relancer la recherche"
+          busy={busy}
+          onPress={() => void search(false)}
+        />
+      </PageEnd>
     </Screen>
   )
 }

@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { PageHeader } from '#/components/app-shell'
 import { ContactsSettings } from '#/components/owed'
 import { SharedMarks } from '#/components/usual-share'
 
@@ -10,10 +9,5 @@ export const Route = createFileRoute('/_app/_settings/settings/contacts')({
 
 /** Réglages › Contacts (#359): the people money is shared with. */
 function ContactsRoute() {
-  return (
-    <div className="@container space-y-6">
-      <PageHeader title="Contacts" />
-      <ContactsSettings SharedMarks={SharedMarks} />
-    </div>
-  )
+  return <ContactsSettings SharedMarks={SharedMarks} />
 }

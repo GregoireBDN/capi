@@ -92,13 +92,10 @@ export function formatAge(days: number): string {
   return `il y a ${days} jours`
 }
 
-/** The key of the gap at the curve's end: adds the statement missing. */
-export const ADD_STATEMENT = 'Ajouter le\u00a0relevé'
-
 /**
- * Why an account's curve stops short (#1902): its bank data ends before the
- * previous month's end. Said with the gap's key, which is a drawing; null
- * while the account is up to date.
+ * What an account misses: its bank data ends before the previous month's
+ * end. Said to a screen reader beside the curve; null while the account is
+ * up to date.
  */
 export function missingStatement(
   history: BalanceHistory | undefined,

@@ -7,7 +7,6 @@ import {
   Link2,
   Pencil,
   PieChart,
-  UserPlus,
   Users,
   Zap,
 } from 'lucide-react-native'
@@ -24,7 +23,6 @@ import { openContact, openLink, openUsualShare } from '#/owed/open'
 import { PersonDisc } from '#/owed/PersonDisc'
 import { everyContactQuery } from '#/owed/queries'
 import { usePayAhead } from '#/owed/use-pay-ahead'
-import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
@@ -67,6 +65,7 @@ function List() {
         title="Contacts"
         icon={SETTING_ICONS.contacts}
         back={{ label: 'Remboursements', href: '/owed' }}
+        main={{ label: 'Ajouter un contact', onPress: () => openContact() }}
       />
       {!query.data && (
         <View
@@ -87,14 +86,6 @@ function List() {
           <SectionTitle>Archivés</SectionTitle>
           <Rows contacts={archived} />
         </View>
-      )}
-      {query.data && (
-        <Button
-          kind="quiet"
-          icon={UserPlus}
-          label="Ajouter un contact"
-          onPress={() => openContact()}
-        />
       )}
     </Screen>
   )
