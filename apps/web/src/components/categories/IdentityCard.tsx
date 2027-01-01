@@ -2,6 +2,7 @@ import { SETTING_GROUP_CLASS, SettingRow } from '@capi/ui'
 import { PaletteIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { colorName } from '@capi/shared/color-wheel'
+import type { FlagIconKey } from '@capi/shared/flags'
 import type { CategoryIcon } from '#/api/types.gen'
 import { MoneyCard, NameLine } from '#/components/sheets'
 import { IconBadgeField } from './IconBadgeField'
@@ -9,7 +10,7 @@ import { IconBadgeField } from './IconBadgeField'
 /** What the card sets: a category's or an envelope's look. */
 interface Identity {
   name: string
-  icon: CategoryIcon | null
+  icon: CategoryIcon | FlagIconKey | null
   /** Lowercase `#rrggbb`, or a colour of the theme (`var(--chart-1)`). */
   color: string
 }
@@ -27,6 +28,7 @@ export function IdentityCard({
   maxLength,
   error,
   onChange,
+  onFlag,
   onColor,
   children,
 }: {
@@ -40,6 +42,8 @@ export function IdentityCard({
   error?: string
   /** What a tap or a key changed: one of the two. */
   onChange: (part: { name?: string; icon?: CategoryIcon }) => void
+  /** An envelope's badge may be a country's flag. */
+  onFlag?: (icon: FlagIconKey) => void
   /** « Couleur ». */
   onColor: () => void
   /** More lines of the same card. */
@@ -53,6 +57,7 @@ export function IdentityCard({
             value={value.icon}
             color={value.color}
             onChange={(icon) => onChange({ icon })}
+            onFlag={onFlag}
           />
         }
         name={value.name.trim() || unnamed}

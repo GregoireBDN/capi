@@ -32,14 +32,14 @@ import {
 import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { toast } from '#/lib/toast'
-import type { CategoryIcon } from '#/api/types.gen'
 import {
   centsToInput,
   LARGE_AMOUNT_CENTS,
   parseEurosToCents,
 } from '@capi/shared/amounts'
 import { AmountField } from '#/components/amount'
-import { IconPicker } from '#/components/categories'
+import { IconOrFlagPicker  } from '#/components/categories'
+import type {EnvelopeIconKey} from '#/components/categories';
 import { currentDay } from '@capi/shared/calendar'
 import {
   formatCalendarDate,
@@ -101,7 +101,7 @@ export function CreateEnvelopeSheet({
   const [step, setStep] = useState<Step>('what')
   const [template, setTemplate] = useState<EnvelopeTemplate | null>(null)
   const [name, setName] = useState('')
-  const [icon, setIcon] = useState<CategoryIcon>('piggy-bank')
+  const [icon, setIcon] = useState<EnvelopeIconKey>('piggy-bank')
   const [target, setTarget] = useState('')
   const [noTarget, setNoTarget] = useState(false)
   const [when, setWhen] = useState<When | null>(null)
@@ -221,7 +221,7 @@ export function CreateEnvelopeSheet({
   function pickTemplate(t: EnvelopeTemplate) {
     setTemplate(t)
     setName(t.name)
-    setIcon(t.icon as CategoryIcon)
+    setIcon(t.icon as EnvelopeIconKey)
     setStep('name')
   }
 
@@ -272,11 +272,11 @@ export function CreateEnvelopeSheet({
               {tried && error && <FieldError>{error}</FieldError>}
             </Field>
           </div>
-          <IconPicker
-            label="Icône"
+          <IconOrFlagPicker
+            template={template}
             value={icon}
             color={color}
-            onChange={(chosen) => setIcon(chosen)}
+            onChange={setIcon}
           />
         </div>
       )

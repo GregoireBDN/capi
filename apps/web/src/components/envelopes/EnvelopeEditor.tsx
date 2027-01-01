@@ -1,5 +1,4 @@
 import {
-  categoryIconComponent,
   ConfirmDialog,
   DateField,
   SETTING_GROUP_CLASS,
@@ -27,11 +26,16 @@ import {
   editorDraft,
 } from '@capi/shared/envelope-editor'
 import type { EditorDraft } from '@capi/shared/envelope-editor'
+import { colorIcon } from '@capi/shared/flags'
 import { NAME_MAX } from '@capi/shared/envelope-steps'
 import { DEFAULT_CATEGORY_COLOR } from '@capi/shared/palette'
 import { plural } from '@capi/shared/plural'
 import { QUESTIONS } from '@capi/shared/questions'
-import { colorPages, IdentityCard } from '#/components/categories'
+import {
+  categoryIconComponent,
+  colorPages,
+  IdentityCard,
+} from '#/components/categories'
 import type { ColorStep } from '#/components/categories'
 import {
   BARE_DATE,
@@ -202,7 +206,7 @@ export function EnvelopeEditor({
     },
     ...colorPages({
       value: look.color,
-      icon: look.icon,
+      icon: colorIcon(look.icon),
       onShow: setShown,
       onPick: (color) => change({ color }),
     }),
@@ -236,6 +240,7 @@ export function EnvelopeEditor({
         maxLength={NAME_MAX}
         error={error && noName ? error : undefined}
         onChange={change}
+        onFlag={(icon) => change({ icon })}
         onColor={() => setShown('color')}
       />
       <EnvelopeRows

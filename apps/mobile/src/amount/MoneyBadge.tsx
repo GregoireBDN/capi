@@ -7,6 +7,7 @@ import Animated, {
   useAnimatedStyle,
   withTiming,
 } from 'react-native-reanimated'
+import { flagFill } from '#/lib/flag'
 import { haptic } from '#/lib/haptics'
 import { mix, useTheme } from '#/lib/theme'
 import { Press } from '#/ui/Press'
@@ -52,7 +53,12 @@ const DISC = {
 } as const
 
 function Glyph({ icon: Icon, letters, color }: MoneyBadge) {
-  if (Icon) return <Icon size={34} color={color} strokeWidth={1.9} />
+  if (Icon)
+    return (
+      flagFill(Icon, BADGE) ?? (
+        <Icon size={34} color={color} strokeWidth={1.9} />
+      )
+    )
   return (
     <T size={20} weight={600} color={color} allowFontScaling={false}>
       {letters}

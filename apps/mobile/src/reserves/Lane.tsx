@@ -10,6 +10,7 @@ import {
   reserveLabel,
 } from '@capi/shared/reserves'
 import type { ReserveDto } from '#/api/types.gen'
+import { flagFill } from '#/lib/flag'
 import { categoryIcon } from '#/lib/icons'
 import { ink, mix, useTheme } from '#/lib/theme'
 import { Press } from '#/ui/Press'
@@ -235,7 +236,7 @@ function Track({
                 boxShadow: `0 6px 12px -6px ${color}`,
               }}
             >
-              <Icon size={17} color="#ffffff" />
+              {flagFill(Icon, TRACK - 4) ?? <Icon size={17} color="#ffffff" />}
             </View>
           )}
         </>

@@ -5,9 +5,11 @@ import {
 } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { searchIconNames } from '@capi/shared/category-icon-labels'
+import { flagOf } from '@capi/shared/flags'
 import { CheckIcon, CircleHelpIcon, SplitIcon } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { CategoryIcon } from '#/api/types.gen'
+import { flagComponent } from './flag-icon'
 
 // The icons and their names live in `@capi/ui` (`category-icon.tsx`,
 // #287), shared by the picker and `CategoryIcon`.
@@ -24,9 +26,13 @@ export function searchCategoryIcons(query: string): readonly CategoryIcon[] {
 /** Icon given to a new category until one is chosen. */
 export const DEFAULT_CATEGORY_ICON: CategoryIcon = 'tag'
 
-/** The component of a stored icon; a tag when none (or an unknown one). */
+/**
+ * The component of a stored icon; a tag when none (or an unknown one). An
+ * envelope's may be a country's flag.
+ */
 export function categoryIconComponent(icon: string | null): LucideIcon {
-  return sharedIconComponent(icon)
+  const flag = flagOf(icon)
+  return flag ? flagComponent(flag) : sharedIconComponent(icon)
 }
 
 type AvatarCategory = { color: string | null; icon: string | null }

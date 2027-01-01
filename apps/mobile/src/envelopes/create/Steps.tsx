@@ -26,7 +26,7 @@ import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
 import { TextInput } from '#/ui/covered'
 import { face, LARGEST_TEXT, T } from '#/ui/T'
-import { IconGrid } from '../EditorPages'
+import { IconOrFlagGrid } from '../EditorPages'
 import { Accounts, AmountCard } from '../MoveParts'
 import type { NewEnvelope } from './use-new-envelope'
 
@@ -126,7 +126,8 @@ export function NameStep({ envelope }: { envelope: NewEnvelope }) {
           }}
         />
       </View>
-      <IconGrid
+      <IconOrFlagGrid
+        first={draft.template?.key === 'trip' ? 'flags' : 'icons'}
         value={draft.icon}
         color={color}
         onPick={(icon) => envelope.change({ icon })}

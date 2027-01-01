@@ -19,6 +19,7 @@ import {
   editorDraft,
 } from '@capi/shared/envelope-editor'
 import type { EditorDraft } from '@capi/shared/envelope-editor'
+import { colorIcon } from '@capi/shared/flags'
 import { formatCalendarDate } from '@capi/shared/money'
 import { DEFAULT_CATEGORY_COLOR } from '@capi/shared/palette'
 import { plural } from '@capi/shared/plural'
@@ -159,6 +160,7 @@ function Editor({ envelope }: { envelope: EnvelopeDetailDto }) {
   const pages = {
     icon: (
       <IconPage
+        flags
         value={draft.icon}
         color={color}
         onBack={back}
@@ -227,7 +229,7 @@ function Editor({ envelope }: { envelope: EnvelopeDetailDto }) {
         wheel={
           <WheelPage
             value={color}
-            icon={draft.icon}
+            icon={colorIcon(draft.icon)}
             onBack={() => setStep(1)}
             onPick={(next) => {
               change({ color: next })

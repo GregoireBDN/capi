@@ -17,7 +17,9 @@ import { assertServerTrace, serverTraceDeps } from './plugins/server-trace'
 const ADMIN = 'admin'
 const NOT_FOR_ADMIN = [
   'public/*.*',
-  ...['banks', 'brands', 'coins', 'icons'].map((d) => `public/${d}/**`),
+  ...['banks', 'brands', 'coins', 'flags', 'icons'].map(
+    (d) => `public/${d}/**`,
+  ),
 ]
 
 /** A day, then the copy is shown while a newer one is looked for (a week). */
@@ -71,7 +73,7 @@ const config = defineConfig(({ mode }) => ({
         // once while it checks for a newer one. Without it every logo was
         // asked again on every page.
         ...Object.fromEntries(
-          ['banks', 'coins', 'brands'].map((folder) => [
+          ['banks', 'coins', 'brands', 'flags'].map((folder) => [
             `/${folder}/**`,
             { headers: LOGO_CACHE_HEADERS },
           ]),
