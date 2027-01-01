@@ -56,9 +56,10 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: 'Les comptes'
     timeout: 30000
-# One line of the accounts, in its half panel, and one of its forms.
+# One line of the accounts, in its half panel, and one of its forms. The rent,
+# paid on the 1st: every other line of the month comes days later.
 - tapOn:
-    text: 'CAF, .*'
+    text: 'Foncia, .*'
     index: 0
 - extendedWaitUntil:
     visible: 'Réglé autrement'
