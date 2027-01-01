@@ -48,9 +48,12 @@ const PAGES: Record<Exclude<DemoPage, 'assistant'>, () => ReactNode> = {
 export function Stage({
   device,
   play,
+  turn,
 }: {
   device: DemoDevice
   play: DemoPlay
+  /** How many steps were opened so far. */
+  turn: number
 }) {
   const room = useRef<HTMLDivElement>(null)
   const screen = useRef<HTMLDivElement>(null)
@@ -81,7 +84,8 @@ export function Stage({
             }}
           >
             {device === 'phone' ? <Phone /> : <Computer />}
-            <Panel />
+            {/* A step opens without the panel of the one before. */}
+            <Panel key={turn} />
             <Kept />
             <Pointer screen={screen} height={fit.height} />
           </div>

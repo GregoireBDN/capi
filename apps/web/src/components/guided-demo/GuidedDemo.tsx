@@ -99,7 +99,7 @@ function Demo({ device }: { device: DemoDevice }) {
       </div>
       <Words step={play.step} device={device} />
       <div className="grid min-h-0 [container-type:size] place-items-center [grid-area:stage]">
-        <Stage device={device} play={play} />
+        <Stage device={device} play={play} turn={turn} />
       </div>
       <div className="welcome-blue mx-auto grid w-full max-w-[400px] grid-cols-2 gap-2.5 [grid-area:keys]">
         <Button variant="secondary" size="lg" onClick={back}>

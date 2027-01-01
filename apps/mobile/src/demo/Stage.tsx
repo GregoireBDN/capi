@@ -53,9 +53,12 @@ const TINY = 500
  */
 export function Stage({
   play,
+  turn,
   room,
 }: {
   play: DemoPlay
+  /** How many steps were opened so far. */
+  turn: number
   /** What the page has for it. */
   room: { width: number; height: number }
 }) {
@@ -119,7 +122,8 @@ export function Stage({
             }}
           >
             <Phone />
-            <Panel />
+            {/* A step opens without the panel of the one before. */}
+            <Panel key={turn} />
             <Kept />
             <Pointer screen={screen} spots={spots} />
           </View>

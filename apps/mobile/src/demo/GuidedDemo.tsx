@@ -66,7 +66,7 @@ export function GuidedDemo({ onLeave }: { onLeave: () => void }) {
               onSkip={() => open(DEMO_STEPS.length)}
             />
             <Words key={`said-${play.step}`} step={play.step} />
-            <Room play={play} />
+            <Room play={play} turn={turn} />
             <KeyPair
               back={<PaleKey label={DEMO_KEYS.back} onPress={back} />}
               on={
@@ -224,7 +224,7 @@ function Words({ step }: { step: number }) {
 }
 
 /** The room left between the words and the keys, for Capi in small. */
-function Room({ play }: { play: DemoPlay }) {
+function Room({ play, turn }: { play: DemoPlay; turn: number }) {
   const [room, setRoom] = useState<{ width: number; height: number }>()
   return (
     <View
@@ -238,7 +238,7 @@ function Room({ play }: { play: DemoPlay }) {
         marginBottom: 16,
       }}
     >
-      {room && <Stage play={play} room={room} />}
+      {room && <Stage play={play} turn={turn} room={room} />}
     </View>
   )
 }
