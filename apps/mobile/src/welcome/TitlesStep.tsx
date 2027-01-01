@@ -4,15 +4,16 @@ import {
   handTitle,
   handTitleErrors,
   handTitleStart,
+  TITLES_IN,
   titleCode,
   titleDraft,
   titleFigures,
 } from '@capi/shared/titles'
 import type { Title as Security, TitleDraft } from '@capi/shared/titles'
-import { WELCOME_KIND_NAMES } from '@capi/shared/welcome'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useAttempt } from '#/auth/use-attempt'
+import type { AddTrail } from '#/crypto/add/AddCrypto'
 import { positionsQuery, removeLine } from '#/investments/queries'
 import { TitleBadge } from '#/investments/TitleBadge'
 import { HandTitleFields, TitleRows } from '#/investments/TitleFields'
@@ -24,6 +25,7 @@ import { HoldingsList } from '#/steps/HoldingsList'
 import { keepTitle, titlesAccount } from './flow'
 import { Key, Title } from './parts'
 import { Foot, KeyPair, Rise } from './Stage'
+import { useStepTrail } from './use-step-trail'
 
 /**
  * What it holds, once it is made. A PEA is the one the user has: the law
@@ -66,15 +68,23 @@ export function TitlesStep({
   kind,
   onDone,
   onBack,
+  onTrail,
 }: {
   kind: 'brokerage' | 'securities'
   onDone: () => void
   onBack: () => void
+  /** Its own screens, for the swipe from the edge. */
+  onTrail: (trail: AddTrail | null) => void
 }) {
   const [draft, setDraft] = useState<TitleDraft | null>(null)
   const [byHand, setByHand] = useState(false)
+  useStepTrail(onTrail, 1 + Number(byHand) + Number(draft !== null), () => {
+    if (draft) setDraft(null)
+    else if (byHand) setByHand(false)
+    else onBack()
+  })
   const { accountId, keep, lines, totalCents } = useHeld(kind)
-  const name = WELCOME_KIND_NAMES[kind]
+  const name = TITLES_IN[kind]
   /** The one chosen, with what is held of it already. */
   const open = (title: Security) =>
     setDraft(

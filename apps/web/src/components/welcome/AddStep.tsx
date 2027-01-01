@@ -44,7 +44,10 @@ export function AddStep({
   if (kind === 'crypto') {
     return <CryptoStep onDone={onDone} onBack={back} onTrail={onTrail} />
   }
-  if (holdsTitles(kind))
-    return <TitlesStep kind={kind} onDone={onDone} onBack={back} />
+  if (holdsTitles(kind)) {
+    return (
+      <TitlesStep kind={kind} onDone={onDone} onBack={back} onTrail={onTrail} />
+    )
+  }
   return <BalanceStep another={kind} onDone={onDone} onBack={back} />
 }

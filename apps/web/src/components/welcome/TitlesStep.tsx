@@ -1,8 +1,12 @@
 import { formatWholeEuros } from '@capi/shared/money'
 import { shortName } from '@capi/shared/positions'
-import { titleCode, titleDraft, titleFigures } from '@capi/shared/titles'
+import {
+  TITLES_IN,
+  titleCode,
+  titleDraft,
+  titleFigures,
+} from '@capi/shared/titles'
 import type { Title, TitleDraft } from '@capi/shared/titles'
-import { WELCOME_KIND_NAMES } from '@capi/shared/welcome'
 import { useState } from 'react'
 import {
   heldTitle,
@@ -11,6 +15,8 @@ import {
   useSecuritySearch,
 } from '#/components/positions'
 import { HoldingAmount, HoldingsList } from '#/components/steps'
+import { useStepTrail } from './back-key'
+import type { StepTrail } from './back-key'
 import { HandTitleStep } from './HandTitleStep'
 import { useTitles } from './use-titles'
 
@@ -24,15 +30,23 @@ export function TitlesStep({
   kind,
   onDone,
   onBack,
+  onTrail,
 }: {
   kind: 'brokerage' | 'securities'
   onDone: () => void
   onBack: () => void
+  /** Its own screens, for the browser's back. */
+  onTrail: (trail: StepTrail | null) => void
 }) {
   const [draft, setDraft] = useState<TitleDraft | null>(null)
   const [byHand, setByHand] = useState(false)
+  useStepTrail(onTrail, 1 + Number(byHand) + Number(draft !== null), () => {
+    if (draft) setDraft(null)
+    else if (byHand) setByHand(false)
+    else onBack()
+  })
   const { lines, totalCents, keep, drop } = useTitles(kind)
-  const name = WELCOME_KIND_NAMES[kind]
+  const name = TITLES_IN[kind]
   /** The one chosen, with what is held of it already. */
   const open = (title: Title) => {
     const line = lines.find(({ isin }) => isin === title.isin)

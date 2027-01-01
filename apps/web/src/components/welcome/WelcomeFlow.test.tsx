@@ -624,7 +624,12 @@ describe('WelcomeFlow (#1536)', () => {
     await userEvent.click(
       await screen.findByRole('button', { name: /ETF Monde/ }),
     )
-    // Nothing is made before a title is kept.
+    // Nothing is made before a title is kept, and back shows the search.
+    await screen.findByLabelText('Quantité')
+    await goBack()
+    await userEvent.click(
+      await screen.findByRole('button', { name: /ETF Monde/ }),
+    )
     expect(api.accountsControllerCreate).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Ajouter' })).toBeDisabled()
     await userEvent.type(screen.getByLabelText('Quantité'), '5')

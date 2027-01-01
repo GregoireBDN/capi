@@ -24,6 +24,12 @@ export interface Title {
   priceEur: string | null
 }
 
+/** What holds titles, inside a sentence: « Ton compte-titres ». */
+export const TITLES_IN = {
+  brokerage: 'PEA',
+  securities: 'compte-titres',
+} as const
+
 /** The key that keeps a new title, where it says what it goes to. */
 export const ADD_TITLE = {
   brokerage: 'Ajouter au PEA',
