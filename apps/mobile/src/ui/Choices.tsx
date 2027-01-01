@@ -108,6 +108,8 @@ export function ChoiceTiles<TValue extends string>({
 export interface ChoiceLine<TValue extends string> extends Choice<TValue> {
   /** One short line under the name. */
   note?: string
+  /** Its disc is always full, not only once chosen: an account. */
+  solid?: boolean
   /** Drawn on its disc in place of an icon: a line's ticker. */
   letters?: string
   /** A figure on the right, while it is not chosen. */
@@ -133,6 +135,7 @@ export function ChoiceRows<TValue extends string>({
           icon,
           letters,
           color,
+          solid = false,
           cents,
           side,
           disabled,
@@ -165,7 +168,7 @@ export function ChoiceRows<TValue extends string>({
                   icon={icon}
                   letters={letters}
                   color={color ?? theme.primary}
-                  solid={chosen}
+                  solid={solid || chosen}
                 />
               )}
               <View style={{ flex: 1 }}>
@@ -189,25 +192,33 @@ export function ChoiceRows<TValue extends string>({
                   {side}
                 </T>
               )}
-              {chosen ? (
-                <Tick />
-              ) : (
-                cents !== undefined &&
-                cents !== null && (
-                  <Amount
-                    cents={cents}
-                    sign="negative"
-                    tone="muted"
-                    size={15.5}
-                    weight={400}
-                  />
-                )
-              )}
+              <RowEnd chosen={chosen} cents={cents} />
             </Press>
           )
         },
       )}
     </View>
+  )
+}
+
+/** The end of a line: the tick once chosen, else its figure. */
+function RowEnd({
+  chosen,
+  cents = null,
+}: {
+  chosen: boolean
+  cents?: number | null
+}) {
+  if (chosen) return <Tick />
+  if (cents === null) return null
+  return (
+    <Amount
+      cents={cents}
+      sign="negative"
+      tone="muted"
+      size={15.5}
+      weight={400}
+    />
   )
 }
 

@@ -28,7 +28,7 @@ export function accountChoices(
         <span
           className={`grid size-7 shrink-0 place-items-center rounded-full [&_svg]:size-[0.8rem] ${badge.className}`}
         >
-          <badge.icon aria-hidden />
+          <badge.icon />
         </span>
       ) : (
         <span className="bg-muted size-7 shrink-0 rounded-full" />

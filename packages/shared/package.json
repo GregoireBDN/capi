@@ -61,6 +61,11 @@
       "import": "./src/usage.ts",
       "require": "./dist/usage.js"
     },
+    "./account-glyphs": {
+      "types": "./src/account-glyphs.ts",
+      "import": "./src/account-glyphs.ts",
+      "require": "./dist/account-glyphs.js"
+    },
     "./page-tile": {
       "types": "./src/page-tile.ts",
       "import": "./src/page-tile.ts",

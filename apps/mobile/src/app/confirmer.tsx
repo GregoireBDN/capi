@@ -23,7 +23,7 @@ import {
 } from '#/capture/queries'
 import { SOURCE_ICONS } from '#/capture/source-icons'
 import { haptic } from '#/lib/haptics'
-import { ACCOUNT_ICONS, categoryIcon } from '#/lib/icons'
+import { categoryIcon, accountDisc } from '#/lib/icons'
 import { accountsQuery, categoriesQuery } from '#/lib/queries'
 import { saveFailure } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
@@ -95,8 +95,7 @@ function CardQuestion({
           options={accounts.map(({ id, name, type }) => ({
             value: id,
             label: name,
-            icon: ACCOUNT_ICONS[type].icon,
-            color: theme[ACCOUNT_ICONS[type].tone],
+            ...accountDisc(type, theme),
           }))}
         />
       </Card>

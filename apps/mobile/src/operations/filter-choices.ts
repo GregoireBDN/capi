@@ -7,7 +7,7 @@ import type { TransactionKind } from '@capi/shared/transaction-labels'
 import { UNCATEGORIZED } from '@capi/shared/transaction-search'
 import { CircleHelp, LayoutGrid } from 'lucide-react-native'
 import type { AccountDto, CategoryDto } from '#/api/types.gen'
-import { ACCOUNT_ICONS, categoryIcon } from '#/lib/icons'
+import { categoryIcon, accountDisc } from '#/lib/icons'
 import type { Theme } from '#/lib/theme'
 import type { ChoiceLine } from '#/ui/Choices'
 
@@ -31,8 +31,7 @@ export function accountChoices(
     ...shown.map(({ id, name, type }) => ({
       value: id,
       label: name,
-      icon: ACCOUNT_ICONS[type].icon,
-      color: theme[ACCOUNT_ICONS[type].tone],
+      ...accountDisc(type, theme),
     })),
   ]
 }

@@ -12,17 +12,19 @@ import { formatCalendarDate } from '@capi/shared/money'
 function FixedRow({
   icon,
   color,
+  solid,
   label,
   value,
 }: {
   icon: LucideIcon
   color?: string
+  solid?: boolean
   label: string
   value: string
 }) {
   return (
     <div className="flex min-h-[56px] items-center gap-3 px-3 text-[16px]">
-      <SettingDisc icon={icon} color={color} />
+      <SettingDisc icon={icon} color={color} solid={solid} />
       <span className="break-normal">{label}</span>
       <span className="text-muted-foreground min-w-0 flex-1 truncate py-2 text-right">
         {value}
@@ -35,6 +37,7 @@ function FixedRow({
 function OverviewRow(props: {
   icon: LucideIcon
   color?: string
+  solid?: boolean
   label: string
   value: string
   onOpen: (() => void) | null
@@ -83,6 +86,7 @@ function FiledRows({
       <OverviewRow
         icon={accountLook?.icon ?? WalletIcon}
         color={accountLook?.color ?? 'var(--chart-1)'}
+        solid={accountLook !== null}
         label="Compte"
         value={account?.name ?? 'À choisir'}
         onOpen={onDetails}

@@ -12,7 +12,7 @@ import { useWindowDimensions, View } from 'react-native'
 import { accountLabel, displayLabel } from '@capi/shared/transaction-labels'
 import type { AccountType, TransactionDto } from '#/api/types.gen'
 import { ACCOUNT_ICONS, categoryIcon } from '#/lib/icons'
-import { ink, mix, pale, useTheme } from '#/lib/theme'
+import { ink, pale, useTheme } from '#/lib/theme'
 import { Amount } from '#/ui/Amount'
 import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
@@ -253,12 +253,12 @@ function Corner({
         borderColor: theme.card,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: typed ? theme.primary : mix(tone, theme.card, 0.22),
+        backgroundColor: typed ? theme.primary : tone,
       }}
     >
       <Icon
         size={10}
-        color={typed ? theme.onPrimary : ink(tone, theme)}
+        color={typed ? theme.onPrimary : '#ffffff'}
         strokeWidth={typed ? 2.8 : 2.4}
       />
     </View>

@@ -379,7 +379,7 @@ export function PickRow({
   label,
   on,
   color,
-  added = false,
+  solid = false,
   amount,
   soon = false,
   onPress,
@@ -394,8 +394,8 @@ export function PickRow({
   on?: boolean
   /** The disc's colour, the action's unless said. */
   color?: string
-  /** An account of this kind is there: its disc is filled. */
-  added?: boolean
+  /** The colour itself under a white icon: an account. */
+  solid?: boolean
   /** What it holds, in the arrow's place. */
   amount?: string
   /** Not open yet: greyed, it cannot be touched. */
@@ -436,7 +436,7 @@ export function PickRow({
           <Disc
             icon={icon}
             color={soon ? theme.muted : (color ?? theme.primary)}
-            solid={added}
+            solid={solid}
             size={32}
           />
         ))}

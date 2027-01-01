@@ -46,7 +46,7 @@ export function AccountChoice({
                 : 'bg-glass-fill hover:bg-muted',
             )}
           >
-            <Icon aria-hidden className="size-4 shrink-0" />
+            <Icon className="size-4 shrink-0" />
             <span
               className={cn('truncate', chosen ? undefined : 'text-foreground')}
             >

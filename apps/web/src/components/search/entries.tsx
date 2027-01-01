@@ -86,7 +86,7 @@ function accountEntries(
         name: account.name,
         also: account.institution ? [account.institution] : undefined,
         mark: (
-          <IconDisc size="lg" color={color} tone="tint">
+          <IconDisc size="lg" color={color}>
             <Icon />
           </IconDisc>
         ),

@@ -52,7 +52,7 @@ export function AccountRows({
                     className,
                   )}
                 >
-                  <Icon aria-hidden className="size-[18px]" />
+                  <Icon className="size-[18px]" />
                 </span>
               }
               label={account.name}
@@ -173,7 +173,7 @@ export function FixedAccount({
             icon.className,
           )}
         >
-          <icon.icon aria-hidden className="size-[18px]" />
+          <icon.icon className="size-[18px]" />
         </span>
       )}
       <span className="min-w-0 flex-1">
