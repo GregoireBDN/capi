@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { isValidIsin } from '../isin'
 import { CATALOGUE } from './catalogue.gen'
-import { commonSecurities, searchCatalogue } from './catalogue'
+import { commonSecurities, searchCatalogue, withTicker } from './catalogue'
 import { COMMON } from './common'
 
 const lines = (list: string) => list.trim().split('\n')
@@ -49,5 +49,12 @@ describe('the list of securities (#1955)', () => {
     expect(searchCatalogue('zzzz', 5)).toEqual([])
     expect(searchCatalogue('  ', 5)).toEqual([])
     expect(searchCatalogue('a', 3)).toHaveLength(3)
+  })
+
+  it('gives a security kept without a ticker the one of the list', () => {
+    const kept = { isin: 'FR0000121014', name: 'Mes sacs', ticker: null }
+    expect(withTicker(kept)).toEqual({ ...kept, ticker: 'MC' })
+    expect(withTicker({ ...kept, ticker: 'ABC' }).ticker).toBe('ABC')
+    expect(withTicker({ ...kept, isin: 'ZZ00MSCIWD03' }).ticker).toBeNull()
   })
 })

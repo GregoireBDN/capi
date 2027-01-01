@@ -53,6 +53,20 @@ const plain = ({ isin, name, ticker }: Indexed): CatalogueEntry => ({
   ticker,
 })
 
+let tickers: Map<string, string | null> | undefined
+
+/**
+ * A security with the ticker of the list while it has none of its own: it is
+ * kept with its name alone when a user adds it.
+ */
+export function withTicker<T extends { isin: string; ticker: string | null }>(
+  security: T,
+): T {
+  tickers ??= new Map(catalogue().map(({ isin, ticker }) => [isin, ticker]))
+  const ticker = security.ticker ?? tickers.get(security.isin) ?? null
+  return { ...security, ticker }
+}
+
 /** What is offered before anything is typed, the most common first. */
 export function commonSecurities(): CatalogueEntry[] {
   return catalogue()

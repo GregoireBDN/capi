@@ -87,9 +87,9 @@ describe.skipIf(!process.env.DATABASE_URL)('securities by name (#1955)', () => {
         })
         // Found by the list's name too, once, and said as the user says it.
         const lvmh = await search.search('lvmh', NOW)
-        expect(lvmh.map(({ isin, name }) => ({ isin, name }))).toEqual([
-          { isin: LVMH, name: 'Mes sacs' },
-        ])
+        expect(
+          lvmh.map(({ isin, name, ticker }) => ({ isin, name, ticker })),
+        ).toEqual([{ isin: LVMH, name: 'Mes sacs', ticker: 'MC' }])
       },
     )
   })

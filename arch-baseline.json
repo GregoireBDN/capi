@@ -326,7 +326,7 @@
       "apps/api/src/investments/investments.service.ts": 568,
       "apps/api/src/crypto/cost-basis.ts": 565,
       "apps/api/src/spending/spending.service.ts": 583,
-      "apps/api/src/positions/positions.service.ts": 562,
+      "apps/api/src/positions/positions.service.ts": 552,
       "apps/web/src/components/accounts/AccountDetailPage.tsx": 422,
       "apps/api/src/accounts/accounts.service.ts": 540,
       "apps/web/src/components/owed/ReceivableSheet.tsx": 504,

@@ -1,9 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { eq, inArray } from 'drizzle-orm'
+import { inArray } from 'drizzle-orm'
 import { parisToday } from '#/common/calendar'
 import { foldForMatch } from '#/common/fold-for-match'
 import { DatabaseService } from '#/database/database.service'
-import { securitiesTable, securityLabelsTable } from '#/database/schema'
+import { securitiesTable } from '#/database/schema'
 import {
   type CatalogueEntry,
   commonSecurities,
@@ -11,7 +11,7 @@ import {
   searchCatalogue,
 } from './catalogue/catalogue'
 import type { FoundSecurityDto } from './dto/securities-search.dto'
-import { loadPrices } from './positions.repository'
+import { loadPrices, namedSecurities } from './positions.repository'
 import { priceOn } from './valuation'
 
 /** Results of one search: a phone's screen or two. */
@@ -38,7 +38,7 @@ export class SecuritiesSearchService {
       typed.length === 0
         ? commonSecurities()
         : searchCatalogue(text, RESULTS_MAX)
-    const own = await this.named()
+    const own = await namedSecurities(this.database.db)
     const names = new Map(own.map((security) => [security.isin, security]))
     const found: CatalogueEntry[] = [
       ...own.filter((security) =>
@@ -62,19 +62,6 @@ export class SecuritiesSearchService {
       .slice(0, RESULTS_MAX)
       .map(([, entry]) => entry)
     return this.priced(once, parisToday(now))
-  }
-
-  /** The securities the user named, on a line or a dividend. */
-  private named() {
-    const l = securityLabelsTable
-    return this.database.db
-      .select({
-        isin: securitiesTable.isin,
-        name: l.name,
-        ticker: securitiesTable.ticker,
-      })
-      .from(l)
-      .innerJoin(securitiesTable, eq(securitiesTable.id, l.securityId))
   }
 
   /** Each with the latest price the user has for it. */

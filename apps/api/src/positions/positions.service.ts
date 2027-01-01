@@ -5,7 +5,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common'
-import { and, asc, eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { AccountsService } from '#/accounts/accounts.service'
 import { normalizeDecimal, valueInCents } from '#/common/decimal'
@@ -17,7 +17,6 @@ import {
   positionLinesTable,
   positionStatementsTable,
   securitiesTable,
-  securityLabelsTable,
 } from '#/database/schema'
 import type {
   AccountType,
@@ -40,6 +39,7 @@ import {
   loadPrices,
   loadSecurities,
   loadStatements,
+  namedSecurities,
   revalue,
   securityIdsOf,
   type StoredStatement,
@@ -115,17 +115,7 @@ export class PositionsService {
    * security keeps the labels to the user's.
    */
   async securities(): Promise<SecurityDto[]> {
-    const l = securityLabelsTable
-    return this.db
-      .select({
-        id: securitiesTable.id,
-        isin: securitiesTable.isin,
-        name: l.name,
-        ticker: securitiesTable.ticker,
-      })
-      .from(l)
-      .innerJoin(securitiesTable, eq(securitiesTable.id, l.securityId))
-      .orderBy(asc(l.name), asc(securitiesTable.isin))
+    return namedSecurities(this.db)
   }
 
   /** What writing this statement would change. Saves nothing. */
