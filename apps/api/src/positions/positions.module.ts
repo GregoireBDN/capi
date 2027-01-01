@@ -8,6 +8,9 @@ import {
   SecuritiesController,
 } from './positions.controller'
 import { PositionsService } from './positions.service'
+import { securityPriceSourceFrom } from './prices/prices.config'
+import { SecurityPricesJob } from './prices/security-prices.job'
+import { SECURITY_PRICE_SOURCE } from './prices/security-price-provider'
 
 /**
  * A PEA's or a compte-titres' lines, their prices and its computed value (ADR
@@ -18,6 +21,15 @@ import { PositionsService } from './positions.service'
   imports: [AuthModule, AccountsModule],
   exports: [PositionsService, DividendsService],
   controllers: [PositionsController, SecuritiesController, DividendsController],
-  providers: [PositionsService, DividendsService],
+  providers: [
+    PositionsService,
+    DividendsService,
+    SecurityPricesJob,
+    // Null without a key (ADR 0016): nothing is called.
+    {
+      provide: SECURITY_PRICE_SOURCE,
+      useFactory: () => securityPriceSourceFrom(),
+    },
+  ],
 })
 export class PositionsModule {}
