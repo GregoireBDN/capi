@@ -50,24 +50,16 @@ function PeekScreen() {
 }
 
 /**
- * « Voir un exemple » (#1538), up front (#1910, the owner's « Un téléphone
+ * « Voir un exemple », up front (#1910, the owner's « Un téléphone
  * penché », 2027-01-01): a white card over the three ways, all of it the
- * key, and a phone leaning in it with a month in Capi. Opens the example:
- * Capi full of made-up figures, apart from the user's own.
+ * key, and a phone leaning in it with a month in Capi. Opens the demo that
+ * shows Capi gesture by gesture (#1913).
  */
-export function ExampleCard({
-  opening,
-  onSelect,
-}: {
-  opening: boolean
-  onSelect: () => void
-}) {
+export function ExampleCard({ onSelect }: { onSelect: () => void }) {
   return (
     <button
       type="button"
       aria-label="Voir un exemple"
-      aria-busy={opening}
-      disabled={opening}
       onClick={onSelect}
       className="welcome-peek card-surface focus-visible:ring-ring/50 relative block h-[clamp(176px,25svh,236px)] w-full shrink-0 overflow-hidden rounded-[30px] text-left outline-none transition-transform duration-150 focus-visible:ring-[3px] active:scale-[0.98] motion-reduce:transition-none"
     >

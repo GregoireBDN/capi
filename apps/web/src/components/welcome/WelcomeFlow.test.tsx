@@ -13,7 +13,6 @@ const api = vi.hoisted(() => ({
   accountsControllerList: vi.fn(),
   accountSnapshotsControllerUpsert: vi.fn(),
   bankConnectionsControllerList: vi.fn(),
-  exampleControllerEnter: vi.fn(),
   importsControllerCommit: vi.fn(),
   importsControllerPreview: vi.fn(),
   importsControllerRemove: vi.fn(),
@@ -190,20 +189,13 @@ async function toTheEnd() {
 }
 
 describe('WelcomeFlow (#1536)', () => {
-  it('opens the example from the first screen, writing nothing (#1538)', async () => {
-    api.exampleControllerEnter.mockResolvedValue({ response: { ok: false } })
+  it('opens the guided demo from the first screen, writing nothing (#1913)', async () => {
     renderFlow()
     await userEvent.click(
       await screen.findByRole('button', { name: 'Voir un exemple' }),
     )
-    await waitFor(() => expect(api.exampleControllerEnter).toHaveBeenCalled())
+    expect(navigate).toHaveBeenCalledWith({ to: '/demo' })
     expect(api.accountsControllerCreate).not.toHaveBeenCalled()
-    // Not opened: the first screen stays, the key can be tapped again.
-    await waitFor(() =>
-      expect(
-        screen.getByRole('button', { name: 'Voir un exemple' }),
-      ).toBeEnabled(),
-    )
   })
 
   it('greys « Relier ma banque » with « Bientôt » where no bank can be connected', async () => {

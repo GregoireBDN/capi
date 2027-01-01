@@ -58,16 +58,14 @@ export function WaysStep({
   onBalance,
   onBank,
   onExample,
-  opening,
 }: {
   name: string | undefined
   /** « Déposer un relevé »: the bank, its export, then the file. */
   onStatement: () => void
   onBalance: () => void
   onBank: () => void
-  /** « Voir un exemple », and whether it is being opened. */
+  /** « Voir un exemple »: the demo that shows Capi gesture by gesture. */
   onExample: () => void
-  opening: boolean
 }) {
   const theme = useTheme()
   const ink = useInk()
@@ -78,7 +76,7 @@ export function WaysStep({
         <Title title={name ? `Bienvenue,\n${name}.` : 'Bienvenue.'} />
       </Rise>
       <Rise at={1}>
-        <ExampleCard opening={opening} onPress={onExample} />
+        <ExampleCard onPress={onExample} />
       </Rise>
       <Foot>
         <T size={19} color={ink.soft} style={{ marginBottom: 2 }}>

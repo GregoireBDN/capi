@@ -533,6 +533,146 @@ html[data-feedback-shot]::view-transition-new(root) {
   }
 }
 
+/* The guided demo (#1913, « Petit téléphone sur fond bleu »): words, Capi in
+   small, two keys, all in the window; on a phone held sideways, Capi beside
+   them. Nothing here moves with reduced motion. */
+.demo-room {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  grid-template: 'head' 'words' 'stage' minmax(0, 1fr) 'keys' / minmax(0, 1fr);
+  & > :last-child {
+    margin-top: 1rem;
+  }
+  @media (orientation: landscape) and (height <= 500px) {
+    grid-template:
+      'head stage' 'words stage' 1fr 'keys stage'
+      / minmax(0, 1fr) min(40vw, 62dvh);
+    column-gap: 2rem;
+    &[data-device='computer'] {
+      grid-template-columns: minmax(0, 1fr) 56vw;
+    }
+  }
+}
+.demo-fills {
+  transform-origin: left;
+  animation: demo-fills linear both;
+}
+@keyframes demo-fills {
+  from {
+    transform: scaleX(0);
+  }
+}
+/* « Suivant » once the gesture was seen. */
+.demo-calls {
+  animation: demo-calls 2.4s 1s ease-in-out infinite;
+  & svg {
+    animation: demo-points 2.4s 1s ease-in-out infinite;
+  }
+}
+@keyframes demo-calls {
+  0%,
+  60%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  20% {
+    box-shadow: 0 0 0 6px #ffffff40;
+  }
+}
+@keyframes demo-points {
+  0%,
+  40%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: translateX(5px);
+  }
+}
+/* A page of Capi that opens, and a card that arrives on it. */
+.demo-pages,
+.demo-pops {
+  animation: demo-comes 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes demo-comes {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+/* A bubble that makes its own room as it comes. */
+.demo-unfolds {
+  display: grid;
+  animation: demo-unfolds 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes demo-unfolds {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+  to {
+    grid-template-rows: 1fr;
+  }
+}
+/* A category found: its disc turns to it. */
+.demo-turns {
+  animation: demo-turns 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes demo-turns {
+  0% {
+    transform: scale(0.4) rotate(-50deg);
+  }
+  60% {
+    transform: scale(1.14);
+  }
+}
+.demo-grows {
+  transform-origin: bottom;
+  animation: demo-grows 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes demo-grows {
+  from {
+    transform: scaleY(0);
+  }
+}
+/* The ring of a touch. */
+.demo-touch {
+  opacity: 0;
+  animation: demo-touch 600ms ease-out;
+}
+@keyframes demo-touch {
+  from {
+    opacity: 0.5;
+    transform: scale(0.2);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+/* The dot of « À toi. » falls and bounces. */
+.demo-drops {
+  animation: demo-drops 900ms 350ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes demo-drops {
+  from {
+    transform: translateY(-420px);
+  }
+  60% {
+    transform: none;
+  }
+  78% {
+    transform: translateY(-26px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .demo-room *,
+  .demo-drops {
+    animation: none;
+  }
+}
+
 /* The conversation with Capi (#1670): a bubble rises from the field; the
    three dots show only when an answer takes a moment. */
 @keyframes bubble-in {

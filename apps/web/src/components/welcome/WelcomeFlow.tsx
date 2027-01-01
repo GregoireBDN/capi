@@ -12,7 +12,6 @@ import { cn } from '@capi/ui/lib/utils'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
-import { seeExample } from '#/lib/example'
 import { toast } from '#/lib/toast'
 import type { ImportDetailDto } from '#/api'
 import { dataKeyQuery } from '#/components/data-key'
@@ -90,8 +89,6 @@ export function WelcomeFlow({ name, email }: { name: string; email: string }) {
   /** Accounts made for a statement then dropped: used by the next one. */
   const spare = useRef<Partial<Record<WelcomeAccountKind, string>>>({})
   const back: Step = another ? 'worth' : 'ways'
-  /** « Voir un exemple » is being opened (#1538). */
-  const [opening, setOpening] = useState(false)
   const left = useWelcomeLeft(step)
   // Back from a statement confirmed elsewhere (the bank, its own page).
   useEffect(() => {
@@ -232,18 +229,11 @@ export function WelcomeFlow({ name, email }: { name: string; email: string }) {
               name={name}
               onStatement={() => setStep('guide')}
               onBank={() => setStep('bank')}
-              opening={opening}
-              onExample={() => {
-                setOpening(true)
-                seeExample().catch(() => {
-                  setOpening(false)
-                  toast.error('Exemple pas ouvert, réessayez')
-                })
-              }}
               onBalance={() => {
                 setAnother(undefined)
                 setStep('balance')
               }}
+              onExample={() => iris(() => navigate({ to: ROUTES.demo }))}
             />
           )}
           <AsideStep

@@ -189,6 +189,11 @@ function Screens({ me, inGallery }: Session) {
             name="bienvenue"
             options={{ animation: 'fade', gestureEnabled: false }}
           />
+          {/* « Voir un exemple » (#1913): its own swipe goes back a step. */}
+          <Stack.Screen
+            name="demo"
+            options={{ animation: 'fade', gestureEnabled: false }}
+          />
           {/* Over the whole app until « Continuer » or « Annuler l'import »
               (#1640): no swipe leaves it. */}
           <Stack.Screen

@@ -1,7 +1,7 @@
 import { formatWholeEuros } from '@capi/shared/money'
 import { EXAMPLE_PEEK } from '@capi/shared/welcome-deck'
 import { ArrowRight, House, ShoppingCart, Smile } from 'lucide-react-native'
-import { ActivityIndicator, View, useWindowDimensions } from 'react-native'
+import { View, useWindowDimensions } from 'react-native'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
 import { Disc } from '#/ui/Disc'
@@ -69,27 +69,19 @@ function PeekScreen() {
 }
 
 /**
- * « Voir un exemple » (#1538), up front (#1910, the owner's « Un téléphone
+ * « Voir un exemple », up front (#1910, the owner's « Un téléphone
  * penché », 2027-01-01): a white card over the three ways, all of it the
- * key, and a phone leaning in it with a month in Capi. Opens the example:
- * Capi full of made-up figures, apart from the user's own.
+ * key, and a phone leaning in it with a month in Capi. Opens the demo that
+ * shows Capi gesture by gesture (#1913).
  */
-export function ExampleCard({
-  opening,
-  onPress,
-}: {
-  opening: boolean
-  onPress: () => void
-}) {
+export function ExampleCard({ onPress }: { onPress: () => void }) {
   const theme = useTheme()
   const window = useWindowDimensions()
   const narrow = window.width < 380
   return (
     <Press
       sink={0.98}
-      disabled={opening}
       accessibilityLabel="Voir un exemple"
-      accessibilityState={{ busy: opening }}
       onPress={() => {
         haptic.open()
         onPress()
@@ -164,11 +156,7 @@ export function ExampleCard({
             >
               Voir un exemple
             </T>
-            {opening ? (
-              <ActivityIndicator size="small" color={theme.onPrimary} />
-            ) : (
-              <ArrowRight size={18} color={theme.onPrimary} />
-            )}
+            <ArrowRight size={18} color={theme.onPrimary} />
           </View>
         </View>
       </View>

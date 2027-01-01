@@ -1,6 +1,6 @@
 # « Voir un exemple » (#1538)
 
-The welcome's first screen offers « Voir un exemple » to someone with no statement at hand: Capi full of example figures, then « Mettre mes chiffres ». The owner's choice (2026-12-27): the example lives **apart**, a demonstration that can only be read, never rows in the user's own account. Its look is his « Cadre bleu » (2026-12-30, over a pill above the tab bar and a tour of four screens).
+The welcome's first screen offers « Voir un exemple » to someone with no statement at hand: since 2027-01-01 a [guided demo](guided-demo.md) (#1913), whose last screen opens what is described here with « Me promener dans l'exemple »: Capi full of example figures, then « Mettre mes chiffres ». The owner's choice (2026-12-27): the example lives **apart**, a demonstration that can only be read, never rows in the user's own account. Its look is his « Cadre bleu » (2026-12-30, over a pill above the tab bar and a tour of four screens).
 
 ## In short
 
@@ -39,16 +39,16 @@ Specs: `example/example.http.spec.ts` (reads answered from the example, writes a
 
 ## What is shown (« Cadre bleu »)
 
-- **Entry**: over the three ways of the welcome's first screen, a white card with a phone leaning in it and the key « Voir un exemple » (`ExampleCard`, #1910). It opens the dashboard of the example; everything is read again whole, so nothing read as the user stays on the screen (the web loads the page again; the app resets its queries).
+- **Entry**: « Me promener dans l'exemple », the last key of the [guided demo](guided-demo.md). It opens the dashboard of the example; everything is read again whole, so nothing read as the user stays on the screen (the web loads the page again; the app resets its queries).
 - **Frame, on every page**: a band in the welcome's blue across the top, « Exemple » with the eye on the left, the white key « Mettre mes chiffres » on the right, and a blue edge around the app, whose panel has rounded corners. On a computer the band is above the header and the sidebar.
 - **Exit**: « Mettre mes chiffres » clears the pass and comes back to the welcome's three ways. Past its 2 hours, the next page is the user's own again.
-- **Nothing can be changed**: a save that fails says « C’est un exemple » (one bubble, `tone: info`), the tab bar has no « + », and what is the user's own is not there: Réglages (the row on top of the Menu, the sidebar's foot, the account menu on a computer; `/settings…` and `/bienvenue` lead to the dashboard), Documents and Assistant (modules off). The prompts of the real account (install, recovery key, offline leftovers, notifications, a tester's counts) wait.
+- **Nothing can be changed**: a save that fails says « C’est un exemple » (one bubble, `tone: info`), the tab bar has no « + », and what is the user's own is not there: Réglages (the row on top of the Menu, the sidebar's foot, the account menu on a computer; `/settings…`, `/bienvenue` and `/demo` lead to the dashboard), Documents and Assistant (modules off). The prompts of the real account (install, recovery key, offline leftovers, notifications, a tester's counts) wait.
 - A few reads that only a session may do (the account's photo, the banks linked, the data key's state) are not asked while looking: the screens get « none ».
 
 | Version | Where                                                                                                                                                            |
 | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Web     | `lib/example.ts`, `components/example/ExampleFrame.tsx` (`ExampleBand`, `ExampleEdge`, drawn over the shell: no page is laid out differently), `routes/_app.tsx` |
-| App     | `lib/example.ts`, `lib/example-visit.ts`, `nav/ExampleFrame.tsx` (around the screens, in `app/_layout.tsx`), `welcome/ExampleCard.tsx`                           |
+| App     | `lib/example.ts`, `lib/example-visit.ts`, `nav/ExampleFrame.tsx` (around the screens, in `app/_layout.tsx`), `demo/DemoEnd.tsx`                                  |
 
 ## Not proven
 

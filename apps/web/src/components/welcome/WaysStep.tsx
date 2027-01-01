@@ -136,16 +136,14 @@ export function WaysStep({
   onBalance,
   onBank,
   onExample,
-  opening,
 }: {
   name: string
   /** « Déposer un relevé »: the bank, its export, then the file. */
   onStatement: () => void
   onBalance: () => void
   onBank: () => void
-  /** « Voir un exemple », and whether it is being opened. */
+  /** « Voir un exemple »: the demo, gesture by gesture (#1913). */
   onExample: () => void
-  opening: boolean
 }) {
   const banks = useQuery(bankConnectionsQuery)
   const withBank = banks.data?.available === true
@@ -160,7 +158,7 @@ export function WaysStep({
           </>
         }
       />
-      <ExampleCard opening={opening} onSelect={onExample} />
+      <ExampleCard onSelect={onExample} />
       <p className="text-muted-foreground mt-auto max-[359px]:text-[0.8rem] sm:mt-1">
         Ou commence avec tes chiffres
       </p>
