@@ -19,7 +19,7 @@ import type { CSSProperties } from 'react'
 import type { AccountType, TransactionDto } from '#/api/types.gen'
 import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
 import { categoryIconComponent } from '#/components/categories'
-import { envelopeColor } from '#/components/envelopes'
+import { ENVELOPE_COLOR } from '#/components/envelopes'
 import { envelopesQuery } from '#/components/envelopes/queries'
 import { OWE_TONE, OWED_TONE } from '#/components/owed'
 import { useModuleParts, useModuleQuery } from '#/lib/modules'
@@ -173,7 +173,7 @@ export function RowFlags({
       key: 'envelope',
       short: 'Enveloppe',
       icon: categoryIconComponent(envelope?.icon ?? 'piggy-bank'),
-      color: envelope ? envelopeColor(envelope) : 'var(--primary)',
+      color: ENVELOPE_COLOR,
       label: `Enveloppe${envelope ? ` ${envelope.name}` : ''}${item.envelopeAmountCents ? ` : ${formatCents(item.envelopeAmountCents)}` : ''}`,
     },
     item.shares.length > 0 && {
@@ -289,8 +289,8 @@ export function CornerBadge({
 
 /**
  * The account's type as a small badge on the corner of the category tile
- * (#512): a wallet for a checking account, a piggy bank for savings…
- * Solid (its tint over the card), so the tile under it doesn't show through.
+ * (#512): a card for a checking account, a piggy bank for savings…
+ * White on its full colour, as everywhere an account is.
  */
 export function AccountCornerBadge({
   type,
@@ -303,11 +303,8 @@ export function AccountCornerBadge({
   return (
     <span
       aria-hidden="true"
-      className={cn(CORNER, className)}
-      style={{
-        color,
-        backgroundColor: `color-mix(in srgb, ${color} 22%, var(--card))`,
-      }}
+      className={cn(CORNER, 'text-white', className)}
+      style={{ backgroundColor: color }}
     >
       <Icon className={CORNER_GLYPH} />
     </span>

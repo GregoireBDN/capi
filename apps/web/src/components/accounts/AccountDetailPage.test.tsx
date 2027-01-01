@@ -1676,9 +1676,7 @@ describe('AccountDetailPage', () => {
       within(sheet).getByLabelText('Libellé (facultatif)'),
       'Compte 2',
     )
-    await user.click(
-      within(sheet).getByRole('button', { name: 'Ajouter la clé' }),
-    )
+    await user.click(within(sheet).getByRole('button', { name: 'Ajouter' }))
     await waitFor(() =>
       expect(api.walletKeysControllerAdd).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -2387,9 +2385,7 @@ describe('AccountDetailPage', () => {
     await user.click(
       within(sheet).getByRole('radio', { name: 'Par son adresse' }),
     )
-    await user.click(
-      within(sheet).getByRole('button', { name: 'Ajouter le jeton' }),
-    )
+    await user.click(within(sheet).getByRole('button', { name: 'Ajouter' }))
     expect(
       within(sheet).getByText('Collez l’adresse du contrat du jeton.'),
     ).toBeInTheDocument()
@@ -2397,9 +2393,7 @@ describe('AccountDetailPage', () => {
     await user.paste('0xab12ab12ab12ab12ab12ab12ab12ab12ab12ab12')
     expect(within(sheet).getByLabelText('Chaîne')).toHaveValue('ethereum')
     await user.selectOptions(within(sheet).getByLabelText('Chaîne'), 'arbitrum')
-    await user.click(
-      within(sheet).getByRole('button', { name: 'Ajouter le jeton' }),
-    )
+    await user.click(within(sheet).getByRole('button', { name: 'Ajouter' }))
     await waitFor(() =>
       expect(api.walletTokensControllerAdd).toHaveBeenLastCalledWith(
         expect.objectContaining({

@@ -1,7 +1,7 @@
 import { Landmark } from 'lucide-react-native'
 import { formatCents } from '@capi/shared/money'
 import { AmountField } from '#/add/AmountField'
-import { ACCOUNT_ICONS } from '#/lib/icons'
+import { accountDisc } from '#/lib/icons'
 import { useTheme } from '#/lib/theme'
 import type { Theme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
@@ -68,12 +68,12 @@ export function accountChoices(
   theme: Theme,
 ): ChoiceLine<string>[] {
   return sources.map((source) => {
-    const look = source.type ? ACCOUNT_ICONS[source.type] : null
     return {
       value: source.accountId,
       label: source.name,
-      icon: look?.icon ?? Landmark,
-      color: look ? theme[look.tone] : theme.muted,
+      ...(source.type
+        ? accountDisc(source.type, theme)
+        : { icon: Landmark, color: theme.muted }),
       note: `${formatCents(source.cents)} ${word}`,
       disabled: source.cents <= 0,
     }

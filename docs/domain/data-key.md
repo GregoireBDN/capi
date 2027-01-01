@@ -4,7 +4,7 @@ Each user gets a **data key** that the server never stores in clear: the first s
 
 ## In short
 
-- **Data key**: 32 random bytes per user, made at their first sign-in that can keep it: a password, or a passkey that gives a WebAuthn PRF output. An admin account has none (#704, `user_keys_not_for_admins`).
+- **Data key**: 32 random bytes per user, made at their first sign-in that can keep it: a password, or a passkey that gives a WebAuthn PRF output. Two first sign-ins at the same moment share it: the second opens what the first made (#1969). An admin account has none (#704, `user_keys_not_for_admins`).
 - **Key pair**: X25519 per user, the public key in clear in `user_keys` (jobs B5, sharing B6), the private key wrapped by the data key.
 - **Wrappers** (`user_key_wrappers`): the data key wrapped (AES-256-GCM, `uk:v1:`) once per way in, each bound to its user and purpose:
   - `password`: Argon2id (19 MiB, 2 passes, `@noble/hashes`, ~0.35 s), params stored with the wrapper; it runs on worker threads, never the API's main thread (`common/encryption/password-kdf.ts`, one per CPU up to 4, 429 past 32 waiting, #863);

@@ -26,13 +26,13 @@ import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
 import { TextInput } from '#/ui/covered'
 import { face, LARGEST_TEXT, T } from '#/ui/T'
-import { IconGrid } from '../EditorPages'
+import { IconOrFlagGrid } from '../EditorPages'
 import { Accounts, AmountCard } from '../MoveParts'
 import type { NewEnvelope } from './use-new-envelope'
 
 const BADGE = 64
 
-/** « Pour quoi ? »: a template gives the icon, the colour and the categories. */
+/** « Pour quoi ? »: a template gives the icon and the categories. */
 export function WhatStep({
   envelope,
   onPicked,
@@ -76,12 +76,12 @@ export function WhatStep({
             backgroundColor: theme.card,
             borderWidth: 2.5,
             borderColor:
-              template.key === chosen ? template.color : 'transparent',
+              template.key === chosen ? theme.primary : 'transparent',
           }}
         >
           <Disc
             icon={categoryIcon(template.icon)}
-            color={template.color}
+            color={theme.primary}
             size={46}
             solid
           />
@@ -97,13 +97,13 @@ export function WhatStep({
 /** « Son nom »: the badge, the name typed beside it, every icon under. */
 export function NameStep({ envelope }: { envelope: NewEnvelope }) {
   const theme = useTheme()
-  const { draft, color } = envelope
+  const { draft } = envelope
   return (
     <>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <Disc
           icon={categoryIcon(draft.icon)}
-          color={color}
+          color={theme.primary}
           size={BADGE}
           solid
         />
@@ -126,9 +126,10 @@ export function NameStep({ envelope }: { envelope: NewEnvelope }) {
           }}
         />
       </View>
-      <IconGrid
+      <IconOrFlagGrid
+        first={draft.template?.key === 'trip' ? 'flags' : 'icons'}
         value={draft.icon}
-        color={color}
+        color={theme.primary}
         onPick={(icon) => envelope.change({ icon })}
       />
     </>

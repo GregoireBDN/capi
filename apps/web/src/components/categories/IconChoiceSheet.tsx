@@ -38,12 +38,15 @@ export function IconChoiceSheet({
   open,
   onOpenChange,
   description,
+  tabs,
   search,
   sections,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   description: string
+  /** Over the search: which of two lists the sheet shows. */
+  tabs?: ReactNode
   search: { label: string; placeholder: string; empty: string }
   /** What the sheet shows for a search ('' = everything). */
   sections: (query: string) => readonly IconChoiceSection[]
@@ -64,6 +67,7 @@ export function IconChoiceSheet({
         <SheetBar title="Icône" onBack={() => change(false)} />
         <SheetDescription className="sr-only">{description}</SheetDescription>
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 pt-1 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          {tabs}
           <SearchField
             aria-label={search.label}
             placeholder={search.placeholder}

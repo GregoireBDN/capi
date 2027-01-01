@@ -23,7 +23,7 @@ function accountParts(accounts: AccountListItem[], color: string): ArchPart[] {
       key: account.id,
       value: account.valueCents ?? 0,
       color: `color-mix(in oklab, ${color} ${Math.round(shade * 100)}%, var(--background))`,
-      icon: <Icon strokeWidth={2.25} />,
+      icon: <Icon />,
       pale: shade < ARCH_PALE_SHADE,
       flat: true,
     }

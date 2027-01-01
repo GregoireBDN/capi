@@ -2,7 +2,7 @@ import { Check, ChevronRight, UserRound } from 'lucide-react-native'
 import { ScrollView, View } from 'react-native'
 import { accountTitleOf } from '@capi/shared/manual-entry'
 import type { Person } from '@capi/shared/shares'
-import { ACCOUNT_ICONS } from '#/lib/icons'
+import { accountDisc } from '#/lib/icons'
 import { haptic } from '#/lib/haptics'
 import { pale, useTheme } from '#/lib/theme'
 import { radii } from '#/lib/tokens'
@@ -97,12 +97,10 @@ export function DayPage({
   const theme = useTheme()
   const rows = (accounts: AccountDto[]) =>
     accounts.map(({ id, name, type, balanceCents }) => {
-      const { icon, tone } = ACCOUNT_ICONS[type]
       return {
         value: id,
         label: name,
-        icon,
-        color: theme[tone],
+        ...accountDisc(type, theme),
         cents: balanceCents,
       }
     })

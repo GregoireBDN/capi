@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
+import { flagFill } from '#/lib/flag'
 import { ink, mix, useTheme } from '#/lib/theme'
 import { MeterBackdrop } from '#/ui/Meter'
 import { Press } from '#/ui/Press'
@@ -77,7 +78,7 @@ export function FilledRow({
             backgroundColor: fill ? theme.card : mix(color, theme.card, 0.12),
           }}
         >
-          <Icon size={17} color={ink(color, theme)} />
+          {flagFill(Icon, 32) ?? <Icon size={17} color={ink(color, theme)} />}
         </View>
         <T weight={600} numberOfLines={1} style={{ flex: 1 }}>
           {name}

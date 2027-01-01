@@ -333,13 +333,13 @@
       "apps/api/src/month-close/month-close.service.ts": 507,
       "apps/mcp/src/tools/import-writes.ts": 543,
       "apps/web/src/components/payslips/PayslipSheet.tsx": 424,
-      "apps/api/src/auth/keys/user-keys.service.ts": 584,
+      "apps/api/src/auth/keys/user-keys.service.ts": 583,
       "apps/api/src/recurring/detect.rules.ts": 479,
       "packages/ui/src/components/chart/chart-container.tsx": 538,
       "apps/api/src/month-close/dto/month-close.dto.ts": 565,
       "packages/ui/src/components/chart/cartesian.tsx": 458,
       "apps/api/src/transactions/manual-transactions.service.ts": 466,
-      "apps/web/src/components/envelopes/CreateEnvelopeSheet.tsx": 558,
+      "apps/web/src/components/envelopes/CreateEnvelopeSheet.tsx": 556,
       "packages/ui/src/components/dropdown-menu.tsx": 517,
       "apps/api/src/payslips/payslips.service.ts": 592,
       "apps/api/src/imports/history/history-import.ts": 544,
@@ -538,7 +538,7 @@
         ],
         "apps/web/src/components/drive/DrivePicker.tsx useDrivePicker": [141],
         "apps/web/src/components/envelopes/CreateEnvelopeSheet.tsx CreateEnvelopeSheet": [
-          474
+          472
         ],
         "apps/web/src/components/expenses/ManualTransactionSheet.tsx ManualTransactionSheet": [
           443
@@ -1006,7 +1006,7 @@
         ],
         "apps/web/src/components/documents/Receipt.tsx ReceiptViewer": [16],
         "apps/web/src/components/envelopes/CreateEnvelopeSheet.tsx CreateEnvelopeSheet": [
-          45
+          44
         ],
         "apps/web/src/components/expenses/ManualTransactionSheet.tsx ManualTransactionSheet": [
           87
@@ -1019,7 +1019,7 @@
           32
         ],
         "apps/web/src/components/payslips/PayslipEditor.tsx PayslipEditor": [
-          22
+          20
         ],
         "apps/web/src/components/subscriptions/SubscriptionsPage.tsx SubscriptionsPage": [
           16
@@ -1034,7 +1034,7 @@
         "apps/web/src/components/transactions/edit-options.tsx EditOptionRows": [
           55
         ],
-        "apps/web/src/components/transactions/row-flags.tsx RowFlags": [19],
+        "apps/web/src/components/transactions/row-flags.tsx RowFlags": [18],
         "packages/ui/src/components/item-list.tsx ItemListRow": [16]
       }
     }

@@ -56,7 +56,7 @@ function Envelope() {
         />
       </Screen>
     )
-  const color = envelope.color ?? theme.primary
+  const color = theme.primary
   const open = (
     pathname: '/de-cote' | '/enveloppe' | '/ligne-estimation',
     more: { mode?: string; index?: string } = {},

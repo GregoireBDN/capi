@@ -29,12 +29,20 @@ export const SETTING_ROW_CLASS =
 function SettingDisc({
   icon: Icon,
   color = 'var(--primary)',
+  solid = false,
 }: {
   icon: LucideIcon
   color?: string
+  /** The colour itself under a white icon: an account. */
+  solid?: boolean
 }) {
   return (
-    <IconDisc color={color} tone="tint" size="lg" data-slot="setting-icon">
+    <IconDisc
+      color={color}
+      tone={solid ? 'solid' : 'tint'}
+      size="lg"
+      data-slot="setting-icon"
+    >
       <Icon />
     </IconDisc>
   )
@@ -52,6 +60,7 @@ const SETTING_LINE_CLASS = 'min-h-[56px] text-[16px]'
 function SettingRow({
   icon,
   color,
+  solid,
   label,
   value,
   className,
@@ -60,6 +69,8 @@ function SettingRow({
   icon: LucideIcon
   /** The disc's colour (`var(--chart-2)`); the primary colour by default. */
   color?: string
+  /** The colour itself under a white icon: an account. */
+  solid?: boolean
   label: string
   value?: React.ReactNode
 }) {
@@ -70,7 +81,7 @@ function SettingRow({
       className={cn(SETTING_ROW_CLASS, SETTING_LINE_CLASS, className)}
       {...props}
     >
-      <SettingDisc icon={icon} color={color} />
+      <SettingDisc icon={icon} color={color} solid={solid} />
       {value === undefined ? (
         <span data-slot="setting-label" className="flex-1 py-2 break-normal">
           {label}

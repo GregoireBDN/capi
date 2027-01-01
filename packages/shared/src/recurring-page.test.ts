@@ -12,6 +12,7 @@ import {
   endWhen,
   isCalendarDate,
   nextDate,
+  payingAccounts,
   prepaidProgress,
   recurringParts,
   rowAmount,
@@ -52,6 +53,27 @@ describe('byCategory', () => {
       ['Loisirs', ['music', 'video'], 2_500],
       ['Sans catégorie', ['unfiled'], null],
     ])
+  })
+})
+
+describe('payingAccounts', () => {
+  const accounts = [{ id: 'main' }, { id: 'second' }, { id: 'savings' }]
+
+  it('names the accounts paying the debits when there are several', () => {
+    const debits = [
+      { accountId: 'main' },
+      { accountId: 'second' },
+      { accountId: 'main' },
+    ]
+    expect([...payingAccounts(debits, accounts).keys()]).toEqual([
+      'main',
+      'second',
+    ])
+  })
+
+  it('says nothing while one account pays everything', () => {
+    const debits = [{ accountId: 'main' }, { accountId: 'main' }]
+    expect(payingAccounts(debits, accounts).size).toBe(0)
   })
 })
 

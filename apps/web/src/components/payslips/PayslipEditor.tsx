@@ -303,9 +303,9 @@ export function PayslipEditor({
         open={open}
         onOpenChange={onOpenChange}
         title={payslip ? 'Fiche de paie' : 'Nouvelle fiche de paie'}
-        actionLabel={payslip ? 'Enregistrer' : 'Vérifier'}
+        actionLabel={keyLabel(payslip !== undefined, start)}
         loading={payslip ? save.isPending : check.isPending}
-        disabled={busy || start}
+        disabled={busy}
         onSubmit={() => {
           setTried(true)
           if (!valid) return
@@ -400,4 +400,10 @@ export function PayslipEditor({
       />
     </>
   )
+}
+
+/** The panel's key; none while choosing between the PDF and by hand. */
+function keyLabel(editing: boolean, start: boolean) {
+  if (editing) return 'Enregistrer'
+  return start ? undefined : 'Vérifier'
 }

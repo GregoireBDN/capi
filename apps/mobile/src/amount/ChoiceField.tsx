@@ -19,6 +19,7 @@ export function ChoiceField({
   icon,
   letters,
   color,
+  solid,
   value,
   note,
   hint,
@@ -30,6 +31,8 @@ export function ChoiceField({
   letters?: string
   /** The disc's colour; the primary without one. */
   color?: string | null
+  /** The colour itself under a white icon: an account. */
+  solid?: boolean
   value: string
   /** Under it, what there is: « 6 913,63 € disponibles ». */
   note?: string
@@ -75,6 +78,7 @@ export function ChoiceField({
           icon={icon}
           letters={letters}
           color={color === undefined ? theme.primary : color}
+          solid={solid}
           size={40}
         />
         <View style={{ flex: 1 }}>

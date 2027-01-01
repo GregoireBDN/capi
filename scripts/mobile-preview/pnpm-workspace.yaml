@@ -14,4 +14,4 @@ overrides:
   semver@7: ^7.8.6
   tar: ^8.0.2
   node-forge: 1.5.0
-  ws: ^8.23.0
+  ws: ^8.23.4

@@ -110,7 +110,6 @@ export const DEMO_BUDGET_LEFT_CENTS = 34000
 export const DEMO_ENVELOPE = {
   label: 'Lisbonne',
   icon: 'plane',
-  color: FAMILY_COLORS.moving,
   targetCents: 60000,
   monthCents: 10000,
   /** The months it takes, an equal part of the way to the flag each. */

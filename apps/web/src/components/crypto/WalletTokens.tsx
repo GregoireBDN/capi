@@ -39,6 +39,7 @@ import {
   EditorHeader,
   editorSide,
   FORM_SHEET_SCREEN,
+  FormSheetSave,
   SheetScroll,
 } from '#/components/sheets'
 
@@ -131,16 +132,6 @@ function AddWalletTokenSheet({
           className="pb-0"
           title="Ajouter un jeton"
           description="ETH, BNB et POL sont toujours lus. Ajoutez les jetons ERC-20 / BEP-20 de vos adresses."
-          action={
-            mode === 'contract'
-              ? {
-                  type: 'submit',
-                  form: `${id}-token-form`,
-                  label: 'Ajouter le jeton',
-                  loading: add.isPending,
-                }
-              : undefined
-          }
         />
         <SheetScroll className="space-y-4 px-4 pb-6">
           {/* Both labels on a 320px phone: sized on the row's width. */}
@@ -233,6 +224,13 @@ function AddWalletTokenSheet({
             </form>
           )}
         </SheetScroll>
+        {mode === 'contract' && (
+          <FormSheetSave
+            adding
+            form={`${id}-token-form`}
+            loading={add.isPending}
+          />
+        )}
       </SheetContent>
     </Sheet>
   )

@@ -130,7 +130,7 @@ function Account({
       <ItemRow
         className="px-3 py-2.5"
         leading={
-          <IconDisc size="lg" color={color} tone="tint">
+          <IconDisc size="lg" color={color}>
             <Icon />
           </IconDisc>
         }

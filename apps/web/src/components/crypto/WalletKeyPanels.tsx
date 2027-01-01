@@ -30,6 +30,7 @@ import {
   EditorHeader,
   editorSide,
   FORM_SHEET_SCREEN,
+  FormSheetSave,
   SheetScroll,
 } from '#/components/sheets'
 
@@ -133,12 +134,6 @@ export function AddWalletKeySheet({
           className="pb-0"
           title="Ajouter une clé publique"
           description="Une autre clé du même wallet (compte Bitcoin, adresse Ethereum…)."
-          action={{
-            type: 'submit',
-            form: `${id}-key-form`,
-            label: 'Ajouter la clé',
-            loading: add.isPending,
-          }}
         />
         <SheetScroll>
           <form
@@ -164,6 +159,7 @@ export function AddWalletKeySheet({
             />
           </form>
         </SheetScroll>
+        <FormSheetSave adding form={`${id}-key-form`} loading={add.isPending} />
       </SheetContent>
     </Sheet>
   )
@@ -222,12 +218,6 @@ export function WalletKeyTypeSheet({
           className="pb-0"
           title="Type d’adresses"
           description={`${walletKey ? `${maskPublicKey(walletKey.publicKey)} · ` : ''}Ledger Live affiche « xpub » pour tous ses comptes : le chemin du compte (84’, 49’ ou 44’) donne le type.`}
-          action={{
-            type: 'submit',
-            form: `${id}-type-form`,
-            label: 'Enregistrer',
-            loading: save.isPending,
-          }}
         />
         <SheetScroll>
           <form
@@ -242,6 +232,7 @@ export function WalletKeyTypeSheet({
             <XpubAddressTypeRadios id={id} value={value} onChange={setValue} />
           </form>
         </SheetScroll>
+        <FormSheetSave form={`${id}-type-form`} loading={save.isPending} />
       </SheetContent>
     </Sheet>
   )
