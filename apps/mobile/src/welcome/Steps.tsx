@@ -67,7 +67,6 @@ export function WaysStep({
   /** « Voir un exemple »: the demo that shows Capi gesture by gesture. */
   onExample: () => void
 }) {
-  const theme = useTheme()
   const ink = useInk()
   const withBank = useQuery(bankConnectionsQuery).data?.available === true
   return (
@@ -83,30 +82,15 @@ export function WaysStep({
           Ou commence avec tes chiffres
         </T>
         <Rise at={2}>
-          <Way
-            first
-            icon={FileUp}
-            label="Déposer un relevé"
-            hint="Guidé pas à pas"
-            color={theme.primary}
-            onPress={onStatement}
-          />
+          <Way icon={FileUp} label="Déposer un relevé" onPress={onStatement} />
         </Rise>
         <Rise at={2}>
-          <Way
-            icon={Wallet}
-            label="Taper mon solde"
-            hint="Un chiffre suffit"
-            color={theme.chart3}
-            onPress={onBalance}
-          />
+          <Way icon={Wallet} label="Taper mon solde" onPress={onBalance} />
         </Rise>
         <Rise at={3}>
           <Way
             icon={Landmark}
             label="Relier ma banque"
-            hint="Tout arrive seul"
-            color={theme.chart7}
             soon={!withBank}
             onPress={onBank}
           />
@@ -134,7 +118,6 @@ export function AnotherStep({
   onBalance: () => void
   onBack: () => void
 }) {
-  const theme = useTheme()
   return (
     <>
       <Rise at={0}>
@@ -145,16 +128,10 @@ export function AnotherStep({
           <Way
             icon={FileUp}
             label="Déposer un relevé"
-            color={theme.primary}
             busy={reading}
             onPress={onFile}
           />
-          <Way
-            icon={Wallet}
-            label="Taper son solde"
-            color={theme.primary}
-            onPress={onBalance}
-          />
+          <Way icon={Wallet} label="Taper son solde" onPress={onBalance} />
         </View>
       </Rise>
       <Foot>

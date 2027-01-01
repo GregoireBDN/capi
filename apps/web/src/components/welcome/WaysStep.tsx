@@ -20,29 +20,19 @@ const STATEMENT_TYPES =
 
 /**
  * A way as a row: a white card on the blue, its icon, its name on one
- * line, an arrow. With a few words under its name (`hint`) it is taller;
- * the ways of one screen all have them or none, so they are the same size
- * (the owner, 2026-12-30: one and two lines side by side « fait
- * bizarre »). The `first` one has its disc filled. Not there yet
+ * line, an arrow. The rows of one screen all look the same: the same blue
+ * disc, no words under the name (the owner, 2027-01-01). Not there yet
  * (`soon`): on the page, a pale outline of itself, « Bientôt » in the
  * arrow's place.
  */
 export function Way({
   icon,
   label,
-  hint,
-  color,
-  first = false,
   soon = false,
   onSelect,
 }: {
   icon: ReactNode
   label: string
-  /** A few words under the name: what touching it does. */
-  hint?: string
-  /** Its icon's colour (any CSS colour). */
-  color: string
-  first?: boolean
   soon?: boolean
   onSelect?: () => void
 }) {
@@ -56,33 +46,18 @@ export function Way({
         'flex w-full min-w-0 items-center gap-2 px-2 text-left text-[0.75rem] font-semibold whitespace-nowrap min-[360px]:gap-3 min-[360px]:px-3 min-[360px]:text-base',
         'focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]',
         'transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none',
-        hint
-          ? 'min-h-12 rounded-[1.2rem] min-[360px]:min-h-[3.3rem]'
-          : 'rounded-card min-h-11 min-[360px]:min-h-[2.75rem]',
+        'rounded-card min-h-11 min-[360px]:min-h-[2.75rem]',
         soon ? 'track-surface text-foreground/85' : 'card-surface',
       )}
     >
       <IconDisc
-        color={soon ? null : color}
-        tone={soon ? 'muted' : first ? 'solid' : 'tint'}
-        size={hint ? 'lg' : 'md'}
+        color={soon ? null : 'var(--primary)'}
+        tone={soon ? 'muted' : 'tint'}
         className={cn(soon && 'bg-foreground/15 text-foreground')}
       >
         {icon}
       </IconDisc>
-      <span className="min-w-0 flex-1">
-        <span className={cn('block', !hint && 'cap-trim')}>{label}</span>
-        {hint && (
-          <span
-            className={cn(
-              'block text-[0.7rem] font-normal min-[360px]:text-sm',
-              soon ? 'text-foreground/70' : 'text-muted-foreground',
-            )}
-          >
-            {hint}
-          </span>
-        )}
-      </span>
+      <span className="cap-trim min-w-0 flex-1">{label}</span>
       {soon ? (
         <Badge
           variant="secondary"
@@ -125,8 +100,8 @@ export function useStatementPicker(onFile: (file: File) => void) {
  * 1. The hello, then what Capi looks like once filled (`ExampleCard`,
  * #1910: an import takes time, the example comes first), and under it where
  * the operations come from, three ways at the foot of a phone. Each asks the bank next (the owner, 2026-12-30: « il
- * faut que je puisse choisir le nom de ma banque »): the statement, the
- * large row, goes on to where its file is found, step by step; a balance
+ * faut que je puisse choisir le nom de ma banque »): the statement
+ * goes on to where its file is found, step by step; a balance
  * is typed after it; « Relier ma banque » is always shown, on one line,
  * paled with « Bientôt » until a bank can be connected (2026-12-27).
  */
@@ -164,25 +139,18 @@ export function WaysStep({
       </p>
       <div className="grid gap-2">
         <Way
-          first
           icon={<FileUpIcon />}
           label="Déposer un relevé"
-          hint="Guidé pas à pas"
-          color="var(--primary)"
           onSelect={onStatement}
         />
         <Way
           icon={<WalletIcon />}
           label="Taper mon solde"
-          hint="Un chiffre suffit"
-          color="var(--chart-3)"
           onSelect={onBalance}
         />
         <Way
           icon={<LandmarkIcon />}
           label="Relier ma banque"
-          hint="Tout arrive seul"
-          color="var(--chart-7)"
           soon={!withBank}
           onSelect={onBank}
         />
@@ -215,13 +183,11 @@ export function AnotherStep({
         <Way
           icon={<FileUpIcon />}
           label="Déposer un relevé"
-          color="var(--primary)"
           onSelect={picker.open}
         />
         <Way
           icon={<WalletIcon />}
           label="Taper son solde"
-          color="var(--primary)"
           onSelect={onBalance}
         />
       </div>

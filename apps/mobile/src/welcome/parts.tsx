@@ -78,35 +78,25 @@ export function Title({
 
 /**
  * A way as a row: a white card on the blue, its icon, its name on one
- * line, an arrow. With a few words under its name (`hint`) it is taller;
- * the ways of one screen all have them or none, so they are the same size
- * (the owner, 2026-12-30). The `first` one has its disc filled. Not there
- * yet (`soon`): a pale outline of itself, « Bientôt » in the arrow's place.
+ * line, an arrow. The rows of one screen all look the same: the same blue
+ * disc, no words under the name (the owner, 2027-01-01). Not there yet
+ * (`soon`): a pale outline of itself, « Bientôt » in the arrow's place.
  */
 export function Way({
   icon,
   label,
-  hint,
-  color,
-  first = false,
   soon = false,
   busy = false,
   onPress,
 }: {
   icon: LucideIcon
   label: string
-  /** A few words under the name: what touching it does. */
-  hint?: string
-  color: string
-  first?: boolean
   soon?: boolean
   busy?: boolean
   onPress?: () => void
 }) {
   const theme = useTheme()
   const ink = useInk()
-  const tall = hint !== undefined
-  const height = tall ? 72 : 60
   return (
     <Press
       sink={0.98}
@@ -118,8 +108,8 @@ export function Way({
         onPress?.()
       }}
       style={{
-        minHeight: height,
-        borderRadius: tall ? 26 : 22,
+        minHeight: 60,
+        borderRadius: 22,
         paddingHorizontal: 14,
         flexDirection: 'row',
         alignItems: 'center',
@@ -130,26 +120,19 @@ export function Way({
     >
       <Disc
         icon={icon}
-        color={soon ? ink.text : color}
-        solid={first}
-        size={tall ? 44 : 36}
+        color={soon ? ink.text : theme.primary}
+        size={36}
         base={soon ? ink.veil : undefined}
       />
-      <View style={{ flex: 1 }}>
-        <T
-          size={19}
-          weight={600}
-          numberOfLines={1}
-          color={soon ? ink.text : undefined}
-        >
-          {label}
-        </T>
-        {hint && (
-          <T size={15} color={soon ? ink.soft : theme.muted}>
-            {hint}
-          </T>
-        )}
-      </View>
+      <T
+        size={19}
+        weight={600}
+        numberOfLines={1}
+        color={soon ? ink.text : undefined}
+        style={{ flex: 1 }}
+      >
+        {label}
+      </T>
       {busy ? (
         <ActivityIndicator color={theme.muted} />
       ) : soon ? (
