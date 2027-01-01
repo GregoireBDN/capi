@@ -195,8 +195,11 @@ for mode in light dark; do
   if [ "$failed" = 1 ]; then
     # What each flow saw when it failed, what is on screen, and why the app stopped if it did.
     find "$work/maestro-$mode" -name '*.png' ! -path '*takeScreenshot*' |
-      sort | tail -n 20 | while read -r shot; do
-        cp "$shot" "$shots/$mode/echec-$(basename "$shot" | tr -cd '[:alnum:].-')"
+      sort | tail -n 40 | while read -r shot; do
+        # Named after its flow's folder too: two flows that stop at the same
+        # step would leave one picture (#1795).
+        name=${shot#"$work/maestro-$mode/"}
+        cp "$shot" "$shots/$mode/echec-$(tr '/' '-' <<<"$name" | tr -cd '[:alnum:].-')"
       done
     xcrun simctl io "$phone" screenshot "$shots/$mode/echec.png" || true
     # A text drawn on `echec` but not in this list is one the iPhone does not

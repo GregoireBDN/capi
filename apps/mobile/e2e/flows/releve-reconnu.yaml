@@ -1,0 +1,20 @@
+# Waits for « Ranger » to recognise the statement shown. Reading a PDF can take
+# more than the app's 10 s on a busy Mac (#1795): « Pas de réponse, réessayer »,
+# tapped as a user would.
+appId: ${APP_ID}
+tags:
+  - part
+---
+- repeat:
+    times: 6
+    while:
+      notVisible: 'Relevé CIC'
+    commands:
+      - tapOn:
+          text: 'Pas de réponse, réessayer'
+          optional: true
+      - extendedWaitUntil:
+          visible: 'Relevé CIC'
+          timeout: 20000
+          optional: true
+- assertVisible: 'Relevé CIC'

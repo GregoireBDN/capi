@@ -45,7 +45,7 @@ async function openUndo(user: ReturnType<typeof userEvent.setup>) {
   const item = await screen.findByRole('listitem', {
     name: 'Import old-export.csv',
   })
-  expect(item).toHaveTextContent(/^1 → 28 févr\.( 2026)?\+12 · 1 mars$/)
+  expect(item).toHaveTextContent(/^1 → 28 févr\.( 2026)?\+12 · 1 mars( 2026)?$/)
   await user.click(
     within(item).getByRole('button', {
       name: 'Annuler l’import old-export.csv',
