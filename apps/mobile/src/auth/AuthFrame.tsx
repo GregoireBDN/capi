@@ -51,6 +51,8 @@ export function AuthFrame(props: {
   foot?: ReactNode
   /** No card: the fields and keys are on the blue itself. */
   bare?: boolean
+  /** Said under the name, on the blue: who invites (#1893). */
+  line?: string
 }) {
   return (
     <SurfaceContext.Provider value="blue">
@@ -64,6 +66,7 @@ function Screen({
   children,
   foot,
   bare = false,
+  line,
 }: Parameters<typeof AuthFrame>[0]) {
   const theme = useTheme()
   const insets = useSafeAreaInsets()
@@ -97,6 +100,11 @@ function Screen({
             }}
           >
             <Wordmark width={bare ? 260 : 150} />
+            {line && (
+              <T size={22} weight={600} style={{ textAlign: 'center' }}>
+                {line}
+              </T>
+            )}
             {bare && (
               <Arrives at={0}>
                 <T color={theme.muted}>Tes comptes, d’un coup d’œil.</T>

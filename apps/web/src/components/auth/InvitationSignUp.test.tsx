@@ -200,7 +200,7 @@ describe('an emailed invitation (#546)', () => {
     open()
     await readOn()
     expect(await screen.findByLabelText('Email')).toHaveAttribute('readonly')
-    expect(screen.getByText('Dominique')).toBeInTheDocument()
+    expect(screen.getByText('Dominique vous invite')).toBeInTheDocument()
     await userEvent.type(screen.getByLabelText('Mot de passe'), PASSWORD)
     await userEvent.click(
       screen.getByRole('button', { name: 'Créer mon compte' }),

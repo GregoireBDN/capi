@@ -151,10 +151,15 @@ export function InvitationSignUpCard({
     </Alert>
   )
 
+  // Who invites, by email; a shared link's first page already said it.
+  const invitedBy =
+    !ownEmail && invitation.invitedBy
+      ? `${invitation.invitedBy} vous invite`
+      : undefined
+
   return (
-    <AuthFrame brand={view === 'passkey'}>
+    <AuthFrame brand={view === 'passkey'} line={invitedBy}>
       <AuthPanel title={ownEmail ? 'Créer mon compte' : undefined}>
-        {!ownEmail && <InvitedBy name={invitation.invitedBy} />}
         {view === 'passkey' && (
           <>
             <EmailField form={form} locked={invitation.email} />
@@ -300,29 +305,6 @@ function EmailField({ id, form, locked }: FieldsProps & { id?: string }) {
       )}
       {error && <FieldError>{error.message}</FieldError>}
     </Field>
-  )
-}
-
-function InvitedBy({ name }: { name: string | null }) {
-  return (
-    <div className="bg-primary/10 flex items-center gap-3 rounded-control px-3 py-2.5">
-      <span
-        aria-hidden
-        className="bg-primary text-primary-foreground grid size-8 shrink-0 place-items-center rounded-full text-sm font-semibold"
-      >
-        {(name ?? 'C').charAt(0).toUpperCase()}
-      </span>
-      <p className="text-sm">
-        {name ? (
-          <>
-            <strong className="font-semibold">{name}</strong> vous invite sur
-            Capi
-          </>
-        ) : (
-          'Vous êtes invité sur Capi'
-        )}
-      </p>
-    </div>
   )
 }
 

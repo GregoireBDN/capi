@@ -64,6 +64,11 @@ export default function SignUp() {
   if (found)
     return (
       <AuthFrame
+        line={
+          found.invitation.invitedBy
+            ? `${found.invitation.invitedBy} t’invite`
+            : undefined
+        }
         foot={
           <>
             {/* No colour given: this screen's theme is the page's, not the

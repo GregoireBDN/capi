@@ -6,14 +6,10 @@ import {
 } from '@capi/shared/password'
 import { KeyRound, Lock, Mail, UserRound } from 'lucide-react-native'
 import { useState } from 'react'
-import { View } from 'react-native'
 import { invitationSignUpControllerAccept } from '#/api'
 import type { InvitationPreviewDto } from '#/api/types.gen'
 import { ApiError } from '#/lib/session-fetch'
-import { useTheme } from '#/lib/theme'
 import { Button } from '#/ui/Button'
-import { Disc } from '#/ui/Disc'
-import { T } from '#/ui/T'
 import { TextField } from '#/ui/TextField'
 import { Failure } from './AuthFrame'
 import { useAttempt } from './use-attempt'
@@ -22,7 +18,7 @@ import { useAttempt } from './use-attempt'
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /**
- * The invited friend's account (#546): who invites, a name, the email and a
+ * The invited friend's account (#546): a name, the email and a
  * password. The email is locked when the invitation was sent to it; from a
  * link the owner shared (#1693), the friend types their own. The API signs
  * in at once.
@@ -75,7 +71,6 @@ export function SignUpForm({
   }
   return (
     <>
-      <InvitedBy name={invitation.invitedBy} />
       <TextField
         icon={UserRound}
         label="Nom"
@@ -123,32 +118,5 @@ export function SignUpForm({
         onPress={create}
       />
     </>
-  )
-}
-
-function InvitedBy({ name }: { name: string | null }) {
-  const theme = useTheme()
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        padding: 12,
-        borderRadius: 18,
-        backgroundColor: theme.band,
-      }}
-    >
-      <Disc solid monogram={name ?? 'Capi'} color={theme.primary} />
-      <T style={{ flex: 1 }}>
-        {name ? (
-          <>
-            <T weight={600}>{name}</T> t’invite sur Capi
-          </>
-        ) : (
-          'Tu es invité sur Capi'
-        )}
-      </T>
-    </View>
   )
 }

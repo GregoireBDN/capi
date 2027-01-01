@@ -57,7 +57,7 @@ appId: ${APP_ID}
     optional: true
 # The keyboard goes, so that nothing is over the button.
 - tapOn:
-    text: '.*invite sur Capi'
+    text: '.*t.invite'
     optional: true
 - waitForAnimationToEnd
 # « Capi ne répond pas » on a busy Mac (#1795): again, as a user would.
