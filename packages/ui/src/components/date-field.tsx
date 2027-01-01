@@ -1,20 +1,16 @@
 'use client'
 
 import { currentDay } from '@capi/shared/calendar'
+import { canPickDay } from '@capi/shared/day-grid'
 import { CalendarIcon } from 'lucide-react'
 import * as React from 'react'
-import { fr } from 'react-day-picker/locale'
 
 import { useIsMobile } from '../hooks/use-mobile'
-import {
-  dayToLocalDate,
-  formatCalendarDay,
-  localDateToDay,
-} from '../lib/calendar-day'
+import { formatCalendarDay } from '../lib/calendar-day'
 import { fieldButtonSurface } from '../lib/field'
 import { cn } from '../lib/utils'
 import { Button } from './button'
-import { Calendar } from './calendar'
+import { DayGrid } from './day-grid'
 import { Popover, PopoverContent, PopoverTrigger } from './popover'
 import {
   Sheet,
@@ -54,29 +50,6 @@ type DateFieldProps = Omit<
 }
 
 /* ============================================================================
- * HELPERS
- * ========================================================================= */
-
-/** `YYYY-MM` of a day. */
-const monthOf = (day: string) => day.slice(0, 7)
-
-/** The first of `day`'s month as the picker's local date. */
-const firstOfMonth = (day: string) => dayToLocalDate(`${monthOf(day)}-01`)
-
-/** The first of `day`'s month, whole years later (or earlier). */
-function shiftYears(day: string, years: number): string {
-  const year = Number(day.slice(0, 4)) + years
-  return `${String(year).padStart(4, '0')}-${day.slice(5, 7)}-01`
-}
-
-/** `day` brought within `min` … `max`. */
-function clamp(day: string, min?: string, max?: string): string {
-  if (min && day < min) return min
-  if (max && day > max) return max
-  return day
-}
-
-/* ============================================================================
  * CALENDAR PANEL (shared by the popover and the bottom sheet)
  * ========================================================================= */
 
@@ -86,7 +59,7 @@ function DateFieldPanel({
   max,
   today,
   clearable,
-  large,
+  onCard = false,
   onPick,
 }: {
   value: string
@@ -94,58 +67,32 @@ function DateFieldPanel({
   max?: string
   today: string
   clearable?: boolean
-  large: boolean
+  /** On the phone's blue sheet, the days lie on a white card (#1655). */
+  onCard?: boolean
   onPick: (value: string) => void
 }) {
-  const [month, setMonth] = React.useState(() =>
-    firstOfMonth(clamp(value || today, min, max)),
-  )
-  const todayAllowed = (!min || today >= min) && (!max || today <= max)
+  const todayAllowed = canPickDay(today, { min, max })
 
   return (
     <div className="flex flex-col gap-2">
-      <Calendar
-        mode="single"
-        locale={fr}
-        captionLayout="dropdown"
-        autoFocus
-        today={dayToLocalDate(today)}
-        selected={value ? dayToLocalDate(value) : undefined}
-        month={month}
-        onMonthChange={setMonth}
-        // The year list: from the bound, or 50 years back and 30 ahead.
-        startMonth={firstOfMonth(min ?? shiftYears(today, -50))}
-        endMonth={firstOfMonth(max ?? shiftYears(today, 30))}
-        disabled={[
-          ...(min ? [{ before: dayToLocalDate(min) }] : []),
-          ...(max ? [{ after: dayToLocalDate(max) }] : []),
-        ]}
-        onSelect={(date: Date | undefined) => {
-          // A second tap on the chosen day keeps it.
-          onPick(date ? localDateToDay(date) : value)
-        }}
-        className={cn(
-          'w-full bg-transparent p-0',
-          // Round days of 40px on phones in cells of 44px at least (touch
-          // targets), 36px with a mouse; the whole cell is the target.
-          large ? '[--cell-size:40px]' : '[--cell-size:36px]',
-        )}
-        classNames={{
-          root: 'rdp-root w-full',
-          // Weeks start on Monday (fr), the days share the width.
-          month: 'rdp-month flex w-full flex-col gap-1',
-          month_caption:
-            'rdp-month_caption flex h-(--cell-size) w-full items-center justify-center px-(--cell-size)',
-          dropdowns:
-            'rdp-dropdowns flex h-(--cell-size) w-full items-center justify-center gap-1 text-[15px] font-semibold',
-          caption_label:
-            'rdp-caption_label flex h-(--cell-size) items-center gap-1 rounded-md px-2 text-[15px] font-semibold first-letter:uppercase [&>svg]:size-3.5 [&>svg]:text-muted-foreground',
-          weekday:
-            'rdp-weekday flex-1 text-center text-[12px] font-semibold uppercase text-muted-foreground select-none',
-        }}
-      />
+      <div
+        className={
+          onCard
+            ? 'rounded-card card-surface p-[10px] max-[389px]:px-1 max-[374px]:px-0'
+            : undefined
+        }
+      >
+        <DayGrid
+          value={value}
+          min={min}
+          max={max}
+          today={today}
+          autoFocus
+          onPick={onPick}
+        />
+      </div>
       {(todayAllowed || (clearable && value)) && (
-        <div className="flex items-center justify-between gap-2 pt-2">
+        <div className="flex items-center justify-between gap-2 pt-1">
           {todayAllowed ? (
             <Button
               type="button"
@@ -278,7 +225,7 @@ function DateField({
       max={max}
       today={today}
       clearable={clearable}
-      large={isMobile}
+      onCard={isMobile}
       onPick={pick}
     />
   )
@@ -294,13 +241,16 @@ function DateField({
           // cut off at the bottom.
           className="max-h-[calc(100svh-env(safe-area-inset-top)-0.5rem)] gap-0 overflow-y-auto rounded-t-2xl data-[side=bottom]:px-[max(1.25rem,env(safe-area-inset-left))] pt-3 data-[side=bottom]:pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
         >
-          <SheetHeader className="min-h-11 justify-center px-0 py-0 pr-12">
+          <SheetHeader className="min-h-11 justify-center px-12 pt-0 pb-1 text-center">
             <SheetTitle className="text-base">{title}</SheetTitle>
             <SheetDescription className="sr-only">
               Choisissez un jour dans le calendrier.
             </SheetDescription>
           </SheetHeader>
-          <div className="mx-auto w-full max-w-[340px]">{panel}</div>
+          {/* 308px at least, seven days of 44px: past the sheet's room at 320px. */}
+          <div className="mx-auto w-full max-w-[374px] max-[374px]:-mx-[calc((308px-100%)/2)] max-[374px]:w-auto">
+            {panel}
+          </div>
         </SheetContent>
       </Sheet>
     )
@@ -311,7 +261,8 @@ function DateField({
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       <PopoverContent
         align="start"
-        className="w-[316px] p-2"
+        collisionPadding={12}
+        className="max-h-(--radix-popover-content-available-height) w-[344px] overflow-y-auto p-3"
         onOpenAutoFocus={focusDay}
       >
         {panel}

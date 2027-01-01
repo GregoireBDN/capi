@@ -22,6 +22,9 @@ import { readQuestion, type Reading } from './reading/read'
 import type { ReadDocuments } from './session-documents'
 import { CHOICE_LABELS } from './wording'
 
+/** « Non, en loisirs »: corrects what is prepared, no shop called « Non ». */
+const NO = /^non[, ]+(?=\S)/i
+
 /**
  * The assistant (#1667): reads a question, then hands it to the answer of
  * its request. It writes no sentence of its own and computes no figure: each
@@ -42,7 +45,12 @@ export class AssistantService {
   ): Promise<AssistantReplyDto> {
     const today = parisToday(now)
     const known = await readKnownNames(this.database.db)
-    const heard = readQuestion(question, { known, today, previous, chosen })
+    const heard = readQuestion(draft ? question.replace(NO, '') : question, {
+      known,
+      today,
+      previous,
+      chosen,
+    })
     const going =
       draft && !chosen ? completed(question, draft, { heard, today }) : null
     if (going === 'dropped')

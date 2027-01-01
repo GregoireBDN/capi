@@ -43,14 +43,3 @@ export const shortMonth = (day: string) => MONTHS[utc(day).getUTCMonth()]
 export const shortDay = (day: string) => `${dayNumber(day)} ${shortMonth(day)}`
 /** « Mercredi 23 déc. » */
 export const longDay = (day: string) => `${weekday(day)} ${shortDay(day)}`
-
-/** The native picker works on local dates. */
-export function toLocalDate(day: string): Date {
-  const [year, month, date] = day.split('-').map(Number)
-  return new Date(year, month - 1, date, 12)
-}
-
-export function fromLocalDate(date: Date): string {
-  const two = (value: number) => String(value).padStart(2, '0')
-  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`
-}

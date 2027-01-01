@@ -7,7 +7,7 @@ import { DocumentsModule } from '#/documents'
 import { EnvelopesModule } from '#/envelopes'
 import { ForecastModule } from '#/forecast'
 import { FuelModule } from '#/fuel'
-import { ContactsService, LinkedService } from '#/owed'
+import { CategorySharesService, ContactsService, LinkedService } from '#/owed'
 import { PayslipsModule } from '#/payslips'
 import { PositionsModule } from '#/positions'
 import { RecurringModule } from '#/recurring'
@@ -31,6 +31,10 @@ import { AssistantController } from './assistant.controller'
 import { AssistantService } from './assistant.service'
 import { BudgetDrafts } from './drafts/budget.drafts'
 import { EnvelopeDrafts } from './drafts/envelope.drafts'
+import { OperationDrafts } from './drafts/operation.drafts'
+import { RepaymentDrafts } from './drafts/repayment.drafts'
+import { ShareDrafts } from './drafts/share.drafts'
+import { WithPerson } from './drafts/with-person'
 import { OwnWordsController } from './own-words.controller'
 import { OwnWordsService } from './own-words.service'
 import { SessionDocuments } from './session-documents'
@@ -74,7 +78,12 @@ import { SessionDocuments } from './session-documents'
     OverviewAnswers,
     BudgetDrafts,
     EnvelopeDrafts,
+    OperationDrafts,
+    ShareDrafts,
+    RepaymentDrafts,
+    WithPerson,
     SessionDocuments,
+    CategorySharesService,
     ContactsService,
     LinkedService,
   ],

@@ -12,6 +12,7 @@ const NOT_A_PANEL = [
   'gallery/Frame.tsx',
   'nav/HeadBar.tsx',
   'salary/PayslipForm.tsx',
+  'ui/DayGrid.tsx',
   'ui/StepDock.tsx',
   'ui/WeekCard.tsx',
   'ui/YearTurn.tsx',

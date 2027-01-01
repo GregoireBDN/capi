@@ -40815,7 +40815,10 @@
         "enum": [
           "budget",
           "envelope",
-          "top_up"
+          "top_up",
+          "operation",
+          "share",
+          "repayment"
         ]
       },
       "AssistantDraftAsks": {
@@ -40825,7 +40828,11 @@
           "envelope",
           "name",
           "amount",
-          "due"
+          "due",
+          "day",
+          "operation",
+          "person",
+          "way"
         ],
         "description": "What the answer asks for; null once nothing is missing."
       },
@@ -40852,7 +40859,7 @@
             "type": "string",
             "nullable": true,
             "maxLength": 100,
-            "description": "A new envelope’s."
+            "description": "A new envelope’s, or what an operation is called."
           },
           "categoryId": {
             "type": "string",
@@ -40900,6 +40907,62 @@
             "nullable": true,
             "example": "2026-12",
             "description": "The month a budget starts; null: this one."
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "The day it was paid."
+          },
+          "isMoneyIn": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Received, or repaid to the user; null: not known yet."
+          },
+          "isShared": {
+            "type": "boolean",
+            "description": "Shared with someone."
+          },
+          "personId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Who it is with."
+          },
+          "personName": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 60,
+            "description": "Someone not in the contacts yet."
+          },
+          "partCents": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 1000000000,
+            "description": "Their part."
+          },
+          "partBps": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 10000,
+            "description": "Their part, as a fraction (5000 = half)."
+          },
+          "transactionId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The expense shared."
+          },
+          "isAll": {
+            "type": "boolean",
+            "description": "All that is owed."
+          },
+          "byTransfer": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Repaid by a transfer, or otherwise; null: not known yet."
           }
         },
         "required": [
@@ -41381,6 +41444,46 @@
           "label"
         ]
       },
+      "AssistantPreparedShareDto": {
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Null: someone new, by name."
+          },
+          "name": {
+            "type": "string"
+          },
+          "amountCents": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "personId",
+          "name",
+          "amountCents"
+        ]
+      },
+      "AssistantPreparedItemDto": {
+        "type": "object",
+        "properties": {
+          "receivableId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amountCents": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "receivableId",
+          "amountCents"
+        ]
+      },
       "AssistantPreparedDto": {
         "type": "object",
         "properties": {
@@ -41393,7 +41496,7 @@
           },
           "name": {
             "type": "string",
-            "description": "The category, or the envelope."
+            "description": "The category, the envelope, the operation, or who repays."
           },
           "icon": {
             "nullable": true,
@@ -41441,7 +41544,7 @@
             "nullable": true,
             "minimum": 1,
             "maximum": 1000000000,
-            "description": "A month’s budget, an envelope’s target (null without one), or what is put aside."
+            "description": "A month’s budget, an envelope’s target (null without one), what is put aside, the whole of an operation, or what is repaid."
           },
           "monthlyCents": {
             "type": "integer",
@@ -41465,6 +41568,45 @@
             "nullable": true,
             "example": "2026-12",
             "description": "The month a budget starts."
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "The day of an operation, of the expense shared, or of the repayment."
+          },
+          "label": {
+            "type": "string",
+            "nullable": true,
+            "description": "What an operation is called; null: like its category."
+          },
+          "isMoneyIn": {
+            "type": "boolean",
+            "description": "An income, or a repayment received."
+          },
+          "shares": {
+            "description": "Who owes what on the expense.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantPreparedShareDto"
+            }
+          },
+          "isUsualShare": {
+            "type": "boolean",
+            "description": "The sharing of its category: said, not sent, the API applies it."
+          },
+          "transactionId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The expense shared, or the transfer that repays (null: otherwise)."
+          },
+          "items": {
+            "description": "What a repayment pays back.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantPreparedItemDto"
+            }
           }
         },
         "required": [
@@ -41481,7 +41623,14 @@
           "monthlyCents",
           "beforeCents",
           "dueDate",
-          "from"
+          "from",
+          "date",
+          "label",
+          "isMoneyIn",
+          "shares",
+          "isUsualShare",
+          "transactionId",
+          "items"
         ]
       },
       "AssistantReplyDto": {

@@ -1,10 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query'
+import type { QueryClient } from '@tanstack/react-query'
 import { CheckIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { cn } from '@capi/ui'
 import { unbroken } from '@capi/shared/conversation'
-import { entryWords, openWords, saveEntry } from '@capi/shared/prepared-entry'
+import { entryWords, openWords } from '@capi/shared/prepared-entry'
+import { NotSharedError, saveEntry } from '@capi/shared/save-entry'
 import type { AssistantPreparedDto } from '#/api/types.gen'
 import {
   afterBudgetsChanged,
@@ -19,12 +21,55 @@ import {
   moveEnvelopeMoney,
 } from '#/components/envelopes'
 
+import {
+  afterManualExpenseChanged,
+  createManualExpense,
+} from '#/components/expenses'
+import {
+  afterOwedChanged,
+  linkRepayment,
+  owedErrorMessage,
+  replaceShares,
+} from '#/components/owed'
+import { manualExpenseErrorMessage } from '#/components/transactions'
+
+interface Saving {
+  /** Every screen it changes. */
+  readonly after: (queryClient: QueryClient) => unknown
+  readonly refusal: (error: unknown) => string
+}
+const ENVELOPES: Saving = {
+  after: afterEnvelopesChanged,
+  refusal: envelopeErrorMessage,
+}
+const OWED: Saving = { after: afterOwedChanged, refusal: owedErrorMessage }
+
+const SAVING: Record<AssistantPreparedDto['kind'], Saving> = {
+  budget: { after: afterBudgetsChanged, refusal: budgetErrorMessage },
+  envelope: ENVELOPES,
+  top_up: ENVELOPES,
+  operation: {
+    after: (queryClient) =>
+      Promise.all([
+        afterManualExpenseChanged(queryClient),
+        // Shared, or by its category.
+        afterOwedChanged(queryClient),
+      ]),
+    refusal: manualExpenseErrorMessage,
+  },
+  share: OWED,
+  repayment: OWED,
+}
+
 /** Saves what a card shows, once however many times it is tapped. */
 function useSaveEntry(
   entry: AssistantPreparedDto,
   onSaved: (page: string) => void,
 ) {
   const queryClient = useQueryClient()
+  const { after, refusal } = SAVING[entry.kind]
+  // Sent again after a cut, the same card adds its operation once.
+  const [key] = useState(() => crypto.randomUUID())
   const sending = useRef(false)
   const [saving, setSaving] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
@@ -40,17 +85,16 @@ function useSaveEntry(
           saveBudget(categoryId, month, cents),
         envelope: createEnvelope,
         move: moveEnvelopeMoney,
+        operation: (body) => createManualExpense({ ...body, key }),
+        share: replaceShares,
+        repayment: linkRepayment,
       })
-      void (entry.kind === 'budget'
-        ? afterBudgetsChanged(queryClient)
-        : afterEnvelopesChanged(queryClient))
+      void after(queryClient)
       onSaved(page)
     } catch (error) {
-      setFailure(
-        entry.kind === 'budget'
-          ? budgetErrorMessage(error)
-          : envelopeErrorMessage(error),
-      )
+      const isAdded = error instanceof NotSharedError
+      if (isAdded) void after(queryClient)
+      setFailure(isAdded ? error.said : refusal(error))
     }
     sending.current = false
     setSaving(false)
@@ -59,7 +103,7 @@ function useSaveEntry(
 }
 
 /**
- * A budget, an envelope or money put aside, as it will be (#1675): nothing
+ * What was asked for, as it will be saved (#1675, #1929): nothing
  * is written before its key is tapped. What is said next corrects it, in a
  * card of its own; the key goes with the newest.
  */

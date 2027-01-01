@@ -247,6 +247,9 @@ const CHANGES: readonly Rule[] = [
   {
     intent: 'settle_up',
     when: either(
+      told(
+        /\b(?:ajout|not|sais|enregistr)\w* (?:un|le) (?:nouveau )?remboursement$/,
+      ),
       both(
         hasPerson,
         told(
@@ -372,7 +375,7 @@ const SUMS: readonly Rule[] = [
         ),
       ),
       told(
-        /\b(?:ajout\w+|nouvelle|nouvel|note|noter|sais\w+|enregistr\w+)\b.*\b(?:depenses?|operations?|achats?|paiements?)\b|\bdepenses? .*\ba (?:enregistrer|noter|ajouter)\b/,
+        /\b(?:ajout|not|sais|enregistr)\w* (?:un|mon) (?:nouveau )?revenu\b|\b(?:ajout\w+|nouvelle|nouvel|note|noter|sais\w+|enregistr\w+)\b.*\b(?:depenses?|operations?|achats?|paiements?)\b|\bdepenses? .*\ba (?:enregistrer|noter|ajouter)\b/,
       ),
     ),
   },

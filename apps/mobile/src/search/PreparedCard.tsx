@@ -3,14 +3,19 @@ import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import { unbroken } from '@capi/shared/conversation'
-import { entryWords, openWords, saveEntry } from '@capi/shared/prepared-entry'
+import { entryWords, openWords } from '@capi/shared/prepared-entry'
+import { NotSharedError, saveEntry } from '@capi/shared/save-entry'
 import type { AssistantPreparedDto } from '#/api/types.gen'
+import { newKey } from '#/add/draft'
+import { replaceShares } from '#/add/queries'
 import { saveBudget } from '#/budget/queries'
 import { envelopeBadge } from '#/envelopes/badge'
 import { moveMoney } from '#/envelopes/queries'
 import { haptic } from '#/lib/haptics'
+import { addExpense, refreshAll } from '#/lib/queries'
 import { saveFailure } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
+import { linkRepayment } from '#/owed/queries'
 import { createEnvelope } from '#/reserves/queries'
 import { Disc } from '#/ui/Disc'
 import { Press } from '#/ui/Press'
@@ -23,6 +28,8 @@ function useSaveEntry(
   entry: AssistantPreparedDto,
   onSaved: (page: string) => void,
 ) {
+  // Sent again after a cut, the same card adds its operation once.
+  const [key] = useState(newKey)
   const sending = useRef(false)
   const [saving, setSaving] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
@@ -37,12 +44,18 @@ function useSaveEntry(
         budget: saveBudget,
         envelope: createEnvelope,
         move: moveMoney,
+        operation: (body) => addExpense({ ...body, key }),
+        share: replaceShares,
+        repayment: linkRepayment,
       })
+      void refreshAll()
       haptic.done()
       onSaved(page)
     } catch (error) {
       haptic.refused()
-      setFailure(saveFailure(error))
+      setFailure(
+        error instanceof NotSharedError ? error.said : saveFailure(error),
+      )
     }
     sending.current = false
     setSaving(false)
@@ -51,7 +64,7 @@ function useSaveEntry(
 }
 
 /**
- * A budget, an envelope or money put aside, as it will be (#1675): nothing
+ * What was asked for, as it will be saved (#1675, #1929): nothing
  * is written before its key is tapped. What is said next corrects it, in a
  * card of its own; the key goes with the newest.
  */

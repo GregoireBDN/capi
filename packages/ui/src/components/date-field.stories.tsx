@@ -54,13 +54,7 @@ export const Default: Story = {
     })
     await step('Opens a French calendar and picks a day', async () => {
       await userEvent.click(canvas.getByLabelText('Date'))
-      // The month select is a transparent native <select> laid over its
-      // visible caption (calendar.tsx), so check the calendar grid is shown
-      // and the select is there.
       await expect(await body.findByRole('grid')).toBeVisible()
-      await expect(
-        body.getByRole('combobox', { name: 'Choisir le mois' }),
-      ).toBeInTheDocument()
       await userEvent.click(
         body.getByRole('button', { name: /samedi 7 novembre 2026/ }),
       )
@@ -76,7 +70,7 @@ export const NeverInTheFuture: Story = {
     docs: {
       description: {
         story:
-          '`max` set to today: the days after it are faded and cannot be picked, the months after it are not offered.',
+          '`max` set to today: the days after it are pale and cannot be picked, the months after it are not offered.',
       },
     },
   },

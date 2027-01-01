@@ -1,5 +1,5 @@
 import { addDays, daysBetween } from '@capi/shared/days'
-import { Button, cn } from '@capi/ui'
+import { Button, cn, DayGrid } from '@capi/ui'
 import {
   CalendarIcon,
   ChevronLeftIcon,
@@ -7,8 +7,7 @@ import {
   XIcon,
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { MonthDays, monthOf } from './DayCalendar'
-import { MonthHead } from './MonthHead'
+import { DAY_CARD } from './DayCalendar'
 import { longDay, shortDay, WeekDay } from './WeekDay'
 
 /* Calendar days as `YYYY-MM-DD`, never through a time zone. */
@@ -119,10 +118,7 @@ export function DayStrip({
   const swipe = useRef<{ x: number; turned: boolean } | null>(null)
   // The month on screen (#398 feedback): any day, one tap.
   const [picking, setPickingState] = useState(false)
-  /** The month shown once open: the chosen day's. */
-  const [shownMonth, setShownMonth] = useState(() => monthOf(value || today))
   const setPicking = (open: boolean) => {
-    if (open) setShownMonth(monthOf(value || today))
     setPickingState(open)
     onPickingChange?.(open)
   }
@@ -139,7 +135,8 @@ export function DayStrip({
     const observer = new ResizeObserver(measure)
     observer.observe(node)
     return () => observer.disconnect()
-  }, [])
+    // The strip is drawn anew when the calendar closes.
+  }, [picking])
 
   // The page holding the chosen day, whenever it or the width changes.
   useEffect(() => {
@@ -160,90 +157,79 @@ export function DayStrip({
     })
   }
 
-  return (
-    // The month open: its header and its days in one column, as wide as a
-    // phone at most, centred (#398 feedback).
-    // Closed, a white card (#1246, the owner's « Semaine claire »): the day
-    // written whole, ‹ › and the calendar, then the week.
-    <div
-      className={cn(
-        'space-y-1.5',
-        !picking && 'card-surface rounded-card px-2 pt-2 pb-3',
-        // Open: the whole height the step gives it, the weeks sharing it.
-        picking && 'mx-auto flex h-full w-full max-w-[420px] flex-col',
-      )}
-    >
-      <div className="flex min-h-[44px] items-center gap-1">
-        {/* The month open: ‹ › then its name, ✕ at the end, the month
-            under it, nothing else (the owner's requests). */}
-        {picking ? (
-          <MonthHead month={shownMonth} onMonth={setShownMonth} today={today} />
-        ) : (
-          <p
-            className={cn(
-              'min-w-0 flex-1 truncate px-1.5 text-[18px] font-semibold max-[359px]:px-1 max-[359px]:text-[16px]',
-              invalid && 'text-destructive',
-            )}
-            aria-live="polite"
-          >
-            {value ? (
-              <>
-                <span className="max-[359px]:hidden">
-                  {longDay(toDate(value), today)}
-                </span>
-                <span className="hidden max-[359px]:inline">
-                  {shortDay(toDate(value))}
-                </span>
-              </>
-            ) : (
-              'Choisissez un jour'
-            )}
-          </p>
+  if (picking)
+    return (
+      <div
+        className={cn(
+          DAY_CARD,
+          'max-[374px]:-mx-[calc((308px-100%)/2)] max-[374px]:w-auto',
         )}
-        {!picking && (
-          <>
-            <Button
-              type="button"
-              variant="secondary"
-              ghost
-              iconOnly
-              aria-label="Jours précédents"
-              title="Jours précédents"
-              onClick={() => turn(-1)}
-            >
-              <ChevronLeftIcon />
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              ghost
-              iconOnly
-              aria-label="Jours suivants"
-              title="Jours suivants"
-              disabled={atToday}
-              onClick={() => turn(1)}
-            >
-              <ChevronRightIcon />
-            </Button>
-          </>
-        )}
-        <CalendarToggle open={picking} onToggle={() => setPicking(!picking)} />
-      </div>
-      {picking && (
-        <MonthDays
+      >
+        <DayGrid
           value={value}
-          month={shownMonth}
-          onMonth={setShownMonth}
+          max={today}
           today={today}
           onPick={(day) => {
             onChange(day)
             setPicking(false)
           }}
+          end={<CalendarToggle open onToggle={() => setPicking(false)} />}
         />
-      )}
+      </div>
+    )
+
+  return (
+    // A white card (#1246, the owner's « Semaine claire »): the day written
+    // whole, ‹ › and the calendar, then the week.
+    <div className="card-surface rounded-card space-y-1.5 px-2 pt-2 pb-3">
+      <div className="flex min-h-[44px] items-center gap-1">
+        <p
+          className={cn(
+            'min-w-0 flex-1 truncate px-1.5 text-[18px] font-semibold max-[359px]:px-1 max-[359px]:text-[16px]',
+            invalid && 'text-destructive',
+          )}
+          aria-live="polite"
+        >
+          {value ? (
+            <>
+              <span className="max-[359px]:hidden">
+                {longDay(toDate(value), today)}
+              </span>
+              <span className="hidden max-[359px]:inline">
+                {shortDay(toDate(value))}
+              </span>
+            </>
+          ) : (
+            'Choisissez un jour'
+          )}
+        </p>
+        <Button
+          type="button"
+          variant="secondary"
+          ghost
+          iconOnly
+          aria-label="Jours précédents"
+          title="Jours précédents"
+          onClick={() => turn(-1)}
+        >
+          <ChevronLeftIcon />
+        </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          ghost
+          iconOnly
+          aria-label="Jours suivants"
+          title="Jours suivants"
+          disabled={atToday}
+          onClick={() => turn(1)}
+        >
+          <ChevronRightIcon />
+        </Button>
+        <CalendarToggle open={false} onToggle={() => setPicking(true)} />
+      </div>
       <div
         ref={strip}
-        hidden={picking}
         role="radiogroup"
         aria-label="Jour"
         aria-invalid={invalid || undefined}
