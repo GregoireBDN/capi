@@ -10,10 +10,11 @@ import type { DemoChat } from './guided-demo-words'
 
 /**
  * The guided demo (#1913, the owner's « Petit téléphone sur fond bleu »,
- * 2027-01-01): « Suivant » plays one gesture of Capi, made by a finger on a
- * phone and by a mouse on a computer. What each step says and does is
- * written here once: a list of beats the web and the phone app play on
- * pages they draw themselves from a `DemoScene`.
+ * 2027-01-01): gestures of Capi that play one after the other by
+ * themselves, made by a finger on a phone and by a mouse on a computer;
+ * « Suivant » passes one. What each step says and does is written here
+ * once: a list of beats the web and the phone app play on pages they draw
+ * themselves from a `DemoScene`.
  */
 
 /** What is drawn in the demo, and what holds the gesture. */
@@ -74,8 +75,9 @@ export interface DemoScene {
   typed: string | null
   /** The three dots before an answer. */
   thinking: boolean
-  /** What the assistant made is in Capi: one only watches, without a hand. */
+  /** What the assistant made is in Capi. */
   made: boolean
+  /** One only watches: the finger or the mouse has left. */
   handless: boolean
   /** How many months the envelope was filled. */
   months: number
@@ -195,7 +197,7 @@ const makes = (
 ): DemoBeat[] => [
   wait(400),
   ...asks(chat, 0, 2000),
-  ...asks(chat, 2, 800),
+  ...asks(chat, 2, 1200),
   change({ handless: true, ...(onPhone(device) && { page }) }, 450),
 ]
 
@@ -267,9 +269,9 @@ export const DEMO_STEPS: readonly DemoStep[] = [
     first: () => ({ page: 'assistant', chat: 'project' }),
     beats: (device) => [
       ...makes('project', 'envelopes', device),
-      change({ made: true }, 800),
-      ...DEMO_ENVELOPE.months.map((_, at) => change({ months: at + 1 }, 230)),
-      wait(500),
+      // Empty first, then a month after the other: one sees why it fills.
+      change({ made: true }, 1100),
+      ...DEMO_ENVELOPE.months.map((_, at) => change({ months: at + 1 }, 440)),
     ],
   },
   {
@@ -354,6 +356,15 @@ export const DEMO_COUNTS = {
   answer: 700,
 } as const
 
+/** The gesture's end is left to be looked at, before the next one plays. */
+const REST: DemoBeat = { ms: 1400, set: { handless: true } }
+
+/** All that a step plays, from its opening to the next one's. */
+export const demoBeats = (step: number, device: DemoDevice): DemoBeat[] => [
+  ...DEMO_STEPS[step].beats(device),
+  REST,
+]
+
 /** How long a step plays: the time its part of the top bar fills in. */
 export const demoLasts = (step: number, device: DemoDevice): number =>
-  DEMO_STEPS[step].beats(device).reduce((sum, { ms }) => sum + ms, 0)
+  demoBeats(step, device).reduce((sum, { ms }) => sum + ms, 0)

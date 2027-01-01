@@ -38,27 +38,36 @@ export function Panel() {
           scene.open && 'opacity-100',
         )}
       />
+      {/* Put in its place by the layout, never by a transform: the pointer
+          goes where things are laid out (`middleOf`). */}
       <div
         className={cn(
-          'absolute z-8 bg-(--panel) [--card:var(--panel-card)]',
-          'transition-[transform,opacity] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:duration-0',
-          device === 'phone'
-            ? cn(
-                'inset-x-0 bottom-0 rounded-t-[30px] px-[18px] pt-[28px] pb-[18px]',
-                tall && 'h-[90%]',
-                !scene.open && 'translate-y-[104%]',
-              )
-            : cn(
-                'top-1/2 left-1/2 w-[560px] -translate-1/2 rounded-[28px] p-[24px]',
-                tall && 'h-[92%] max-h-[620px] w-[808px]',
-                !scene.open && 'translate-y-[-44%] scale-[0.96] opacity-0',
-              ),
+          'absolute inset-0 z-8 flex justify-center',
+          device === 'phone' ? 'items-end' : 'items-center',
         )}
       >
-        {device === 'phone' && (
-          <span className="bg-muted-foreground/45 absolute top-[10px] left-1/2 -ml-[20px] h-[5px] w-[40px] rounded-full" />
-        )}
-        {Content && <Content />}
+        <div
+          className={cn(
+            'relative bg-(--panel) [--card:var(--panel-card)]',
+            'transition-[transform,opacity] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:duration-0',
+            device === 'phone'
+              ? cn(
+                  'w-full rounded-t-[30px] px-[18px] pt-[28px] pb-[18px]',
+                  tall && 'h-[90%]',
+                  !scene.open && 'translate-y-[104%]',
+                )
+              : cn(
+                  'w-[560px] rounded-[28px] p-[24px]',
+                  tall && 'h-[92%] max-h-[620px] w-[808px]',
+                  !scene.open && 'translate-y-[6%] scale-[0.96] opacity-0',
+                ),
+          )}
+        >
+          {device === 'phone' && (
+            <span className="bg-muted-foreground/45 absolute top-[10px] left-1/2 -ml-[20px] h-[5px] w-[40px] rounded-full" />
+          )}
+          {Content && <Content />}
+        </div>
       </div>
     </>
   )

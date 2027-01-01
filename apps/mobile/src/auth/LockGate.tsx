@@ -1,7 +1,7 @@
 import { enableAppSwitcherProtectionAsync } from 'expo-screen-capture'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { AppState, Keyboard, Platform } from 'react-native'
+import { AppState, Keyboard, Platform, StyleSheet, View } from 'react-native'
 import { FullWindowOverlay } from 'react-native-screens'
 import { jar } from '#/lib/api-client'
 import { locksWithFaceId } from '#/lib/device'
@@ -100,23 +100,28 @@ export function LockGate({
       }}
     />
   )
+  // One view holds the two: the overlay itself puts on top whatever is drawn
+  // last, and the lock, which waits for the letters, hid the whole opening.
+  const layers = (cover || above) && (
+    <View
+      collapsable={false}
+      pointerEvents="box-none"
+      style={StyleSheet.absoluteFill}
+    >
+      {cover}
+      {above}
+    </View>
+  )
   return (
     <>
       {children}
       {!cover && floating}
       {/* On an iPhone a half panel lies over the app's own views. */}
-      {(cover || above) &&
-        (Platform.OS === 'ios' ? (
-          <FullWindowOverlay>
-            {cover}
-            {above}
-          </FullWindowOverlay>
-        ) : (
-          <>
-            {cover}
-            {above}
-          </>
-        ))}
+      {layers && Platform.OS === 'ios' ? (
+        <FullWindowOverlay>{layers}</FullWindowOverlay>
+      ) : (
+        layers
+      )}
     </>
   )
 }

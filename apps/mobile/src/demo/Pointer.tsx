@@ -27,7 +27,7 @@ const SHADE = '#0f172a'
 
 /**
  * The finger: it goes from a place to the next, presses, and leaves once
- * the gesture is over.
+ * there is only something to look at.
  */
 export function Pointer({
   screen,
@@ -38,7 +38,7 @@ export function Pointer({
 }) {
   const { play, scene, height } = useStage()
   const lasts = useLasts()
-  const { glide, down, over, touches } = play
+  const { glide, down, touches } = play
   const [at, setAt] = useState({
     x: DEMO_WIDTHS.phone * REST.x,
     y: height * REST.y,
@@ -63,7 +63,7 @@ export function Pointer({
         position: 'absolute',
         left: 0,
         top: 0,
-        opacity: over || scene.handless ? 0 : 1,
+        opacity: scene.handless ? 0 : 1,
         transitionProperty: 'opacity',
         transitionDuration: 300,
       }}
