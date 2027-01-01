@@ -66,7 +66,7 @@ describe('reserves format (#996)', () => {
     expect(monthPart(reserve({ plannedCents: 102_00 }))).toBe(
       `+${formatWholeEuros(102_00)}`,
     )
-    expect(monthPart(reserve({}))).toBe('—')
+    expect(monthPart(reserve({}))).toBe(euros(0))
     expect(monthPart(reserve({ monthsToFull: 0 }))).toBeNull()
   })
 

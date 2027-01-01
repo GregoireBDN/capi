@@ -133,14 +133,14 @@ export function movableReserves<T extends { targetCents: number | null }>(
   return movable.length > 1 ? movable : []
 }
 
-/** A reserve's part of the month: « +102 € », « — » for nothing, null when full. */
+/** A reserve's part of the month: « +102 € », « 0 € » for nothing, null when full. */
 export function monthPart(
   reserve: Pick<ReserveLine, 'monthsToFull' | 'plannedCents'>,
 ): string | null {
   if (reserve.monthsToFull === 0) return null
   return reserve.plannedCents > 0
     ? `+${formatWholeEuros(reserve.plannedCents)}`
-    : '—'
+    : formatWholeEuros(0)
 }
 
 /** What a screen reader hears for a reserve's card. */

@@ -133,7 +133,7 @@ function Found({
           onDragging={onDragging}
         />
         <Button
-          kind="quiet"
+          kind="card"
           icon={Plus}
           label="Nouvelle réserve"
           onPress={create}

@@ -2,7 +2,6 @@ import { CheckIcon, PlusIcon } from 'lucide-react'
 import { useId } from 'react'
 import type { ReserveDto } from '#/api/types.gen'
 import { EnvelopeIcon, ENVELOPE_COLOR } from '#/components/envelopes'
-import { Button } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { monthPart, reserveBar, reserveLabel } from '@capi/shared/reserves'
 import { useHold } from '#/components/shared'
@@ -17,7 +16,7 @@ import { useReservesOrder } from './use-reserves-order'
  * its part. No grip (the owner, 2027-01-01): while `arranging` (the key by
  * the title, or a pointer held on a card) the cards tremble as a phone's
  * home screen and one dragged, or ↑ ↓ on it, moves (#1274). Then « Nouvelle
- * réserve », the app's quiet key (#1553).
+ * réserve », a white key as the app's.
  */
 export function Tubes({
   reserves,
@@ -75,14 +74,16 @@ export function Tubes({
       <p className="sr-only" aria-live="polite">
         {announced}
       </p>
-      <Button
-        variant="secondary"
-        iconStart={<PlusIcon />}
-        className="text-primary w-full"
+      {/* A white key as tall as the app's, its words in the action colour:
+          the grey one was small and pale on a phone (the owner, 2027-01-01). */}
+      <button
+        type="button"
         onClick={onCreate}
+        className="card-surface text-primary focus-visible:ring-ring flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full font-semibold outline-none focus-visible:ring-2 [&_svg]:size-5"
       >
+        <PlusIcon aria-hidden strokeWidth={2.4} />
         Nouvelle réserve
-      </Button>
+      </button>
     </div>
   )
 }
@@ -208,7 +209,7 @@ function ReserveBar({
   )
 }
 
-/** « +102 € », « — » for nothing, a check when full. */
+/** « +102 € », « 0 € » for nothing (never a dash: the owner), a check when full. */
 function MonthPart({ reserve, color }: { reserve: ReserveDto; color: string }) {
   const part = monthPart(reserve)
   if (part === null) {
