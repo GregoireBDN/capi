@@ -8,7 +8,6 @@ const stopLink = { color: 'inherit', textDecoration: 'underline' }
 const SUBJECTS = {
   owed: 'Remboursements',
   friends: 'Tes amis',
-  shared: 'Budget partagé',
   budget: 'Budget',
   subscription: 'Abonnements',
   reminder: 'Rappel',

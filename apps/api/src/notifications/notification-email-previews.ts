@@ -68,9 +68,6 @@ export const NOTIFICATION_EMAIL_PREVIEWS = {
   'ami-lien-demande': friend('link_requested'),
   'ami-lien-accepte': friend('link_accepted'),
   'ami-a-rejoint-capi': friend('invitation_accepted'),
-  'ami-budget-invitation': friend('shared_budget_invited'),
-  'ami-budget-rejoint': friend('shared_budget_joined'),
-  'ami-budget-quitte': friend('shared_budget_left'),
   // Rappels
   'rappel-journee': email('note_my_day', {
     title: 'Noter ma journée',

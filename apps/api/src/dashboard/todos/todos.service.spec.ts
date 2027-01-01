@@ -157,7 +157,7 @@ describe.skipIf(!process.env.DATABASE_URL)('TodosService (database)', () => {
       await tx.execute(sql`
         update user_modules set enabled = false
          where module in ('month-close', 'subscriptions', 'shared-expenses',
-                          'shared-budget', 'fuel')`)
+                          'fuel')`)
       const kinds = (await todos.todos(NOW)).todos.map((todo) => todo.kind)
       expect(kinds).toContain('import')
       expect(kinds).not.toContain('close')

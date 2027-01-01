@@ -12,7 +12,6 @@ import {
   DEMO_EMAIL,
   generateDemoData,
   seedDemoLink,
-  seedDemoSharedBudget,
 } from '#/database/demo/demo-data'
 import { seedAssistantJournal } from '#/database/demo/demo-assistant'
 import { setOwner } from '#/database/owner-scope'
@@ -378,10 +377,9 @@ describe.skipIf(!process.env.DATABASE_URL)('deleting an account (#547)', () => {
         .where(eq(usersTable.email, DEMO_FRIEND.email))
 
       await addTheRest(tx, friend.id, admin.id)
-      // Linked to each other (#561), sharing a budget (#562).
+      // Linked to each other (#561).
       await tx.execute(sql.raw(`set local role ${APP_ROLE}`))
       await seedDemoLink(tx, admin.id, friend.id)
-      await seedDemoSharedBudget(tx, admin.id, friend.id)
       // An assistant's key and its journal (#1058).
       await seedAssistantJournal(tx, friend.id, today)
       await tx.execute(sql`reset role`)

@@ -1,37 +1,23 @@
-import { useQueries, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useLocalSearchParams } from 'expo-router'
-import { ChartPie, Plus, Sparkles, Target, Users } from 'lucide-react-native'
+import { ChartPie, Plus, Sparkles, Target } from 'lucide-react-native'
 import { useEffect } from 'react'
-import type { ReactNode } from 'react'
 import { View } from 'react-native'
-import { sharedCategoryIds } from '@capi/shared/budget'
 import { freeCategories } from '@capi/shared/budget-plan'
 import { currentMonth } from '@capi/shared/calendar'
-import { sharedBudgetsShown } from '@capi/shared/shared-budgets'
 import type { BudgetMonthDto } from '#/api/types.gen'
 import { AddPill } from '#/ui/AddPill'
 import { EnvelopeLines } from '#/budget/EnvelopeLines'
 import { Incomes } from '#/budget/Incomes'
 import { Lines } from '#/budget/Lines'
 import { setBudgetMonth, useBudgetMonth } from '#/budget/month'
-import {
-  openOutside,
-  openPlan,
-  openProposals,
-  openStartShared,
-} from '#/budget/open'
+import { openOutside, openPlan, openProposals } from '#/budget/open'
 import { budgetMonthQuery, fixedChargesQuery } from '#/budget/queries'
-import { Invitations, SharedSection } from '#/budget/Shared'
 import { Summary } from '#/budget/Summary'
 import { Unbudgeted } from '#/budget/Unbudgeted'
 import { Loading } from '#/home/Quiet'
 import { yearOf } from '#/lib/months'
-import {
-  categoriesQuery,
-  sharedBudgetsQuery,
-  sharedMonthQuery,
-  useModules,
-} from '#/lib/queries'
+import { categoriesQuery, useModules } from '#/lib/queries'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { coverageQuery } from '#/operations/queries'
@@ -71,8 +57,8 @@ function BudgetMonth({ month }: { month: string }) {
 /**
  * Budget answers « Suis-je dans mes objectifs ? » (#434): what is left to
  * spend as its big figure, then the budgets, the fixed ones apart, the
- * budgets shared with someone, the planned incomes and what lies outside
- * any budget. It reads what the web page reads and computes nothing itself.
+ * planned incomes and what lies outside any budget. It reads what the web
+ * page reads and computes nothing itself.
  */
 export default function Budget() {
   useAskedMonth()
@@ -84,17 +70,6 @@ export default function Budget() {
     ...fixedChargesQuery(month),
     enabled: isOn('subscriptions'),
   })
-  const shared = useQuery({
-    ...sharedBudgetsQuery,
-    enabled: isOn('shared-budget'),
-  })
-  const sharedOn = isOn('shared-budget') ? shared.data : undefined
-  const sharedBudgets = sharedBudgetsShown(sharedOn)
-  const sharedMonths = useQueries({
-    queries: sharedBudgets.map((own) => sharedMonthQuery(own.id, month)),
-  })
-    .flatMap((read) => (read.data ? [read.data] : []))
-    .filter((data) => data.lines.length > 0)
   const { data } = budget
   return (
     <Screen>
@@ -102,11 +77,6 @@ export default function Budget() {
         <PageHeader title="Budget" icon={ChartPie} />
         <BudgetMonth month={month} />
       </View>
-      <Invitations
-        invitations={(sharedOn?.budgets ?? []).filter(
-          ({ state }) => state === 'invited',
-        )}
-      />
       {!data &&
         (budget.isError ? (
           <LoadError
@@ -130,14 +100,8 @@ export default function Budget() {
             ...data.income.items.map((item) => item.categoryId),
           ])}
           fixed={isOn('subscriptions') ? fixed.data : undefined}
-          sharedMonths={sharedMonths}
           envelopes={isOn('envelopes')}
-          canShare={(sharedOn?.candidates.length ?? 0) > 0}
-        >
-          {sharedBudgets.map((own) => (
-            <SharedSection key={own.id} budget={own} month={month} />
-          ))}
-        </Filled>
+        />
       )}
     </Screen>
   )
@@ -148,26 +112,16 @@ function Filled({
   month,
   free,
   fixed,
-  sharedMonths,
   envelopes,
-  canShare,
-  children,
 }: {
   data: BudgetMonthDto
   month: string
   /** The categories without a plan yet. */
   free: { expense: readonly unknown[]; income: readonly unknown[] }
   fixed: Parameters<typeof Lines>[0]['fixed']
-  sharedMonths: Parameters<typeof Summary>[0]['shared']
   envelopes: boolean
-  /** A linked contact has no shared budget yet: one can be started. */
-  canShare: boolean
-  /** The budgets shared with someone, a section each. */
-  children: ReactNode
 }) {
   const empty = data.items.length === 0
-  // A category that fills a shared line is counted there, not here (#562).
-  const inShared = sharedCategoryIds(sharedMonths)
   const canAdd = free.expense.length > 0
   const addBudget = () => openPlan({ kind: 'expense', month })
   return (
@@ -189,7 +143,7 @@ function Filled({
         </EmptyState>
       ) : (
         <>
-          <Summary data={data} shared={sharedMonths} />
+          <Summary data={data} />
           <View style={{ gap: 11 }}>
             <SectionTitle
               end={
@@ -204,9 +158,7 @@ function Filled({
             </SectionTitle>
             {envelopes && <EnvelopeLines month={month} />}
             <Lines
-              items={data.items.filter(
-                (item) => !inShared.has(item.categoryId),
-              )}
+              items={data.items}
               fixed={fixed}
               onOpen={(item) =>
                 openPlan({ kind: 'expense', month, category: item.categoryId })
@@ -215,7 +167,6 @@ function Filled({
           </View>
         </>
       )}
-      {children}
       <Incomes
         income={data.income}
         plan={data.plan}
@@ -249,14 +200,6 @@ function Filled({
             icon={Sparkles}
             label="Proposer les revenus"
             onPress={() => openProposals('income', month)}
-          />
-        )}
-        {canShare && (
-          <Button
-            kind="quiet"
-            icon={Users}
-            label="Budget commun"
-            onPress={openStartShared}
           />
         )}
       </View>

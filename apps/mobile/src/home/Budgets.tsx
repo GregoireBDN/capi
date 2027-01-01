@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Plus, RotateCw, WalletCards } from 'lucide-react-native'
 import { View } from 'react-native'
 import { categoryIcon } from '#/lib/icons'
-import { budgetsQuery, useModules } from '#/lib/queries'
+import { budgetsQuery } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import type { DashboardWidgetDto, EnvelopeDto } from '#/api/types.gen'
 import { Button } from '#/ui/Button'
@@ -14,12 +14,10 @@ import { FilledRow } from './FilledRow'
 import { LeftFigure, leftWords } from './LeftFigure'
 import { openEditor, openPage } from './open'
 import { Loading, Quiet } from './Quiet'
-import { SharedBudgets } from './SharedBudgets'
 
 /**
  * « Budgets suivis »: the month's budgets chosen in its settings, else those
  * flagged « suivre pendant le mois »; a tap on one notes an expense in it.
- * The budgets shared with someone come after them.
  */
 export function BudgetsSection({
   widget,
@@ -28,7 +26,6 @@ export function BudgetsSection({
   widget: DashboardWidgetDto
   onAdd: (categoryId: string) => void
 }) {
-  const isOn = useModules()
   const chosen = widget.categoryIds ?? null
   const budgets = useQuery(budgetsQuery(chosen !== null))
   const { data } = budgets
@@ -75,7 +72,6 @@ export function BudgetsSection({
           onPress={() => onAdd(line.categoryId)}
         />
       ))}
-      {isOn('shared-budget') && <SharedBudgets />}
     </View>
   )
 }

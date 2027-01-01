@@ -469,7 +469,7 @@ describe('notification labels', () => {
     const listed = [...source.matchAll(/^ {2}(\w+): later\(/gm)].map(
       (match) => match[1],
     )
-    expect(listed).toHaveLength(31)
+    expect(listed).toHaveLength(30)
     expect(Object.keys(KIND_WORDS).sort()).toEqual(listed.sort())
   })
 })

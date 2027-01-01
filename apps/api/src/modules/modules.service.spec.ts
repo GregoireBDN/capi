@@ -67,14 +67,14 @@ describe('the module registry (@capi/shared/modules)', () => {
     const off = moduleStates(
       Object.fromEntries(MODULE_IDS.map((id) => [id, false])),
     )
-    const on = switchModule(off, 'shared-budget', true)
-    expect(on['shared-budget']).toBe(true)
+    const on = switchModule(off, 'fuel', true)
+    expect(on['fuel']).toBe(true)
     expect(on['shared-expenses']).toBe(true)
     expect(on.envelopes).toBe(false)
     const back = switchModule(on, 'shared-expenses', false)
-    expect(back['shared-budget']).toBe(false)
+    expect(back['fuel']).toBe(false)
     expect(back['shared-expenses']).toBe(false)
-    expect(dependentsOf('shared-expenses')).toEqual(['shared-budget', 'fuel'])
+    expect(dependentsOf('shared-expenses')).toEqual(['fuel'])
   })
 
   it('lists each page, card, notification kind and tool once', () => {
@@ -213,12 +213,12 @@ describe.skipIf(!process.env.DATABASE_URL)('ModulesService (#980)', () => {
 
   it('switches a module and what it carries, and keeps them', async () => {
     await inRollback(async (modules, tx, owner) => {
-      const on = await modules.switch(owner, 'shared-budget', true)
-      expect(on.changed).toEqual(['shared-expenses', 'shared-budget'])
+      const on = await modules.switch(owner, 'fuel', true)
+      expect(on.changed).toEqual(['shared-expenses', 'fuel'])
       const off = await modules.switch(owner, 'shared-expenses', false)
-      expect(off.changed).toEqual(['shared-expenses', 'shared-budget'])
+      expect(off.changed).toEqual(['shared-expenses', 'fuel'])
       await tx.execute(sql`set constraints all immediate`)
-      expect(await moduleIsOn(tx, owner, 'shared-budget')).toBe(false)
+      expect(await moduleIsOn(tx, owner, 'fuel')).toBe(false)
       expect(await modules.switch(owner, 'envelopes', false)).toMatchObject({
         changed: [],
       })
@@ -260,9 +260,7 @@ describe.skipIf(!process.env.DATABASE_URL)('ModulesService (#980)', () => {
   it('refuses a module on with what it depends on off', async () => {
     await inRollback(async (_modules, tx) => {
       await refused(tx, (n) =>
-        n
-          .insert(userModulesTable)
-          .values({ module: 'shared-budget', enabled: true }),
+        n.insert(userModulesTable).values({ module: 'fuel', enabled: true }),
       )
       await switchEveryModuleOn(tx)
       await tx.execute(sql`set constraints all immediate`)

@@ -26,7 +26,6 @@ import { ImportProfilesService } from '#/imports/profiles/import-profiles.servic
 import { DocumentReaders } from '#/imports/readers/document-readers'
 import { restoreAbsorbedManual } from '#/imports/undo/import-undo'
 import { deletePaymentsOfShares } from '#/owed'
-import { SharedBudgetsService } from '#/shared-budgets'
 import { periodOf, toParsedRow } from '#/imports/preview/build-preview'
 import { classifyLines } from '#/imports/preview/classify-lines'
 import type { CommitImportDto } from './dto/commit-import.dto'
@@ -88,7 +87,6 @@ export class ImportsService {
     private readonly profilesService: ImportProfilesService,
     // Optional so the service can be built without it (tests, scripts).
     @Optional() private readonly recurringService?: RecurringService,
-    @Optional() private readonly sharedBudgets?: SharedBudgetsService,
     // Documents other domains read (a payslip): `identify` asks them; what
     // other domains do after a commit (« Toujours régler d'avance », #1070).
     @Optional() private readonly documents?: DocumentReaders,
@@ -230,8 +228,8 @@ export class ImportsService {
       )
       await afterInsert(
         tx,
-        { id, dto, preview, toInsert, insertedIds },
-        { sharedBudgets: this.sharedBudgets, hooks: this.afterImport },
+        { id, dto, preview, insertedIds },
+        { hooks: this.afterImport },
       )
       if (preview.statementNumberHash) {
         await learnStatementNumber(

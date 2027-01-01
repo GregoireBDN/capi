@@ -11,7 +11,6 @@ import {
   lineNotes,
   linePaid,
   receivedShare,
-  sharedCategoryIds,
   shortAmount,
   usedShare,
 } from './budget'
@@ -141,24 +140,6 @@ describe('the big figure', () => {
       targetCents: 45000,
       spentCents: 12000,
       remainingCents: 33000,
-    })
-  })
-  it('counts a category that fills a shared line there, never twice', () => {
-    const shared = [
-      {
-        lines: [{ categoryIds: ['courses'] }],
-        totals: {
-          targetCents: 70000,
-          spentCents: 20000,
-          remainingCents: 50000,
-        },
-      },
-    ]
-    expect([...sharedCategoryIds(shared)]).toEqual(['courses'])
-    expect(budgetTotals(month, shared)).toEqual({
-      targetCents: 75000,
-      spentCents: 22000,
-      remainingCents: 53000,
     })
   })
 })

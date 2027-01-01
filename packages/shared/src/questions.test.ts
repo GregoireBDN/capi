@@ -17,8 +17,6 @@ const ALL: Question[] = [
   QUESTIONS.unlinkContact('Alex'),
   QUESTIONS.stopCharge('Loyer', true),
   QUESTIONS.stopCharge('Loyer', false),
-  QUESTIONS.sharedLine('Loyer', 'septembre 2026'),
-  QUESTIONS.leaveSharedBudget('Alex'),
   QUESTIONS.stopCarShare(),
   QUESTIONS.value('la valeur', '30 sept. 2026'),
   QUESTIONS.statement('30 sept. 2026'),
