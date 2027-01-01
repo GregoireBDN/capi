@@ -28,6 +28,7 @@ const data: IntegrityDto = {
       asset: null,
       quantity: null,
       readQuantity: null,
+      merge: null,
     },
     {
       check: 'totals',
@@ -41,6 +42,7 @@ const data: IntegrityDto = {
       asset: null,
       quantity: null,
       readQuantity: null,
+      merge: null,
     },
   ],
 }
