@@ -1,4 +1,4 @@
-import { cn, FieldError, IconDisc, OptionRow } from '@capi/ui'
+import { FieldError, IconDisc, OptionRow } from '@capi/ui'
 import { UserRoundIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { AccountDto, TransactionDto } from '#/api/types.gen'
@@ -170,14 +170,10 @@ export function ManualDetailsStep({
   return (
     <div
       data-sheet-scroll=""
-      className={cn(
-        'min-h-0 flex-1 space-y-5 overflow-x-hidden overscroll-contain px-4 pt-4 pb-6',
-        // The month open takes the whole step, nothing to scroll (#398).
-        pickingDay ? 'flex flex-col overflow-y-hidden' : 'overflow-y-auto',
-      )}
+      className="min-h-0 flex-1 space-y-5 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pt-4 pb-6"
     >
       {!pickingDay && recap}
-      <div className={cn('space-y-1', pickingDay && 'min-h-0 flex-1')}>
+      <div className="space-y-1">
         <DayStrip
           value={date}
           onChange={onDateChange}

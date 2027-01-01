@@ -20,7 +20,7 @@ import { afterInvestmentChanged, dividendsQuery } from './queries'
 
 /**
  * A PEA's own facts (ADR 0006 § 7), rows of its summary card (#1340): what
- * the ceiling still takes, the 5-year date, and its opening day. The opening day's line opens the iPhone's calendar itself (#1281):
+ * the ceiling still takes, the 5-year date, and its opening day. The opening day's line opens the calendar itself (#1281):
  * a day picked is saved at once.
  */
 export function PeaFacts({

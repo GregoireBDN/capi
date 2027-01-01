@@ -41,8 +41,8 @@ describe('DateField (#488)', () => {
     const weekdays = document.querySelectorAll('.rdp-weekday')
     expect(weekdays[0]).toHaveAttribute('aria-label', 'lundi')
     expect(
-      screen.getByRole('combobox', { name: 'Choisir le mois' }),
-    ).toHaveDisplayValue('nov.')
+      screen.getByRole('button', { name: 'Novembre 2026, changer de mois' }),
+    ).toBeInTheDocument()
     expect(document.activeElement).toHaveAccessibleName(
       /samedi 7 novembre 2026/,
     )
@@ -89,9 +89,7 @@ describe('DateField (#488)', () => {
     expect(day('2026-11-03')).toBeEnabled()
     expect(day('2026-11-13')).toBeEnabled()
     expect(day('2026-11-14')).toBeDisabled()
-    expect(
-      screen.getByRole('button', { name: 'Aller au mois suivant' }),
-    ).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByRole('button', { name: 'Mois suivant' })).toBeDisabled()
   })
 
   it('picks today in Europe/Paris with « Aujourd’hui », whatever the hour', async () => {

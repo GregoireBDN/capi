@@ -8,6 +8,7 @@ import { useTheme } from '#/lib/theme'
 import { BalanceCurve } from '#/accounts/BalanceCurve'
 import { BigFigure } from '#/ui/BigFigure'
 import { Card } from '#/ui/Card'
+import { DayCard } from '#/ui/DayGrid'
 import { Legend } from '#/ui/Legend'
 import { TouchBars } from '#/ui/TouchBars'
 import { TouchCurve } from '#/ui/TouchCurve'
@@ -141,10 +142,13 @@ export function Curves() {
 
 const MARKS = ['done', 'done', 'warning', 'waiting', 'add'] as const
 
+const TODAY = `${NOW}-16`
+
 export function Calendars() {
   const theme = useTheme()
   const [month, setMonth] = useState(NOW)
   const [chosen, setChosen] = useState<string | null>(null)
+  const [day, setDay] = useState(`${NOW}-12`)
   const picker = {
     month,
     current: NOW,
@@ -163,6 +167,9 @@ export function Calendars() {
         <InHeader.Provider value="name">
           <MonthKey {...picker} />
         </InHeader.Provider>
+      </Shown>
+      <Shown title="Choisir un jour">
+        <DayCard value={day} today={TODAY} max={TODAY} onPick={setDay} />
       </Shown>
       <Shown title="Année en anneaux">
         <YearCalendar

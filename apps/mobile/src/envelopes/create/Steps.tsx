@@ -1,4 +1,3 @@
-import DateTimePicker from '@react-native-community/datetimepicker'
 import {
   Calendar,
   CalendarClock,
@@ -6,7 +5,7 @@ import {
   Infinity as InfinityIcon,
   Target,
 } from 'lucide-react-native'
-import { Platform, View } from 'react-native'
+import { View } from 'react-native'
 import { centsToInput } from '@capi/shared/amounts'
 import { NAME_MAX, WHEN_CHOICES } from '@capi/shared/envelope-steps'
 import type { Step, When } from '@capi/shared/envelope-steps'
@@ -16,7 +15,7 @@ import {
   formatCents,
   formatWholeEuros,
 } from '@capi/shared/money'
-import { fromLocalDate, toLocalDate } from '#/lib/days'
+import { DayCard } from '#/ui/DayGrid'
 import { haptic } from '#/lib/haptics'
 import { categoryIcon } from '#/lib/icons'
 import { useTheme } from '#/lib/theme'
@@ -229,27 +228,12 @@ export function WhenStep({ envelope }: { envelope: NewEnvelope }) {
         />
       </Card>
       {draft.when === 'date' && (
-        <Card style={{ padding: 8 }}>
-          {Platform.OS === 'web' ? (
-            <T size={20} weight={600} style={{ padding: 10 }}>
-              {formatCalendarDate(draft.date)}
-            </T>
-          ) : (
-            <DateTimePicker
-              mode="date"
-              display={Platform.OS === 'ios' ? 'inline' : 'default'}
-              locale="fr-FR"
-              accentColor={theme.primary}
-              themeVariant={theme.dark ? 'dark' : 'light'}
-              minimumDate={toLocalDate(today)}
-              value={toLocalDate(draft.date)}
-              onChange={(event, date) => {
-                if (event.type === 'set' && date)
-                  envelope.change({ date: fromLocalDate(date) })
-              }}
-            />
-          )}
-        </Card>
+        <DayCard
+          value={draft.date}
+          today={today}
+          min={today}
+          onPick={(date) => envelope.change({ date })}
+        />
       )}
     </>
   )
