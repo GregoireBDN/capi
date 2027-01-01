@@ -50,26 +50,24 @@ function YearReview() {
   const show = (next: number) => router.setParams({ year: String(next) })
   return (
     <Screen>
-      <View style={{ gap: 14 }}>
-        <PageHeader
-          title="Bilan"
-          icon={NotebookPen}
-          back={{ label: 'Menu', href: '/menu' }}
+      <PageHeader
+        title="Bilan"
+        icon={NotebookPen}
+        back={{ label: 'Menu', href: '/menu' }}
+      />
+      <Pinned>
+        <MonthKey
+          name={`Année ${shown}`}
+          month={null}
+          year={shown}
+          current={today}
+          max={today}
+          firstYear={Math.min(data?.years[0] ?? shown, shown)}
+          withData={new Set(months)}
+          onPick={(month) => switchReview(`/month-review?month=${month}`)}
+          onYear={show}
         />
-        <Pinned>
-          <MonthKey
-            name={`Année ${shown}`}
-            month={null}
-            year={shown}
-            current={today}
-            max={today}
-            firstYear={Math.min(data?.years[0] ?? shown, shown)}
-            withData={new Set(months)}
-            onPick={(month) => switchReview(`/month-review?month=${month}`)}
-            onYear={show}
-          />
-        </Pinned>
-      </View>
+      </Pinned>
       {!data &&
         (review.isError ? (
           <LoadError

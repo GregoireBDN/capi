@@ -1,3 +1,4 @@
+import { FLOW_TITLE } from '@capi/shared/money-flow'
 import { useQuery } from '@tanstack/react-query'
 import type { MoneyFlowBlockKey } from '#/api/types.gen'
 import { PageHeader, PageTile } from '#/components/app-shell'
@@ -32,7 +33,7 @@ export function MoneyFlowBlockPage({
     <div className="@container space-y-4 pb-4">
       <PageHeader
         title={look.name}
-        back={{ label: 'Répartition', to: ROUTES.moneyFlow, search: { month } }}
+        back={{ label: FLOW_TITLE, to: ROUTES.moneyFlow, search: { month } }}
         leading={<PageTile icon={<Icon />} back />}
         description={
           <MonthTitleLabel month={month} onMonthChange={onMonthChange} />

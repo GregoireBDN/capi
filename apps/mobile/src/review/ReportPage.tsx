@@ -26,7 +26,7 @@ import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { Meter } from '#/ui/Meter'
 import { T, TIGHT_TEXT } from '#/ui/T'
-import { CategoryDisc } from './Categories'
+import { CategoryDisc } from './CategoryDisc'
 import { Block, Line, Words } from './Lines'
 
 const percent = new Intl.NumberFormat('fr-FR', {

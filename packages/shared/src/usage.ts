@@ -31,7 +31,7 @@ export const USAGE_SCREENS = {
   owed: 'Remboursements',
   reviews: 'Bilans',
   forecast: 'Prévision',
-  flow: 'Répartition',
+  flow: 'Où va l’argent',
   salary: 'Salaire',
   documents: 'Documents',
   todo: 'À faire',

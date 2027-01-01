@@ -1,20 +1,5 @@
-import {
-  CountPill,
-  IconDisc,
-  ItemRow,
-  Sheet,
-  SheetContent,
-  useIsMobile,
-} from '@capi/ui'
-import {
-  CheckIcon,
-  FileUpIcon,
-  RepeatIcon,
-  ScaleIcon,
-  TagIcon,
-  TrendingUpIcon,
-} from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+import { Card, cn, Sheet, SheetContent, useIsMobile } from '@capi/ui'
+import { CheckIcon, ChevronRightIcon } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
@@ -28,7 +13,6 @@ import {
 import { MergePanel } from '#/components/operation-merge'
 import { SectionTitle } from '#/components/shared'
 import {
-  EstimatedValues,
   ImportsStep,
   InvestmentsStep,
   RecurringStep,
@@ -37,153 +21,171 @@ import {
 import type { FixProps } from './FixDetails'
 import { IntegrityHead, IntegrityStep } from './IntegrityStep'
 import type { IntegrityState, Merge } from './IntegrityStep'
+import { ROW, TEXT } from './row'
 import { useModuleOn } from '#/lib/modules'
-import { fixesLeft, fixLabel } from '@capi/shared/month-review'
-import type { Fix, FixKey } from '@capi/shared/month-review'
+import { FIX_TITLES } from '@capi/shared/month-review'
+import type { FixKey } from '@capi/shared/month-review'
+import { monthSteps, stepsTitle } from '@capi/shared/month-steps'
+import type { MonthStep } from '@capi/shared/month-steps'
 import { ROUTES } from '#/lib/routes'
 
-const FIX_ICONS: Record<FixKey, LucideIcon> = {
-  imports: FileUpIcon,
-  review_queue: TagIcon,
-  recurring: RepeatIcon,
-  investments: TrendingUpIcon,
-  integrity: ScaleIcon,
-}
-
 /**
- * `fixesLeft` as the owner sees them: none while the review has not answered,
- * and no « Abonnements » step while that module is off (ADR 0013 § 4, #984).
+ * `monthSteps` as the owner sees them: none while the review has not
+ * answered, and no « Abonnements » step while that module is off (ADR 0013
+ * § 4, #984).
  */
-export function useFixesLeft(
+export function useMonthSteps(
   review: MonthCloseDto | undefined,
   integrity: IntegrityState,
-): Fix[] {
+): MonthStep[] {
   const subscriptionsOn = useModuleOn('subscriptions')
-  return review ? fixesLeft(review, integrity, subscriptionsOn) : []
+  return review ? monthSteps(review, integrity, subscriptionsOn) : []
 }
 
+const TITLE_ID = 'month-steps-title'
+
 /**
- * « À régler »: one round icon per step left, its count on it; a tap opens
- * the step in a sheet. « Tout est en ordre » once none is left.
+ * « Avant de clôturer » (#1900): the month's steps as a list to tick, with
+ * the close key under them, last on the page. What is left says what to do
+ * (« Revoir 4 opérations ») and opens where it is fixed: its detail in a
+ * sheet, or its page when there is nothing to read first.
  */
 export function MonthFixes({
-  fixes,
+  steps,
   integrity,
+  children,
   ...props
-}: FixProps & { fixes: Fix[]; integrity: IntegrityState }) {
-  const [open, setOpen] = useState<Fix['key'] | null>(null)
+}: FixProps & {
+  steps: readonly MonthStep[]
+  integrity: IntegrityState
+  /** The close key. */
+  children: ReactNode
+}) {
+  const [open, setOpen] = useState(false)
+  // The step stays drawn while the sheet slides away.
+  const [shown, setShown] = useState<FixKey>('imports')
   const isMobile = useIsMobile()
-  const current = fixes.find((fix) => fix.key === open)
-
-  if (fixes.length === 0) {
-    return (
-      <section className="space-y-2">
-        <div className="card-surface rounded-card flex min-h-14 items-center gap-3 px-3 py-2.5">
-          <span className="bg-chart-delta-good grid size-10 shrink-0 place-items-center rounded-full text-white">
-            <CheckIcon aria-hidden className="size-[0.95rem]" strokeWidth={3} />
-          </span>
-          <p className="text-sm font-semibold">Tout est en ordre</p>
-        </div>
-        <EstimatedValues review={props.review} />
-      </section>
-    )
-  }
-
+  // A step done in its sheet closes it.
+  const left = steps.some((step) => step.key === shown && step.left)
   return (
-    <section aria-labelledby="month-fixes-title" className="space-y-1.5">
-      {/* E (owner, 2026-12-18): the title on the page, one card per step. */}
-      <SectionTitle id="month-fixes-title" title="À régler" />
-      <ul className="space-y-2">
-        {fixes.map((fix) => (
-          <li key={fix.key}>
-            {fix.link ? (
-              <FixRow fix={fix} month={props.review.month} />
-            ) : (
-              <FixRow fix={fix} onClick={() => setOpen(fix.key)} />
-            )}
-          </li>
-        ))}
-      </ul>
-      <EstimatedValues review={props.review} />
-
-      <Sheet
-        open={current !== undefined}
-        onOpenChange={(next) => !next && setOpen(null)}
-      >
+    <section aria-labelledby={TITLE_ID} className="space-y-1.5">
+      <SectionTitle id={TITLE_ID} title={stepsTitle(steps)} tight />
+      <Card className="gap-2 px-2 pt-2 pb-3">
+        <ul>
+          {steps.map((step) => (
+            <li key={step.key}>
+              <StepRow
+                step={step}
+                month={props.review.month}
+                onOpen={() => {
+                  setShown(step.key)
+                  setOpen(true)
+                }}
+              />
+            </li>
+          ))}
+        </ul>
+        <div className="flex px-1">{children}</div>
+      </Card>
+      <Sheet open={open && left} onOpenChange={setOpen}>
         <SheetContent side={editorSide(isMobile)} className="gap-0">
-          {current && (
-            // A merge takes the list's place: never a panel over a panel.
-            <PanelPages key={current.key} fits={!isMobile}>
-              {(turn) => (
-                <>
-                  {current.key === 'integrity' ? (
-                    <IntegrityHead integrity={integrity.data} />
-                  ) : (
-                    <EditorHeader title={current.title} />
-                  )}
-                  <SheetScroll className="space-y-3 px-4 pt-2 pb-6 text-sm">
-                    <FixBody
-                      fix={current.key}
-                      integrity={integrity}
-                      onMerge={(merge) =>
-                        turn((back) => (
-                          <MergePanel {...merge} onBack={back} onDone={back} />
-                        ))
-                      }
-                      {...props}
-                    />
-                  </SheetScroll>
-                </>
-              )}
-            </PanelPages>
-          )}
+          {/* A merge takes the list's place: never a panel over a panel. */}
+          <PanelPages key={shown} fits={!isMobile}>
+            {(turn) => (
+              <>
+                {shown === 'integrity' ? (
+                  <IntegrityHead integrity={integrity.data} />
+                ) : (
+                  <EditorHeader title={FIX_TITLES[shown]} />
+                )}
+                <SheetScroll className="space-y-3 px-4 pt-2 pb-6 text-sm">
+                  <FixBody
+                    fix={shown}
+                    integrity={integrity}
+                    onMerge={(merge) =>
+                      turn((back) => (
+                        <MergePanel {...merge} onBack={back} onDone={back} />
+                      ))
+                    }
+                    {...props}
+                  />
+                </SheetScroll>
+              </>
+            )}
+          </PanelPages>
         </SheetContent>
       </Sheet>
     </section>
   )
 }
 
-/** A step left: its card, its icon on a pale orange disc, its count at the end. */
-function FixRow({
-  fix,
-  onClick,
+/** The circle of a step: empty while it is left, a white tick once done. */
+function Tick({ done }: { done: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'grid size-6 shrink-0 place-items-center rounded-full',
+        done
+          ? 'bg-primary text-primary-foreground'
+          : 'border-primary/30 border-2',
+      )}
+    >
+      {done && <CheckIcon className="size-3.5" strokeWidth={3.5} />}
+    </span>
+  )
+}
+
+/** A step: done, a quiet line; left, a way to where it is fixed. */
+function StepRow({
+  step: { words, left },
   month,
+  onOpen,
 }: {
-  fix: Fix
-  onClick?: () => void
-  month?: string
+  step: MonthStep
+  month: string
+  onOpen: () => void
 }) {
-  const label = fixLabel(fix)
-  const Icon = FIX_ICONS[fix.key]
-  const row = {
-    variant: 'card' as const,
-    'data-fix': fix.key,
-    'aria-label': label,
-    leading: (
-      <IconDisc color="var(--chart-over)" tone="tint" size="lg">
-        <Icon />
-      </IconDisc>
-    ),
-    title: fix.short,
-    trailing: fix.count !== null && fix.count > 0 && (
-      <CountPill aria-hidden value={fix.count} label={fix.title} />
-    ),
-  }
-  if (fix.link === 'review' && month) {
+  const line = cn(ROW, TEXT, 'w-full text-left')
+  if (!left)
     return (
-      <ItemRow asChild {...row}>
-        <Link to={ROUTES.transactions} search={{ review: true, month }} />
-      </ItemRow>
+      <div className={cn(line, 'text-muted-foreground hover:bg-transparent')}>
+        <Tick done />
+        {words}
+        <span className="sr-only">, fait</span>
+      </div>
     )
-  }
-  if (fix.link === 'subscriptions') {
+  const inner = (
+    <>
+      <Tick done={false} />
+      <span className="min-w-0 flex-1 font-medium">{words}</span>
+      <ChevronRightIcon
+        aria-hidden
+        className="text-muted-foreground size-4 shrink-0"
+      />
+    </>
+  )
+  if (left.link === 'review')
     return (
-      <ItemRow asChild {...row}>
-        <Link to={ROUTES.subscriptions} />
-      </ItemRow>
+      <Link
+        to={ROUTES.transactions}
+        search={{ review: true, month }}
+        className={line}
+      >
+        {inner}
+      </Link>
     )
-  }
-  return <ItemRow {...row} onClick={onClick} />
+  if (left.link === 'subscriptions')
+    return (
+      <Link to={ROUTES.subscriptions} className={line}>
+        {inner}
+      </Link>
+    )
+  return (
+    <button type="button" className={line} onClick={onOpen}>
+      {inner}
+    </button>
+  )
 }
 
 function FixBody({
@@ -192,7 +194,7 @@ function FixBody({
   onMerge,
   ...props
 }: FixProps & {
-  fix: Fix['key']
+  fix: FixKey
   integrity: IntegrityState
   onMerge: (merge: Merge) => void
 }): ReactNode {

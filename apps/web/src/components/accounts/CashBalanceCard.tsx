@@ -1,11 +1,6 @@
 import { maskAmount } from '@capi/ui/lib/discreet'
 import { AnswerFigure, Button, cn, EmptyState, Skeleton } from '@capi/ui'
-import {
-  ArrowLeftRightIcon,
-  FileUpIcon,
-  PlusIcon,
-  TriangleAlertIcon,
-} from 'lucide-react'
+import { ArrowLeftRightIcon, FileUpIcon, PlusIcon } from 'lucide-react'
 import type {
   AccountDto,
   AccountMonthFlowsDto,
@@ -15,11 +10,12 @@ import { FlowBar } from '#/components/shared'
 import type { CurvePoint } from '#/components/shared'
 import { useState } from 'react'
 import { BalanceCurve } from './BalanceCurve'
+import { QuietMonth } from './QuietMonth'
 import { formatMonth } from '@capi/shared/calendar'
 import { formatCents, formatSignedWholeEuros } from '@capi/shared/money'
 import {
   balancePoints,
-  outOfDateWords,
+  missingStatement,
   upToLabel,
 } from '@capi/shared/account-page'
 
@@ -49,6 +45,7 @@ export function BalanceCard({
   const upTo = upToLabel(account, history, year)
   const points = balancePoints(account, history, year)
   const touched = active === null ? undefined : points[active]
+  const why = missingStatement(history, today)
 
   // On the page, never in a card (E, « Sans cartes en haut », #1093).
   return (
@@ -107,18 +104,15 @@ export function BalanceCard({
                   : formatCents(account.balanceCents)
             }
           >
-            {!loading && (
-              <OutOfDate
-                history={history}
-                today={today}
-                writable={writable}
-                onImport={onImport}
-              />
-            )}
             <BalanceCurve
               points={points}
               active={active}
               onActive={setActive}
+              gap={
+                !loading && why !== null
+                  ? { why, onImport: writable ? onImport : undefined }
+                  : null
+              }
             />
           </AnswerFigure>
           {flows && flows.period.status !== 'empty' && (
@@ -127,49 +121,6 @@ export function BalanceCard({
         </>
       )}
     </section>
-  )
-}
-
-/** A warning when the bank data stops before the previous month's end. */
-function OutOfDate({
-  history,
-  today,
-  writable,
-  onImport,
-}: {
-  history: BalanceHistoryDto | undefined
-  today: string
-  writable: boolean
-  onImport: () => void
-}) {
-  const words = outOfDateWords(history, today)
-  if (!words) return null
-  const { imported } = words
-  return (
-    <div
-      role="status"
-      className="bg-warning/10 space-y-2 rounded-lg p-3 text-sm"
-    >
-      <p className="text-warning-foreground dark:text-warning flex items-start gap-2 font-medium">
-        <TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
-        <span>{words.title}</span>
-      </p>
-      {imported && (
-        <p className="text-muted-foreground text-xs">
-          Dernier import {imported}.
-        </p>
-      )}
-      {writable && (
-        <Button
-          size="sm"
-          className="w-full"
-          iconStart={<FileUpIcon />}
-          onClick={onImport}
-        >
-          Importer un relevé
-        </Button>
-      )}
-    </div>
   )
 }
 
@@ -218,42 +169,41 @@ function BalanceAside({
 /**
  * Money in and out of the month, transfers included, as the dashboard's
  * talking bar (the owner, 2026-12-18: « sans visuel, c'est dur à lire »):
- * the month and its change above it.
+ * the month and its change above it. Without any operation, the sleeping
+ * pig (#1903).
  */
 function MonthFlows({ flows }: { flows: AccountMonthFlowsDto }) {
   const { period } = flows
   const month = formatMonth(period.month)
+  if (flows.count === 0)
+    return (
+      <section aria-label={`Mouvements de ${month.toLowerCase()}`}>
+        <QuietMonth month={period.month} />
+      </section>
+    )
   return (
     <section aria-label={`Mouvements de ${month.toLowerCase()}`}>
       <h3 className="text-muted-foreground flex items-baseline justify-between gap-3 px-1 text-xs font-medium">
         {month}
-        {flows.count > 0 && (
-          <span
-            className={cn(
-              'text-sm font-semibold whitespace-nowrap tabular-nums',
-              flows.netCents > 0 && 'text-chart-delta-good',
-              flows.netCents < 0 && 'text-chart-delta-bad',
-            )}
-          >
-            <span className="sr-only">Variation </span>
-            {signed(flows.netCents)}
-          </span>
-        )}
+        <span
+          className={cn(
+            'text-sm font-semibold whitespace-nowrap tabular-nums',
+            flows.netCents > 0 && 'text-chart-delta-good',
+            flows.netCents < 0 && 'text-chart-delta-bad',
+          )}
+        >
+          <span className="sr-only">Variation </span>
+          {signed(flows.netCents)}
+        </span>
       </h3>
-      {flows.count === 0 ? (
-        <p className="text-muted-foreground px-1 text-sm">
-          Aucune opération ce mois-ci.
-        </p>
-      ) : (
-        <dl>
-          <FlowBar
-            inCents={flows.inCents}
-            outCents={Math.abs(flows.outCents)}
-            inLabel="Entrées"
-            outLabel="Sorties"
-          />
-        </dl>
-      )}
+      <dl>
+        <FlowBar
+          inCents={flows.inCents}
+          outCents={Math.abs(flows.outCents)}
+          inLabel="Entrées"
+          outLabel="Sorties"
+        />
+      </dl>
     </section>
   )
 }

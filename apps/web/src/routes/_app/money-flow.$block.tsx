@@ -1,3 +1,4 @@
+import { FLOW_TITLE } from '@capi/shared/money-flow'
 import { checkedSearch } from '#/lib/checked-search'
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import {
@@ -15,7 +16,7 @@ export const Route = createFileRoute('/_app/money-flow/$block')({
   beforeLoad: ({ params }) => {
     if (!isBlockKey(params.block)) throw notFound()
   },
-  head: () => ({ meta: [{ title: 'Répartition · Capi' }] }),
+  head: () => ({ meta: [{ title: `${FLOW_TITLE} · Capi` }] }),
   component: MoneyFlowBlockRoute,
 })
 

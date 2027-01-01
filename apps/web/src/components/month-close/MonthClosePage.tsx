@@ -1,5 +1,4 @@
 import { QUESTIONS } from '@capi/shared/questions'
-import { SharedBudgetsCardIfOn } from '#/components/shared-budget'
 import {
   Button,
   ConfirmDialog,
@@ -22,19 +21,20 @@ import type {
   MonthCloseDto,
   UpdateMonthCloseDto,
 } from '#/api/types.gen'
-import { AskCard } from '#/components/access'
+import { AskQuestion, useConnectedOnceRead } from '#/components/access'
 import { useNavigate } from '@tanstack/react-router'
 import { ROUTES } from '#/lib/routes'
 import { menuPageLead, PageHeader } from '#/components/app-shell'
 import { MonthTitleLabel } from '#/components/month'
 import { EditorHeader, editorSide, SheetScroll } from '#/components/sheets'
-import { MoneyFlowLink } from '#/components/money-flow'
 import { closeKey } from '@capi/shared/month-review'
 import { useModules } from '#/lib/modules'
 import { LoadError } from '#/components/errors'
-import { MonthBudget, TopCategories } from './MonthAnswer'
-import { SavingsGap } from './SavingsGap'
-import { useFixesLeft, MonthFixes } from './MonthFixes'
+import { MonthFixes, useMonthSteps } from './MonthFixes'
+import { MonthBudget } from './MonthBudget'
+import { MonthInvestments } from './MonthInvestments'
+import { MonthSpending } from './MonthSpending'
+import { ClosedBadge, MonthTop } from './MonthTop'
 import { Changes, MonthReport } from './MonthReport'
 import { MonthNote } from './MonthNote'
 import { dropDraft, monthWrites, noteToClose } from './month-note'
@@ -65,11 +65,12 @@ function PageSkeleton() {
 type PageSheet = 'report' | 'changes' | null
 
 /**
- * « Bilan du mois » (#541, the owner's « La réponse d'abord »): the month's
- * answer first (saved, income and expenses, the budget), then only what is
- * left to fix as round icons opening their sheet, the largest categories,
- * and « Clôturer » (one tap when nothing is left) or « Rouvrir ». One column
- * on every screen.
+ * « Bilan du mois » (#541, redrawn by #1900, the owner: « faut moins que ça
+ * soit extravagant »): what the month set aside and its thick bar, the steps
+ * left behind one pill, then plain white lists (the spending beside the
+ * month before, the estimated investments), the budget, the note, and
+ * « Clôturer » (one tap when nothing is left) or « Rouvrir ». One blue, one
+ * column on every screen.
  */
 export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
   const queryClient = useQueryClient()
@@ -123,10 +124,12 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
     isError: integrity.isError,
     refetch: () => void integrity.refetch(),
   }
-  const fixes = useFixesLeft(data, integrityState)
-  const left = fixes.length
+  const steps = useMonthSteps(data, integrityState)
+  const left = steps.filter((step) => step.left).length
   const report = data ? (data.closedReport ?? data.report) : null
   const yearEntry = useYearEntry()
+  // Read with the month, so that its question never pushes the page down.
+  useConnectedOnceRead()
 
   return (
     <div className="@container space-y-4 pb-4">
@@ -154,59 +157,48 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
 
       {data && report && (
         <>
-          <SavingsGap
+          <MonthTop
             report={report}
-            closed={data.status === 'closed'}
             period={data.period}
-          />
-          {/* The assistant, one row under the answer. */}
-          <AskCard phrase="month-review" context={{ month }} />
+            state={data.status === 'closed' && <ClosedBadge />}
+          >
+            <AskQuestion phrase="month-review" context={{ month }} />
+          </MonthTop>
+          {data.status === 'closed' && data.changes.length > 0 && (
+            <Button
+              variant="warning"
+              outline
+              className="w-full"
+              iconStart={<TriangleAlertIcon />}
+              onClick={() => setSheet('changes')}
+            >
+              Modifié depuis la clôture
+            </Button>
+          )}
+          <MonthSpending report={report} onShowAll={() => setSheet('report')} />
+          <MonthInvestments review={data} />
           <MonthBudget report={report} />
+          <MonthNote review={data} onSaved={store} />
 
-          {data.status === 'open' ? (
+          {/* Last on the page, as in the app (#1550). */}
+          {data.status === 'closed' ? (
+            <Button
+              variant="secondary"
+              className="min-h-12 w-full"
+              iconStart={<LockOpenIcon />}
+              loading={reopen.isPending}
+              onClick={() => reopen.mutate()}
+            >
+              Rouvrir
+            </Button>
+          ) : (
             <MonthFixes
-              fixes={fixes}
+              steps={steps}
               integrity={integrityState}
               review={data}
               saving={update.isPending}
               onAcknowledge={acknowledge}
-            />
-          ) : (
-            data.changes.length > 0 && (
-              <Button
-                variant="warning"
-                outline
-                className="w-full"
-                iconStart={<TriangleAlertIcon />}
-                onClick={() => setSheet('changes')}
-              >
-                Modifié depuis la clôture
-              </Button>
-            )
-          )}
-
-          <TopCategories
-            report={report}
-            month={month}
-            onShowAll={() => setSheet('report')}
-          />
-          <MoneyFlowLink month={month} />
-          <SharedBudgetsCardIfOn month={month} />
-          <MonthNote review={data} onSaved={store} />
-
-          {/* The key alone, last on the page, as in the app (#1550). */}
-          <div className="flex">
-            {data.status === 'closed' ? (
-              <Button
-                variant="secondary"
-                className="min-h-12 flex-1"
-                iconStart={<LockOpenIcon />}
-                loading={reopen.isPending}
-                onClick={() => reopen.mutate()}
-              >
-                Rouvrir
-              </Button>
-            ) : (
+            >
               <Button
                 variant={left === 0 && data.closable ? 'primary' : 'secondary'}
                 className="min-h-12 flex-1"
@@ -219,8 +211,8 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
               >
                 {closeKey(data, left).label}
               </Button>
-            )}
-          </div>
+            </MonthFixes>
+          )}
 
           <Sheet
             open={sheet !== null}

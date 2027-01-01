@@ -4,7 +4,6 @@ import {
   cleanNote,
   closeKey,
   monthCloseFailure,
-  monthLeft,
 } from './month-review'
 
 const category = {
@@ -73,18 +72,5 @@ describe('closing a month', () => {
     expect(monthCloseFailure(409)).toMatch(/a changé/)
     expect(monthCloseFailure(400)).toMatch(/Trop tôt/)
     expect(monthCloseFailure(500)).toBe('Ça n’a pas marché, réessayez')
-  })
-})
-
-describe('what a month left (#1868)', () => {
-  it('was set aside, or came from the savings', () => {
-    expect(monthLeft({ flow: { netCents: 12_000 } })).toEqual({
-      label: 'Mis de côté',
-      cents: 12_000,
-    })
-    expect(monthLeft({ flow: { netCents: -3_000 } })).toEqual({
-      label: 'Pris sur l’épargne',
-      cents: 3_000,
-    })
   })
 })

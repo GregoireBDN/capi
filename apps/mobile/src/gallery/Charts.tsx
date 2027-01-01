@@ -5,6 +5,7 @@ import { formatSignedWholeEuros, formatWholeEuros } from '@capi/shared/money'
 import { formatMonth, shiftMonth } from '@capi/shared/calendar'
 import { monthShort, monthsOf } from '#/lib/months'
 import { useTheme } from '#/lib/theme'
+import { BalanceCurve } from '#/accounts/BalanceCurve'
 import { BigFigure } from '#/ui/BigFigure'
 import { Card } from '#/ui/Card'
 import { Legend } from '#/ui/Legend'
@@ -29,10 +30,10 @@ export function Curves() {
   const [point, setPoint] = useState<number | null>(null)
   const [month, setMonth] = useState<number | null>(null)
   const [net, setNet] = useState<number | null>(null)
-  const points = WORTH.map((euros, i) => ({
-    cents: euros * HUNDRED,
-    label: formatMonth(shiftMonth(NOW, i - WORTH.length + 1)),
-  }))
+  const points = WORTH.map((euros, i) => {
+    const own = shiftMonth(NOW, i - WORTH.length + 1)
+    return { month: own, cents: euros * HUNDRED, label: formatMonth(own) }
+  })
   const shown = points[point ?? points.length - 1]
   const months = monthsOf(2026)
   const at = month ?? months.length - 1
@@ -62,6 +63,17 @@ export function Curves() {
             }}
           />
         </Card>
+      </Shown>
+      <Shown title="Relevé manquant">
+        <BalanceCurve
+          points={points}
+          active={point}
+          onActive={setPoint}
+          gap={{
+            why: 'les opérations s’arrêtent au 12 oct.',
+            onImport: () => undefined,
+          }}
+        />
       </Shown>
       <Shown title="Barres">
         <Card style={{ padding: 16, gap: 14 }}>
