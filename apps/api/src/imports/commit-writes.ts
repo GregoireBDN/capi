@@ -6,6 +6,7 @@ import {
 import { and, eq, gt, inArray, isNull, lte, ne, or } from 'drizzle-orm'
 import { withSettledShares } from '#/owed'
 import { currentDedupeKey } from '#/common/encryption/user-text'
+import { reattachFuel } from '#/database/reattach-fuel'
 import {
   accountsTable,
   importsTable,
@@ -274,6 +275,11 @@ export async function insertRows(
     if (manualRow) replacing.set(row.dedupeHash, manualRow)
   }
   const insertedIds: string[] = []
+  const absorbing: {
+    id: string
+    absorbed: StoredManualExpense
+    bank: PreviewRow
+  }[] = []
   for (let start = 0; start < values.length; start += INSERT_CHUNK_SIZE) {
     const written = await tx
       .insert(transactionsTable)
@@ -290,8 +296,16 @@ export async function insertRows(
       const absorbed = replacing.get(row.dedupeHash)
       if (absorbed === undefined) continue
       const bank = toInsert.find((r) => r.dedupeHash === row.dedupeHash)!
-      await moveAbsorbed(tx, absorbed, { ...bank, id: row.id })
+      absorbing.push({ id: row.id, absorbed, bank })
     }
+  }
+  // Together, before each row's own moves: see `reattachFuel`.
+  await reattachFuel(
+    tx,
+    absorbing.map(({ id, absorbed }) => ({ fromId: absorbed.id, toId: id })),
+  )
+  for (const { id, absorbed, bank } of absorbing) {
+    await moveAbsorbed(tx, absorbed, { ...bank, id })
   }
   return insertedIds
 }
