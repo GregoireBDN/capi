@@ -147,6 +147,8 @@ export const JOURNAL_ROUTES: Readonly<Record<string, Describe>> = {
   }),
   'PATCH /api/transactions/:id': onPath('transactions', 'changed'),
   'PATCH /api/transactions/manual/:id': onPath('transactions', 'changed'),
+  // The bank row kept, which took the expected charge's place.
+  'POST /api/transactions/:id/merge': answered('transactions', 'changed'),
   'PUT /api/transactions/:id/splits': onPath('transactions', 'split'),
   'POST /api/transactions/manual': answered('transactions', 'added'),
   'POST /api/transactions/bulk-update': ({ body, result }) => {

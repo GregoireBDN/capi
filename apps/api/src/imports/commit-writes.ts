@@ -4,7 +4,6 @@ import {
   NotFoundException,
 } from '@nestjs/common'
 import { and, eq, gt, inArray, isNull, lte, ne, or } from 'drizzle-orm'
-import { reattach } from '#/database/reattach'
 import { withSettledShares } from '#/owed'
 import { currentDedupeKey } from '#/common/encryption/user-text'
 import {
@@ -13,7 +12,6 @@ import {
   type InsertTransaction,
   recurringItemsTable,
   type SelectImport,
-  transactionSplitsTable,
   transactionsTable,
 } from '#/database/schema'
 import { isKeyedDedupeHash } from '#/imports/dedupe/dedupe'
@@ -26,6 +24,7 @@ import {
 } from '#/imports/preview/preview.types'
 import {
   missingExpected,
+  presentExpected,
   reconcileManualExpenses,
   unmatchedInPeriod,
 } from '#/imports/reconcile/manual-match'
@@ -34,8 +33,7 @@ import {
   type StoredManualExpense,
 } from '#/imports/reconcile/manual-match.repository'
 import {
-  adoptBankRowKey,
-  joinExpectedSeries,
+  moveAbsorbed,
   PREPAID_SUGGESTION_MIN_CENTS,
   prepaidSuggestions,
   seriesMerchantKey,
@@ -198,11 +196,18 @@ export async function rowsForCommit(
           ruleSet: await rules.loadRuleSet(),
         })
   const reconciled = await reconcileManual(tx, record, {
+    inFile: preview.rows,
     toInsert,
     unlinked: apart,
   })
   return { ...written, toInsert, ...reconciled }
 }
+
+const matchable = (row: PreviewRow) => ({
+  ...row,
+  // The key of its recurring series (#773).
+  merchantKey: seriesMerchantKey(row.rawLabel, row.amountCents),
+})
 
 /**
  * The manual expenses of the period, locked, and the ones a `new` row
@@ -213,9 +218,14 @@ export async function reconcileManual(
   tx: Tx,
   record: SelectImport,
   {
+    inFile,
     toInsert,
     unlinked: apart,
-  }: { toInsert: PreviewRow[]; unlinked: ReturnType<typeof unlinked> },
+  }: {
+    inFile: readonly PreviewRow[]
+    toInsert: PreviewRow[]
+    unlinked: ReturnType<typeof unlinked>
+  },
 ) {
   const manual =
     record.periodStart && record.periodEnd
@@ -228,60 +238,24 @@ export async function reconcileManual(
         )
       : []
   const manualById = new Map(manual.map((m) => [m.id, m]))
-  const matches = reconcileManualExpenses(
-    toInsert.map((row) =>
-      row.status === 'new' && !apart.indexes.has(row.index)
-        ? {
-            ...row,
-            // The key of its recurring series (#773).
-            merchantKey: seriesMerchantKey(row.rawLabel, row.amountCents),
-          }
-        : null,
-    ),
-    manual,
-    { excluded: apart.manualIds },
+  const rows = toInsert.map((row) =>
+    row.status === 'new' && !apart.indexes.has(row.index)
+      ? matchable(row)
+      : null,
   )
+  const matches = reconcileManualExpenses(rows, manual, {
+    excluded: apart.manualIds,
+  })
   const replaced: Replaced = new Map()
   toInsert.forEach((row, k) => {
     const match = matches[k]
     if (match) replaced.set(row.index, manualById.get(match.id)!)
   })
-  return { manual, replaced }
-}
-
-/**
- * The split of a manual transaction moves to its bank row (same amount, so
- * the parts still sum to it); an expected charge billed at another price
- * (#661) loses its split. What hangs on it follows too.
- */
-async function moveAbsorbed(
-  tx: Tx,
-  rowId: string,
-  { absorbed, bank }: { absorbed: StoredManualExpense; bank?: PreviewRow },
-) {
-  const manualId = absorbed.id
-  if (bank?.amountCents === absorbed.amountCents) {
-    await tx
-      .update(transactionSplitsTable)
-      .set({ transactionId: rowId })
-      .where(eq(transactionSplitsTable.transactionId, manualId))
+  return {
+    manual,
+    replaced,
+    present: presentExpected(inFile.map(matchable), manual, apart.manualIds),
   }
-  // What hangs on it follows (owed, envelopes, estimate lines).
-  await reattach(tx, manualId, rowId)
-  const expected = absorbed.expected
-  if (!expected || !bank) return
-  const { rawLabel, amountCents } = bank
-  // A subscription added by hand takes its first bank row's merchant
-  // (#914), so its next rows are its charges.
-  if (expected.byAmount) {
-    await adoptBankRowKey(tx, expected.recurringItemId, rawLabel, amountCents)
-  }
-  // A row worded otherwise than the subscription is still its charge (#1522).
-  await joinExpectedSeries(tx, expected.recurringItemId, {
-    id: rowId,
-    rawLabel,
-    amountCents,
-  })
 }
 
 /**
@@ -315,8 +289,8 @@ export async function insertRows(
     for (const row of written) {
       const absorbed = replacing.get(row.dedupeHash)
       if (absorbed === undefined) continue
-      const bank = toInsert.find((r) => r.dedupeHash === row.dedupeHash)
-      await moveAbsorbed(tx, row.id, { absorbed, bank })
+      const bank = toInsert.find((r) => r.dedupeHash === row.dedupeHash)!
+      await moveAbsorbed(tx, absorbed, { ...bank, id: row.id })
     }
   }
   return insertedIds
@@ -348,7 +322,12 @@ async function flagForReview(tx: Tx, ids: string[]) {
   await tx
     .update(transactionsTable)
     .set({ needsReview: true })
-    .where(inArray(transactionsTable.id, ids))
+    .where(
+      and(
+        inArray(transactionsTable.id, ids),
+        eq(transactionsTable.needsReview, false),
+      ),
+    )
 }
 
 /**
@@ -364,10 +343,20 @@ async function decideMissing(
   }: { start: string; end: string; manual: StoredManualExpense[] },
   {
     replacedIds,
+    present,
     decisions,
-  }: { replacedIds: Set<string>; decisions: readonly ExpectedDecisionDto[] },
+  }: {
+    replacedIds: Set<string>
+    present: ReadonlySet<string>
+    decisions: readonly ExpectedDecisionDto[]
+  },
 ) {
-  const missing = missingExpected(manual, replacedIds, start, end)
+  const missing = missingExpected(
+    manual,
+    new Set([...replacedIds, ...present]),
+    start,
+    end,
+  )
   const actions = new Map(decisions.map((d) => [d.transactionId, d.action]))
   // One carrying a share already repaid (an expected income, #967) is
   // kept: never removed implicitly (#438).
@@ -377,7 +366,10 @@ async function decideMissing(
       .filter((m) => (actions.get(m.id) ?? 'keep') !== 'keep')
       .map((m) => m.id),
   )
-  const flagged: string[] = []
+  // In the statement, yet replaced by no row: kept, merged by hand.
+  const flagged = manual
+    .filter((m) => present.has(m.id) && !replacedIds.has(m.id))
+    .map((m) => m.id)
   for (const m of missing) {
     const action = actions.get(m.id) ?? 'keep'
     if (action === 'end') await endExpected(tx, m.expected!)
@@ -399,14 +391,23 @@ export async function settleManualExpenses(
   { record, manual }: { record: SelectImport; manual: StoredManualExpense[] },
   {
     replaced,
+    present,
     decisions,
-  }: { replaced: Replaced; decisions: readonly ExpectedDecisionDto[] },
+  }: {
+    replaced: Replaced
+    present: ReadonlySet<string>
+    decisions: readonly ExpectedDecisionDto[]
+  },
 ): Promise<void> {
   const replacedIds = new Set([...replaced.values()].map((m) => m.id))
   const start = record.periodStart
   const end = record.periodEnd
   if (start && end) {
-    await decideMissing(tx, { start, end, manual }, { replacedIds, decisions })
+    await decideMissing(
+      tx,
+      { start, end, manual },
+      { replacedIds, present, decisions },
+    )
   }
   if (replacedIds.size > 0) {
     await tx

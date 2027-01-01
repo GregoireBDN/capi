@@ -50,7 +50,7 @@ const pairs = (
   rows: ReturnType<typeof row>[],
   charges: ReturnType<typeof charge>[],
 ) =>
-  matchExpected(rows, charges, 5).map((pair) => [
+  matchExpected(rows, charges, 5).pairs.map((pair) => [
     pair.row,
     charges[pair.manual].id,
   ])

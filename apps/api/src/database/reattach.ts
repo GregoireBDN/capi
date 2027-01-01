@@ -2,22 +2,45 @@ import { eq } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import type * as schema from '#/database/schema'
 import {
+  documentsTable,
   envelopeLinePaymentsTable,
   envelopeMovementsTable,
   receivableAdvancesTable,
   receivablePaymentsTable,
   receivablesTable,
+  transactionSplitsTable,
 } from '#/database/schema'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 
 /**
+ * A hand-entered row's split and what hangs on it (`reattach`) move to the
+ * bank row that replaces it: at import, when the row joins a subscription's
+ * series (#938), or merged by hand. The split moves at the same amount only
+ * (its parts sum to it); billed at another price (#661) it is lost.
+ */
+export async function moveToBankRow(
+  tx: Db | Tx,
+  manual: { id: string; amountCents: number },
+  bank: { id: string; amountCents: number },
+): Promise<void> {
+  if (manual.amountCents === bank.amountCents) {
+    await tx
+      .update(transactionSplitsTable)
+      .set({ transactionId: bank.id })
+      .where(eq(transactionSplitsTable.transactionId, manual.id))
+  }
+  await reattach(tx, manual.id, bank.id)
+}
+
+/**
  * Moves what hangs on a transaction to the row that replaces it (a manual
  * expense reconciled with its bank row, an import undone): what is owed on
- * it and the repayments linked to it (#359) or paid ahead with it (#1038), what an envelope paid of it or
- * carried with it (ADR 0008), and the estimate line it paid (#940). Splits
- * move by their own rule.
+ * it and the repayments linked to it (#359) or paid ahead with it (#1038),
+ * what an envelope paid of it or carried with it (ADR 0008), the estimate
+ * line it paid (#940) and its receipt (#889), unless the row has its own
+ * (one per operation). Splits move by their own rule.
  */
 export async function reattach(tx: Db | Tx, fromId: string, toId: string) {
   await tx
@@ -40,4 +63,13 @@ export async function reattach(tx: Db | Tx, fromId: string, toId: string) {
     .update(envelopeLinePaymentsTable)
     .set({ transactionId: toId })
     .where(eq(envelopeLinePaymentsTable.transactionId, fromId))
+  const [own] = await tx
+    .select({ id: documentsTable.id })
+    .from(documentsTable)
+    .where(eq(documentsTable.transactionId, toId))
+  if (own) return
+  await tx
+    .update(documentsTable)
+    .set({ transactionId: toId })
+    .where(eq(documentsTable.transactionId, fromId))
 }

@@ -1,12 +1,10 @@
 import { toEpochDay } from '#/common/calendar'
-import { normalizeLabel } from '#/common/labels/label'
-import {
-  significantTokens,
-  tokenOverlap,
-} from '#/imports/dedupe/label-similarity'
+import { normalizeLabel } from './label'
+import { significantTokens, tokenOverlap } from './label-similarity'
 
 /**
- * Pairing of the expected charges (#661) with the bank rows of an import.
+ * Pairing of the expected charges (#661) with bank rows: at import, when a
+ * charge is about to be created, and for the merge by hand.
  * Pure functions only: no I/O, no logging (labels and amounts are private
  * data).
  *
@@ -38,7 +36,7 @@ export interface ExpectedLink {
   byAmount?: boolean
 }
 
-interface ExpectedCharge {
+export interface ExpectedCharge {
   id: string
   bookingDate: string
   amountCents: number
@@ -125,14 +123,18 @@ interface Candidate {
  * (`merchantFit`), of the same sign, whose day is at most `toleranceDays`
  * from the occurrence's: the surest reading of the merchant first; then,
  * for a key that is only alike, the same amount; then the closest day, the
- * same amount, a row booked on or after the day, file order. One to one;
- * returns the pairs as indexes of `rows` and `manual`.
+ * same amount, a row booked on or after the day, file order. One to one.
+ *
+ * A charge left with a second row as likely as the first (the same reading,
+ * the same answer on the amount, paired with no other charge) is
+ * `ambiguous`: nothing says which row it is, so it is paired with none and
+ * the owner merges it by hand. Everything is an index of `rows` or `manual`.
  */
 export function matchExpected<T extends ExpectedCharge>(
   rows: readonly (BankRow | null)[],
   manual: readonly T[],
   toleranceDays: number,
-): { row: number; manual: number }[] {
+): { pairs: { row: number; manual: number }[]; ambiguous: number[] } {
   const candidates: Candidate[] = []
   rows.forEach((row, i) => {
     if (!row) return
@@ -152,25 +154,35 @@ export function matchExpected<T extends ExpectedCharge>(
   candidates.sort(
     (a, b) =>
       a.fit - b.fit ||
-      (a.fit === MerchantFit.SAME
-        ? 0
-        : Number(b.sameAmount) - Number(a.sameAmount)) ||
-      a.dayDiff - b.dayDiff ||
       Number(b.sameAmount) - Number(a.sameAmount) ||
+      a.dayDiff - b.dayDiff ||
       Number(a.early) - Number(b.early) ||
       a.i - b.i ||
       compareManual(manual[a.j], manual[b.j]),
   )
-  const pairs: { row: number; manual: number }[] = []
+  const chosen: Candidate[] = []
   const usedRows = new Set<number>()
   const usedManual = new Set<number>()
   for (const c of candidates) {
     if (usedRows.has(c.i) || usedManual.has(c.j)) continue
     usedRows.add(c.i)
     usedManual.add(c.j)
-    pairs.push({ row: c.i, manual: c.j })
+    chosen.push(c)
   }
-  return pairs
+  const unclear = (pair: Candidate) =>
+    candidates.some(
+      (c) =>
+        c.j === pair.j &&
+        !usedRows.has(c.i) &&
+        c.fit === pair.fit &&
+        c.sameAmount === pair.sameAmount,
+    )
+  return {
+    pairs: chosen
+      .filter((c) => !unclear(c))
+      .map((c) => ({ row: c.i, manual: c.j })),
+    ambiguous: chosen.filter(unclear).map((c) => c.j),
+  }
 }
 
 /** Deterministic tie-break, independent of the order `manual` came in. */
