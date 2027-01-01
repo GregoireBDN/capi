@@ -19,6 +19,7 @@ export default defineConfig({
   // These have their own configs.
   testIgnore: [
     'mobile-layout.spec.ts',
+    'welcome-cards.spec.ts',
     'guided-demo.spec.ts',
     'app-figures.spec.ts',
   ],
