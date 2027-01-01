@@ -14,11 +14,15 @@ import {
 } from './answer'
 import { CarsAnswers } from './cars.answers'
 import { DocumentsAnswers } from './documents.answers'
+import { CancellationDrafts } from '../drafts/cancellation.drafts'
 import { EnvelopeDrafts } from '../drafts/envelope.drafts'
+import { FilingDrafts } from '../drafts/filing.drafts'
 import { BudgetDrafts } from '../drafts/budget.drafts'
 import { OperationDrafts } from '../drafts/operation.drafts'
 import { RepaymentDrafts } from '../drafts/repayment.drafts'
 import { ShareDrafts } from '../drafts/share.drafts'
+import { TripDrafts } from '../drafts/trip.drafts'
+import { ValueDrafts } from '../drafts/value.drafts'
 import { HoldingsAnswers } from './holdings.answers'
 import { OverviewAnswers } from './overview.answers'
 import { PAGE_ANSWERS } from './page.answers'
@@ -48,6 +52,10 @@ export class AnswerBook {
     private readonly operationDrafts: OperationDrafts,
     private readonly shareDrafts: ShareDrafts,
     private readonly repaymentDrafts: RepaymentDrafts,
+    private readonly cancellationDrafts: CancellationDrafts,
+    private readonly filingDrafts: FilingDrafts,
+    private readonly tripDrafts: TripDrafts,
+    private readonly valueDrafts: ValueDrafts,
   ) {}
 
   answer(intent: IntentId, asked: Asked): Promise<Reply> {
@@ -67,6 +75,10 @@ export class AnswerBook {
       ...this.operationDrafts.answers,
       ...this.shareDrafts.answers,
       ...this.repaymentDrafts.answers,
+      ...this.cancellationDrafts.answers,
+      ...this.filingDrafts.answers,
+      ...this.tripDrafts.answers,
+      ...this.valueDrafts.answers,
       ...TALK,
     }
     return (answers[intent] ?? pageAnswer(intent))(asked)

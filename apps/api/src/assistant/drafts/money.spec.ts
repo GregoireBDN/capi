@@ -173,7 +173,6 @@ describe.skipIf(!process.env.DATABASE_URL)('An operation, prepared', () => {
 
   it.each([
     ['ajoute 20 € de courses demain', 'Une opération se note une fois payée.'],
-    ['Hugo a payé 40 € de courses pour moi', 'Ça se note dans Remboursements.'],
   ])('%s', async (question, title) => {
     await withData(async (f) => {
       await withPeople(f)
@@ -377,14 +376,9 @@ describe.skipIf(!process.env.DATABASE_URL)('A sharing, prepared', () => {
   })
 
   it.each([
-    ['je dois 20 € à Hugo', 'Ça se note dans Remboursements.'],
     [
       'partage toujours les courses avec Léa',
       'Un partage habituel se règle chez la personne.',
-    ],
-    [
-      'partage les courses avec Léa et Hugo',
-      'À plusieurs, ça se partage dans la dépense.',
     ],
   ])('%s', async (question, title) => {
     await withData(async (f) => {

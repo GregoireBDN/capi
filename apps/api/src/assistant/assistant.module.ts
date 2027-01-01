@@ -30,10 +30,15 @@ import { WorthAnswers } from './answers/worth.answers'
 import { AssistantController } from './assistant.controller'
 import { AssistantService } from './assistant.service'
 import { BudgetDrafts } from './drafts/budget.drafts'
+import { CancellationDrafts } from './drafts/cancellation.drafts'
+import { DebtDrafts } from './drafts/debt.drafts'
 import { EnvelopeDrafts } from './drafts/envelope.drafts'
+import { FilingDrafts } from './drafts/filing.drafts'
 import { OperationDrafts } from './drafts/operation.drafts'
 import { RepaymentDrafts } from './drafts/repayment.drafts'
 import { ShareDrafts } from './drafts/share.drafts'
+import { TripDrafts } from './drafts/trip.drafts'
+import { ValueDrafts } from './drafts/value.drafts'
 import { WithPerson } from './drafts/with-person'
 import { OwnWordsController } from './own-words.controller'
 import { OwnWordsService } from './own-words.service'
@@ -81,6 +86,11 @@ import { SessionDocuments } from './session-documents'
     OperationDrafts,
     ShareDrafts,
     RepaymentDrafts,
+    CancellationDrafts,
+    DebtDrafts,
+    FilingDrafts,
+    TripDrafts,
+    ValueDrafts,
     WithPerson,
     SessionDocuments,
     CategorySharesService,

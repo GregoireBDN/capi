@@ -11,7 +11,9 @@ export {
 } from './editor-slot'
 export { type SharingCardProps, useEditPreview } from './edit-preview'
 export { AccountTypeBadge, FilterOptionsList } from './filter-options'
+export { saveTransactionEdit, transactionEditErrorMessage } from './edits'
 export {
+  afterTransactionEdited,
   manualExpenseErrorMessage,
   updateManualExpense,
 } from './manual-queries'

@@ -1,3 +1,4 @@
+import type { KnownNames } from '../reading/details'
 import type { Reading } from '../reading/read'
 import { completedMoney, isOfMoney } from './completed-money'
 import type { Draft } from './draft'
@@ -20,6 +21,7 @@ const NO_AMOUNT =
 interface Context {
   /** The same message read as a question of its own. */
   readonly heard: Reading
+  readonly known: KnownNames
   readonly today: string
 }
 

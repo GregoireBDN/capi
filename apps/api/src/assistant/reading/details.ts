@@ -221,6 +221,21 @@ const alsoCalled = (
     also: slug ? words[slug] : undefined,
   }))
 
+/** The expense or income category some words name, by any of its names. */
+export const readCategory = (
+  words: string,
+  { categories }: Pick<KnownNames, 'categories'>,
+): NamedCategory | undefined => {
+  const named = readName(
+    words,
+    alsoCalled(
+      categories.filter(({ kind }) => kind !== 'transfer'),
+      CATEGORY_WORDS,
+    ),
+  )
+  return categories.find(({ id }) => id === named?.id)
+}
+
 /** The category and the shop of a question that names no other. */
 function takeOne(
   question: string,
