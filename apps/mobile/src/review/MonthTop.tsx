@@ -31,7 +31,7 @@ export function MonthTop({
 }: {
   report: MonthReportDto
   period: MonthPeriodDto
-  /** Level with the label: the steps left, or « Clôturé ». */
+  /** Level with the label: « Clôturé » once it is. */
   state: ReactNode
 }) {
   const { label, value, beside, parts } = monthAnswer(report)
@@ -140,13 +140,7 @@ function MonthBar({ parts }: { parts: readonly MonthPart[] }) {
 }
 
 /** A few words level with the label, which open nothing: « Clôturé ». */
-export function StatePill({
-  icon: Icon = Lock,
-  children,
-}: {
-  icon?: LucideIcon
-  children: string
-}) {
+export function StatePill({ children }: { children: string }) {
   const theme = useTheme()
   return (
     <View
@@ -160,7 +154,7 @@ export function StatePill({
         backgroundColor: theme.band,
       }}
     >
-      <Icon size={15} color={theme.primary} strokeWidth={2.6} />
+      <Lock size={15} color={theme.primary} strokeWidth={2.6} />
       <T size={16} weight={600} color={theme.primary} allowFontScaling={false}>
         {children}
       </T>

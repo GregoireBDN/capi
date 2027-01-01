@@ -1,97 +1,64 @@
 import { View } from 'react-native'
 import { formatWholeEuros } from '@capi/shared/money'
-import { monthColumns } from '@capi/shared/month-answer'
+import { FLOW_TITLE } from '@capi/shared/money-flow'
 import {
   categoryLine,
   categoryName,
   spentCategories,
   TOP_CATEGORIES,
 } from '@capi/shared/month-review'
-import type {
-  MonthPeriodDto,
-  MonthReportDto,
-  ReportCategoryDto,
-} from '#/api/types.gen'
+import type { MonthReportDto, ReportCategoryDto } from '#/api/types.gen'
 import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
+import { PalePill } from '#/ui/PalePill'
 import { Press } from '#/ui/Press'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { T, TIGHT_TEXT } from '#/ui/T'
 import { openCategory, openPage, openReport } from './open'
-import { LINE_PAD, ReviewLine, useLineText } from './ReviewLine'
-
-/** A character's width at most, in em. */
-const CHARACTER = 0.58
+import { ReviewLine, useLineText } from './ReviewLine'
 
 /**
- * « Dépenses » (#1900): the largest expense categories in one white card,
- * two columns of figures, the month before and this one; no icon and no
- * colour. A line opens its operations of the month, the foot the whole
- * report and « Répartition ».
+ * « Dépenses » (#1900): the month's largest expense categories in one white
+ * card, a name and an amount, no icon and no colour (the owner, 2027-01-01,
+ * of a column for the month before: « je pense qu'il n'y a pas besoin »). A
+ * line opens its operations of the month, « Voir › » the whole report, the
+ * foot where the month's money went.
  */
-export function Spending({
-  report,
-  period,
-}: {
-  report: MonthReportDto
-  period: MonthPeriodDto
-}) {
-  const theme = useTheme()
-  const { size, gap } = useLineText()
+export function Spending({ report }: { report: MonthReportDto }) {
   const { month } = report
   const rows = spentCategories(report).slice(0, TOP_CATEGORIES)
-  if (rows.length === 0) return <Keys month={month} />
-  const heads = monthColumns(month, period)
-  // The month's column is as wide as its longest amount: its head sits on it.
-  const longest = Math.max(
-    ...rows.map((row) => formatWholeEuros(row.amountCents).length),
-  )
-  const column = Math.max(longest, 4) * CHARACTER * size
   return (
-    <View style={{ gap: 11 }}>
+    <View style={{ gap: 9 }}>
       <SectionTitle
         end={
-          <View
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-            // The title's own room is 5.
-            style={{ gap, paddingRight: LINE_PAD - 5, flexDirection: 'row' }}
-          >
-            <T
-              size={size}
-              color={theme.muted}
-              maxFontSizeMultiplier={TIGHT_TEXT}
-            >
-              {heads.before}
-            </T>
-            <T
-              size={size}
-              weight={600}
-              maxFontSizeMultiplier={TIGHT_TEXT}
-              style={{ minWidth: column, textAlign: 'right' }}
-            >
-              {heads.now}
-            </T>
-          </View>
+          <PalePill
+            more
+            word="Voir"
+            label="Voir toutes les dépenses"
+            onPress={() => openReport(month)}
+          />
         }
       >
         Dépenses
       </SectionTitle>
-      <Card style={{ paddingTop: 6, paddingBottom: 14, gap: 6 }}>
-        <View>
-          {rows.map((category) => (
-            <SpendingLine
-              key={category.categoryId ?? 'none'}
-              category={category}
-              month={month}
-              column={column}
-            />
-          ))}
-        </View>
-        <View style={{ paddingHorizontal: 14 }}>
-          <Keys month={month} />
-        </View>
-      </Card>
+      {rows.length === 0 ? (
+        <FlowKey month={month} />
+      ) : (
+        <Card style={{ paddingTop: 6, paddingBottom: 14, gap: 6 }}>
+          <View>
+            {rows.map((category) => (
+              <SpendingLine
+                key={category.categoryId ?? 'none'}
+                category={category}
+                month={month}
+              />
+            ))}
+          </View>
+          <View style={{ paddingHorizontal: 14 }}>
+            <FlowKey month={month} />
+          </View>
+        </Card>
+      )}
     </View>
   )
 }
@@ -99,15 +66,12 @@ export function Spending({
 function SpendingLine({
   category,
   month,
-  column,
 }: {
   category: ReportCategoryDto
   month: string
-  column: number
 }) {
-  const theme = useTheme()
   const { size } = useLineText()
-  const { over, deltaWords } = categoryLine(category)
+  const { over } = categoryLine(category)
   const name = categoryName(category)
   const amount = formatWholeEuros(category.amountCents)
   return (
@@ -116,7 +80,6 @@ function SpendingLine({
       label={[
         name,
         amount,
-        deltaWords,
         over && 'au-dessus du budget',
         'voir les opérations',
       ]
@@ -124,49 +87,22 @@ function SpendingLine({
         .join(', ')}
       onPress={() => openCategory(month, category.categoryId)}
     >
-      <T
-        size={size}
-        tabular
-        color={theme.muted}
-        maxFontSizeMultiplier={TIGHT_TEXT}
-      >
-        {formatWholeEuros(category.previousAmountCents)}
-      </T>
-      <T
-        size={size}
-        weight={600}
-        tabular
-        maxFontSizeMultiplier={TIGHT_TEXT}
-        style={{ minWidth: column, textAlign: 'right' }}
-      >
+      <T size={size} weight={600} tabular maxFontSizeMultiplier={TIGHT_TEXT}>
         {amount}
       </T>
     </ReviewLine>
   )
 }
 
-/** To the whole of it: the month's report, and where its money went. */
-function Keys({ month }: { month: string }) {
-  return (
-    <View style={{ gap: 10, flexDirection: 'row' }}>
-      <Key label="Tout voir" onPress={() => openReport(month)} />
-      <Key
-        label="Répartition"
-        onPress={() => openPage(`/money-flow?month=${month}`)}
-      />
-    </View>
-  )
-}
-
-function Key({ label, onPress }: { label: string; onPress: () => void }) {
+/** « Où va l’argent »: the month's money, from where to where. */
+function FlowKey({ month }: { month: string }) {
   const theme = useTheme()
   const { size } = useLineText()
   return (
     <Press
-      accessibilityLabel={label}
-      onPress={onPress}
+      accessibilityLabel={FLOW_TITLE}
+      onPress={() => openPage(`/money-flow?month=${month}`)}
       style={{
-        flex: 1,
         minHeight: 44,
         borderRadius: 22,
         alignItems: 'center',
@@ -174,14 +110,8 @@ function Key({ label, onPress }: { label: string; onPress: () => void }) {
         backgroundColor: theme.band,
       }}
     >
-      <T
-        size={size - 1}
-        weight={600}
-        color={theme.primary}
-        numberOfLines={1}
-        maxFontSizeMultiplier={TIGHT_TEXT}
-      >
-        {label}
+      <T size={size - 1} weight={600} color={theme.primary}>
+        {FLOW_TITLE}
       </T>
     </Press>
   )

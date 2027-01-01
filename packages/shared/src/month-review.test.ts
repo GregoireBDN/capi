@@ -3,7 +3,6 @@ import {
   categoryLine,
   cleanNote,
   closeKey,
-  fixesText,
   monthCloseFailure,
 } from './month-review'
 
@@ -73,19 +72,5 @@ describe('closing a month', () => {
     expect(monthCloseFailure(409)).toMatch(/a changé/)
     expect(monthCloseFailure(400)).toMatch(/Trop tôt/)
     expect(monthCloseFailure(500)).toBe('Ça n’a pas marché, réessayez')
-  })
-})
-
-describe('the steps left (#1900)', () => {
-  it('counts every step in one pill, one for a step without a count', () => {
-    const fix = { key: 'imports', short: '', title: '' } as const
-    expect(fixesText([])).toBeNull()
-    expect(
-      fixesText([
-        { ...fix, count: 11 },
-        { ...fix, count: 3 },
-        { ...fix, count: null },
-      ]),
-    ).toBe('15 à régler')
   })
 })

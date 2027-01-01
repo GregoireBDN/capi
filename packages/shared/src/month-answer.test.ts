@@ -3,7 +3,6 @@ import {
   estimatedTotal,
   monthAnswer,
   monthBudgetBar,
-  monthColumns,
   monthLeft,
 } from './month-answer'
 
@@ -54,29 +53,6 @@ describe('the month’s answer (#1900)', () => {
       beside: undefined,
       parts: [],
     })
-  })
-
-  it('names the two columns, the same days for a partial month', () => {
-    const period = {
-      month: '2026-11',
-      dataUntil: '2026-11-30',
-      status: 'complete' as const,
-      throughDay: null,
-      previousUntil: null,
-    }
-    expect(monthColumns('2026-11', period)).toEqual({
-      before: 'Oct.',
-      now: 'Nov.',
-    })
-    expect(
-      monthColumns('2026-11', {
-        ...period,
-        status: 'partial',
-        dataUntil: '2026-11-13',
-        throughDay: 13,
-        previousUntil: '2026-10-13',
-      }).before,
-    ).toBe('1–13 oct.')
   })
 
   it('fills the budget’s bar, and says by how much it is over', () => {

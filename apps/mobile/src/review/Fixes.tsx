@@ -1,69 +1,105 @@
-import { Check } from 'lucide-react-native'
-import { fixesText } from '@capi/shared/month-review'
-import type { Fix, FixKey } from '@capi/shared/month-review'
+import { Check, ChevronRight } from 'lucide-react-native'
+import { View } from 'react-native'
+import { stepsTitle } from '@capi/shared/month-steps'
+import type { MonthStep } from '@capi/shared/month-steps'
+import type { MonthCloseDto } from '#/api/types.gen'
+import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
-import { CountBadge } from '#/ui/CountBadge'
-import { PalePill } from '#/ui/PalePill'
-import { Row } from '#/ui/Row'
-import { StatePill } from './MonthTop'
-import { openFixes, openPage, openReviewQueue } from './open'
+import { Press } from '#/ui/Press'
+import { SectionTitle } from '#/ui/SectionTitle'
+import { T } from '#/ui/T'
+import { CloseKey } from './CloseKey'
+import { openFix, openPage, openReviewQueue } from './open'
+import { LINE_PAD, useLineText } from './ReviewLine'
 
 /**
- * « 15 à régler › » (#1900): the steps left before the close as one small
- * blue pill level with the month's answer, no longer a card each. It opens
- * their list in a half panel; a single step opens at once. « Tout est en
- * ordre » once none is left.
+ * « Avant de clôturer » (#1900): the month's steps as a list to tick, with
+ * the close key under them, last on the page. What is left says what to do
+ * (« Revoir 4 opérations ») and opens where it is fixed: its detail in a
+ * half panel, or its page when there is nothing to read first.
  */
-export function FixesPill({
-  month,
-  fixes,
+export function Fixes({
+  review,
+  steps,
 }: {
-  month: string
-  fixes: readonly Fix[]
+  review: MonthCloseDto
+  steps: readonly MonthStep[]
 }) {
-  const text = fixesText(fixes)
-  if (text === null)
-    return <StatePill icon={Check}>Tout est en ordre</StatePill>
-  const [first, ...others] = fixes
-  const only = others.length === 0 && !first.link ? first.key : undefined
+  const left = steps.filter((step) => step.left).length
   return (
-    <PalePill
-      more
-      word={text}
-      label={text}
-      onPress={() => openFixes(month, only)}
-    />
+    <View style={{ gap: 11 }}>
+      <SectionTitle>{stepsTitle(steps)}</SectionTitle>
+      <Card style={{ paddingTop: 6, paddingBottom: 14, gap: 8 }}>
+        <View>
+          {steps.map((step) => (
+            <Step key={step.key} step={step} month={review.month} />
+          ))}
+        </View>
+        <View style={{ paddingHorizontal: 14 }}>
+          <CloseKey review={review} left={left} />
+        </View>
+      </Card>
+    </View>
   )
 }
 
-/**
- * The steps left, a line each with its count. A step with nothing to read
- * first goes straight to where it is fixed, the others turn the page.
- */
-export function FixList({
-  month,
-  fixes,
-  onStep,
-}: {
-  month: string
-  fixes: readonly Fix[]
-  onStep: (fix: FixKey) => void
-}) {
-  const open = (fix: Fix) => {
-    if (fix.link === 'review') openReviewQueue(month, true)
-    else if (fix.link === 'subscriptions') openPage('/subscriptions', true)
-    else onStep(fix.key)
+const CIRCLE = 26
+
+/** The circle of a step: empty while it is left, a white tick once done. */
+function Tick({ done }: { done: boolean }) {
+  const theme = useTheme()
+  return (
+    <View
+      style={{
+        width: CIRCLE,
+        height: CIRCLE,
+        borderRadius: CIRCLE / 2,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderWidth: done ? 0 : 2,
+        borderColor: theme.primary + '4d',
+        backgroundColor: done ? theme.primary : undefined,
+      }}
+    >
+      {done && <Check size={15} color={theme.onPrimary} strokeWidth={3.5} />}
+    </View>
+  )
+}
+
+/** A step: done, a quiet line; left, a way to where it is fixed. */
+function Step({ step, month }: { step: MonthStep; month: string }) {
+  const theme = useTheme()
+  const { size, gap } = useLineText()
+  const { words, left } = step
+  const line = {
+    gap: gap + 2,
+    minHeight: 48,
+    paddingVertical: 8,
+    paddingHorizontal: LINE_PAD,
+    flexDirection: 'row',
+    alignItems: 'center',
+  } as const
+  if (!left)
+    return (
+      <View accessible accessibilityLabel={`${words}, fait`} style={line}>
+        <Tick done />
+        <T size={size} color={theme.muted} style={{ flex: 1 }}>
+          {words}
+        </T>
+      </View>
+    )
+  const open = () => {
+    if (left.link === 'review') openReviewQueue(month)
+    else if (left.link === 'subscriptions') openPage('/subscriptions')
+    else openFix(month, left.key)
   }
   return (
-    <Card style={{ paddingVertical: 6 }}>
-      {fixes.map((fix) => (
-        <Row
-          key={fix.key}
-          title={fix.title}
-          trailing={<CountBadge value={fix.count ?? 0} />}
-          onPress={() => open(fix)}
-        />
-      ))}
-    </Card>
+    <Press sink={0.98} accessibilityLabel={words} onPress={open} style={line}>
+      <Tick done={false} />
+      <T size={size} weight={500} style={{ flex: 1 }}>
+        {words}
+      </T>
+      <ChevronRight size={19} color={theme.muted} />
+    </Press>
   )
 }

@@ -347,16 +347,6 @@ export function fixesLeft(
   return fixes
 }
 
-/** « 15 à régler »: all the steps counted together; null once none is left. */
-export function fixesText(fixes: readonly Fix[]): string | null {
-  if (fixes.length === 0) return null
-  return `${sum(fixes.map((fix) => fix.count || 1))} à régler`
-}
-
-/** What VoiceOver and a screen reader say of a step: « Relevés importés : 3 ». */
-export const fixLabel = (fix: Fix) =>
-  `${fix.title}${fix.count ? ` : ${fix.count}` : ''}`
-
 /** The close key: what it says, whether it can be pressed, whether it asks first. */
 export function closeKey(
   review: { month: string; closable: boolean },

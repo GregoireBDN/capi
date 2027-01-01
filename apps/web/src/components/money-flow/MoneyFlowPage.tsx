@@ -1,3 +1,4 @@
+import { FLOW_TITLE } from '@capi/shared/money-flow'
 import { EmptyState, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { WaypointsIcon } from 'lucide-react'
@@ -23,7 +24,7 @@ export function MoneyFlowPage({ month, onMonthChange }: MonthPageProps) {
       {/* The same head as « Bilan » (owner, 2026-12-18), the tile also the
           way back to it. */}
       <PageHeader
-        title="Répartition"
+        title={FLOW_TITLE}
         back={{ label: 'Bilan', to: ROUTES.monthReview, search: { month } }}
         leading={<PageTile icon={<WaypointsIcon />} back />}
         description={

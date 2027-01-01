@@ -31,7 +31,7 @@ import { EditorHeader, editorSide, SheetScroll } from '#/components/sheets'
 import { closeKey } from '@capi/shared/month-review'
 import { useModules } from '#/lib/modules'
 import { LoadError } from '#/components/errors'
-import { FixesPill, useFixesLeft } from './MonthFixes'
+import { MonthFixes, useMonthSteps } from './MonthFixes'
 import { MonthBudget } from './MonthBudget'
 import { MonthInvestments } from './MonthInvestments'
 import { MonthSpending } from './MonthSpending'
@@ -125,8 +125,8 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
     isError: integrity.isError,
     refetch: () => void integrity.refetch(),
   }
-  const fixes = useFixesLeft(data, integrityState)
-  const left = fixes.length
+  const steps = useMonthSteps(data, integrityState)
+  const left = steps.filter((step) => step.left).length
   const report = data ? (data.closedReport ?? data.report) : null
   const yearEntry = useYearEntry()
 
@@ -160,19 +160,7 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
           <MonthTop
             report={report}
             period={data.period}
-            state={
-              data.status === 'closed' ? (
-                <ClosedBadge />
-              ) : (
-                <FixesPill
-                  fixes={fixes}
-                  integrity={integrityState}
-                  review={data}
-                  saving={update.isPending}
-                  onAcknowledge={acknowledge}
-                />
-              )
-            }
+            state={data.status === 'closed' && <ClosedBadge />}
           />
           {data.status === 'closed' && data.changes.length > 0 && (
             <Button
@@ -185,29 +173,31 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
               Modifié depuis la clôture
             </Button>
           )}
-          <MonthSpending
-            report={report}
-            period={data.period}
-            onShowAll={() => setSheet('report')}
-          />
+          <MonthSpending report={report} onShowAll={() => setSheet('report')} />
           <MonthInvestments review={data} />
           <MonthBudget report={report} />
           <SharedBudgetsCardIfOn month={month} />
           <MonthNote review={data} onSaved={store} />
 
-          {/* The key alone, last on the page, as in the app (#1550). */}
-          <div className="flex">
-            {data.status === 'closed' ? (
-              <Button
-                variant="secondary"
-                className="min-h-12 flex-1"
-                iconStart={<LockOpenIcon />}
-                loading={reopen.isPending}
-                onClick={() => reopen.mutate()}
-              >
-                Rouvrir
-              </Button>
-            ) : (
+          {/* Last on the page, as in the app (#1550). */}
+          {data.status === 'closed' ? (
+            <Button
+              variant="secondary"
+              className="min-h-12 w-full"
+              iconStart={<LockOpenIcon />}
+              loading={reopen.isPending}
+              onClick={() => reopen.mutate()}
+            >
+              Rouvrir
+            </Button>
+          ) : (
+            <MonthFixes
+              steps={steps}
+              integrity={integrityState}
+              review={data}
+              saving={update.isPending}
+              onAcknowledge={acknowledge}
+            >
               <Button
                 variant={left === 0 && data.closable ? 'primary' : 'secondary'}
                 className="min-h-12 flex-1"
@@ -220,8 +210,8 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
               >
                 {closeKey(data, left).label}
               </Button>
-            )}
-          </div>
+            </MonthFixes>
+          )}
 
           <Sheet
             open={sheet !== null}

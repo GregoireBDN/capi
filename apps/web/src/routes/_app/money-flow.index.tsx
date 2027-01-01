@@ -1,3 +1,4 @@
+import { FLOW_TITLE } from '@capi/shared/money-flow'
 import { checkedSearch } from '#/lib/checked-search'
 import { createFileRoute } from '@tanstack/react-router'
 import {
@@ -9,7 +10,7 @@ import {
 export const Route = createFileRoute('/_app/money-flow/')({
   // Its month is in the app header (#401).
   validateSearch: checkedSearch(validateFlowSearch),
-  head: () => ({ meta: [{ title: 'Répartition · Capi' }] }),
+  head: () => ({ meta: [{ title: `${FLOW_TITLE} · Capi` }] }),
   component: MoneyFlowRoute,
 })
 

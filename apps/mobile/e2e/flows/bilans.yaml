@@ -1,4 +1,4 @@
-# Bilans: the month's review, Répartition with one of its blocks, its report,
+# Bilans: the month's review, « Où va l’argent » with one of its blocks, its report,
 # then the year.
 appId: ${APP_ID}
 ---
@@ -16,13 +16,13 @@ appId: ${APP_ID}
 - waitForAnimationToEnd
 - takeScreenshot: bilans-1-mois
 - scrollUntilVisible:
-    element: 'Répartition'
+    element: 'Où va l’argent'
     direction: DOWN
     centerElement: true
     timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: bilans-2-categories
-- tapOn: 'Répartition'
+- tapOn: 'Où va l’argent'
 - extendedWaitUntil:
     visible: 'Revenus'
     timeout: 30000
@@ -37,15 +37,15 @@ appId: ${APP_ID}
     timeout: 60000
 - tapOn: 'Au quotidien.*'
 - extendedWaitUntil:
-    visible: 'Retour à Répartition'
+    visible: 'Retour à Où va l’argent'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: bilans-4-bloc
-- tapOn: 'Retour à Répartition'
+- tapOn: 'Retour à Où va l’argent'
 - tapOn: 'Retour à Bilan'
-# The page can come back where it was left, scrolled down to « Répartition ».
+# The page can come back where it was left, scrolled down to « Où va l’argent ».
 - extendedWaitUntil:
-    visible: 'Dépenses.*|Répartition'
+    visible: 'Dépenses.*|Où va l’argent'
     timeout: 30000
 - scrollUntilVisible:
     element: '.*choisir un mois.*'

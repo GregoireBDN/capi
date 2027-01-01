@@ -1,17 +1,14 @@
 /**
  * The top of « Bilan du mois » and its two other figures (#1900, #1901), for
  * the web page and the phone app: what the month set aside and its bars, the
- * heads of the spending's columns, the estimated investments' total. Read
+ * estimated investments' total. Read
  * from the report, like `month-review`.
  */
 
-import { formatShortMonth, shiftMonth } from './calendar'
 import { rowBar } from './figure-bar'
 import type { FigureBar } from './figure-bar'
 import { formatSignedWholeEuros, formatWholeEuros } from './money'
 import type { ReportCategory } from './month-review'
-import { comparedDays } from './period'
-import type { MonthPeriod } from './period'
 
 /** Income and expenses as two positive amounts, for the two bars. */
 export function monthGap(report: {
@@ -100,21 +97,6 @@ export function monthBudgetBar(budget: {
     ? { ...bar, rest: `${formatWholeEuros(spentCents - targetCents)} de trop` }
     : bar
 }
-
-/** « Oct. » */
-function shortMonthName(month: string): string {
-  const name = formatShortMonth(month).replace(/\s\d{4}$/, '')
-  return name.charAt(0).toUpperCase() + name.slice(1)
-}
-
-/**
- * Over the two columns of the spending (#1900): the month before, or its
- * same first days while this one is partial (« 1–13 oct. »), and the month.
- */
-export const monthColumns = (month: string, period: MonthPeriod) => ({
-  before: comparedDays(period) ?? shortMonthName(shiftMonth(month, -1)),
-  now: shortMonthName(month),
-})
 
 /** What the estimated investments make together; null for a single one. */
 export const estimatedTotal = (

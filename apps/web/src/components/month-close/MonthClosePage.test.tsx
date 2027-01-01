@@ -208,11 +208,9 @@ function integrity(overrides: Partial<IntegrityDto> = {}): IntegrityDto {
   }
 }
 
-/** The list of the steps left, opened by its pill. */
-async function openFixes(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole('button', { name: /à régler$/ }))
-  return screen.findByRole('dialog', { name: 'À régler' })
-}
+/** The steps to tick before the close, last on the page. */
+const beforeClose = () =>
+  screen.findByRole('region', { name: 'Avant de clôturer' })
 
 function renderPage(month = '2026-10', modules: ModuleStateDto[] = []) {
   const queryClient = new QueryClient({
@@ -266,15 +264,13 @@ describe('MonthClosePage', () => {
       within(budget).getByRole('meter', { name: 'Budget dépensé' }),
     ).toHaveTextContent(text('400 €50 € de trop'))
 
-    // The month before, then the month, each row opening its operations.
+    // A name and the month's amount, each row opening its operations.
     const spending = screen.getByRole('region', { name: 'Dépenses' })
     const [row] = within(spending).getAllByRole('link')
-    expect(text(row.textContent)).toBe(
-      'Courses testSept. 300 €ce mois 400 €, au-dessus du budget',
-    )
+    expect(text(row.textContent)).toBe('Courses test400 €, au-dessus du budget')
     expect(row).toHaveAttribute('href', '/transactions')
     expect(
-      within(spending).getByRole('link', { name: 'Répartition' }),
+      within(spending).getByRole('link', { name: 'Où va l’argent' }),
     ).toHaveAttribute('href', '/money-flow')
   })
 
@@ -307,22 +303,16 @@ describe('MonthClosePage', () => {
     ).toEqual(['Revenus 300 €', 'Pris sur l’épargne 100 €'])
   })
 
-  it('shows only the steps left, never budget or savings', async () => {
-    const user = userEvent.setup()
+  it('ticks the steps done and says what is left, never budget or savings', async () => {
     renderPage()
 
-    expect(
-      await screen.findByRole('button', { name: '12 à régler' }),
-    ).toBeInTheDocument()
-    const fixes = within(await openFixes(user)).getByRole('list', {
-      name: 'À régler',
-    })
-    const names = within(fixes)
-      .getAllByRole('button')
-      .map((button) => button.getAttribute('aria-label'))
-    expect(names).toEqual([
-      'Relevés importés : 11',
-      'Valeur des placements : 1',
+    const steps = within(await beforeClose()).getAllByRole('listitem')
+    expect(steps.map((step) => step.textContent)).toEqual([
+      'Ajouter les relevés',
+      'Opérations revues, fait',
+      'Abonnements vérifiés, fait',
+      'Mettre à jour 1 solde',
+      'Chiffres vérifiés, fait',
     ])
   })
 
@@ -331,7 +321,7 @@ describe('MonthClosePage', () => {
     renderPage()
 
     await user.click(
-      within(await openFixes(user)).getByRole('button', { name: /^Relevés/ }),
+      await screen.findByRole('button', { name: 'Ajouter les relevés' }),
     )
     let sheet = await screen.findByRole('dialog', { name: 'Relevés importés' })
     expect(sheet).toHaveTextContent('au 20 oct., 11 jours manquants')
@@ -341,11 +331,9 @@ describe('MonthClosePage', () => {
       within(sheet).getByRole('link', { name: /Importer un relevé/ }),
     ).toHaveAttribute('href', '/import')
 
-    // ‹ turns the page back to the list, in the same sheet.
-    await user.click(within(sheet).getByRole('button', { name: 'Retour' }))
-    sheet = await screen.findByRole('dialog', { name: 'À régler' })
+    await user.keyboard('{Escape}')
     await user.click(
-      within(sheet).getByRole('button', { name: /^Valeur des placements/ }),
+      screen.getByRole('button', { name: 'Mettre à jour 1 solde' }),
     )
     sheet = await screen.findByRole('dialog', { name: 'Valeur des placements' })
     expect(sheet).toHaveTextContent('Valeur au 30 sept.')
@@ -355,7 +343,6 @@ describe('MonthClosePage', () => {
   })
 
   it('goes straight to the operations and subscriptions to review', async () => {
-    const user = userEvent.setup()
     api.monthCloseControllerGet.mockImplementation(() =>
       ok(
         review({
@@ -375,17 +362,15 @@ describe('MonthClosePage', () => {
     )
     renderPage()
 
-    await openFixes(user)
     expect(
-      screen.getByRole('link', { name: 'Opérations à revoir : 3' }),
+      await screen.findByRole('link', { name: 'Revoir 3 opérations' }),
     ).toHaveAttribute('href', '/transactions')
     expect(
-      screen.getByRole('link', { name: 'Abonnements et prélèvements : 2' }),
+      screen.getByRole('link', { name: 'Vérifier 2 abonnements' }),
     ).toHaveAttribute('href', '/subscriptions')
   })
 
   it('has no subscriptions step while that module is off (#984)', async () => {
-    const user = userEvent.setup()
     api.monthCloseControllerGet.mockImplementation(() =>
       ok(
         review({
@@ -405,13 +390,10 @@ describe('MonthClosePage', () => {
     )
     renderPage('2026-10', [{ id: 'subscriptions', enabled: false }])
 
-    await openFixes(user)
     expect(
-      screen.getByRole('link', { name: 'Opérations à revoir : 3' }),
+      await screen.findByRole('link', { name: 'Revoir 3 opérations' }),
     ).toBeInTheDocument()
-    expect(
-      screen.queryByRole('link', { name: /Abonnements et prélèvements/ }),
-    ).not.toBeInTheDocument()
+    expect(screen.queryByText(/abonnement/i)).not.toBeInTheDocument()
   })
 
   it('lists the integrity findings with their account and day (#427)', async () => {
@@ -447,10 +429,8 @@ describe('MonthClosePage', () => {
     )
     renderPage()
 
-    await screen.findByRole('button', { name: '13 à régler' })
-    await openFixes(user)
     await user.click(
-      screen.getByRole('button', { name: 'Cohérence des chiffres : 1' }),
+      await screen.findByRole('button', { name: 'Vérifier 1 point' }),
     )
     const sheet = await screen.findByRole('dialog')
     expect(
@@ -475,10 +455,8 @@ describe('MonthClosePage', () => {
     )
     renderPage()
 
-    await screen.findByRole('button', { name: '13 à régler' })
-    await openFixes(user)
     await user.click(
-      screen.getByRole('button', { name: 'Cohérence des chiffres' }),
+      await screen.findByRole('button', { name: 'Vérifier les chiffres' }),
     )
     expect(await screen.findByRole('dialog')).toHaveTextContent(
       'La vérification n’a pas pu se faire.',
@@ -518,7 +496,9 @@ describe('MonthClosePage', () => {
     )
     renderPage()
 
-    await user.click(await screen.findByRole('button', { name: 'Tout voir' }))
+    await user.click(
+      await screen.findByRole('button', { name: 'Voir toutes les dépenses' }),
+    )
     const reportCard = await screen.findByRole('region', {
       name: /Rapport d’octobre 2026/,
     })
@@ -564,9 +544,8 @@ describe('MonthClosePage', () => {
     )
     renderPage()
 
-    await openFixes(user)
     await user.click(
-      screen.getByRole('button', { name: 'Abonnements et prélèvements : 1' }),
+      await screen.findByRole('button', { name: 'Vérifier 1 abonnement' }),
     )
     const sheet = await screen.findByRole('dialog')
     expect(sheet).toHaveTextContent('Prélevés après la résiliation')
@@ -747,7 +726,7 @@ describe('MonthClosePage', () => {
     ).toBeInTheDocument()
     expect(screen.getByText('Clôturé')).toBeInTheDocument()
     expect(
-      screen.queryByRole('button', { name: /à régler$/ }),
+      screen.queryByRole('region', { name: 'Avant de clôturer' }),
     ).not.toBeInTheDocument()
   })
 
@@ -768,35 +747,14 @@ describe('MonthClosePage', () => {
     )
     renderPage()
 
-    expect(await screen.findByText('Tout est en ordre')).toBeInTheDocument()
+    expect(
+      await screen.findByRole('region', { name: 'Prêt à clôturer' }),
+    ).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Clôturer octobre' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(api.monthCloseControllerClose).toHaveBeenCalledWith(
       expect.objectContaining({ body: { notes: null } }),
     )
-  })
-
-  it('opens a single step left at once', async () => {
-    const user = userEvent.setup()
-    api.monthCloseControllerGet.mockImplementation(() =>
-      ok(
-        review({
-          steps: review().steps.map((s) => ({
-            ...s,
-            done: s.key !== 'imports' && s.key !== 'close',
-          })),
-        }),
-      ),
-    )
-    renderPage()
-
-    await user.click(await screen.findByRole('button', { name: '11 à régler' }))
-    const sheet = await screen.findByRole('dialog', {
-      name: 'Relevés importés',
-    })
-    expect(
-      within(sheet).queryByRole('button', { name: 'Retour' }),
-    ).not.toBeInTheDocument()
   })
 
   it('lists the estimated investments with their values (#939, #1901)', async () => {

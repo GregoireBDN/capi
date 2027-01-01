@@ -3,7 +3,7 @@ import { useLocalSearchParams } from 'expo-router'
 import { NotebookPen, TriangleAlert } from 'lucide-react-native'
 import { View } from 'react-native'
 import { currentMonth, isMonth, shiftMonth } from '@capi/shared/calendar'
-import { fixesLeft } from '@capi/shared/month-review'
+import { monthSteps } from '@capi/shared/month-steps'
 import { sharedBudgetsShown } from '@capi/shared/shared-budgets'
 import { AskDisc } from '#/assistants/AskRow'
 import type { MonthCloseDto } from '#/api/types.gen'
@@ -16,7 +16,7 @@ import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { coverageQuery } from '#/operations/queries'
 import { CloseKey } from '#/review/CloseKey'
-import { FixesPill } from '#/review/Fixes'
+import { Fixes } from '#/review/Fixes'
 import { Investments } from '#/review/Investments'
 import { MonthBudget } from '#/review/MonthBudget'
 import { MonthTop, StatePill } from '#/review/MonthTop'
@@ -57,10 +57,9 @@ function ReviewMonth({ month, previous }: { month: string; previous: string }) {
 
 /**
  * « Bilan du mois » (#541, redrawn by #1900, the owner: « faut moins que ça
- * soit extravagant »): what the month set aside and its thick bar, the steps
- * left behind one pill, then plain white lists (the spending beside the
- * month before, the estimated investments), the budget, the note, and
- * « Clôturer » or « Rouvrir ». `?month=` is the web's own; without it, the
+ * soit extravagant »): what the month set aside and its thick bar, then
+ * plain white lists (the spending, the estimated investments), the budget,
+ * the note, and last the steps to tick over « Clôturer », or « Rouvrir ». `?month=` is the web's own; without it, the
  * month before this one.
  */
 function MonthReview() {
@@ -100,7 +99,7 @@ function Found({ review }: { review: MonthCloseDto }) {
   const isOn = useModules()
   // A step of its own (#427), left to fix once its checks found something.
   const integrity = useQuery(integrityQuery(month))
-  const fixes = fixesLeft(review, integrity, isOn('subscriptions'))
+  const steps = monthSteps(review, integrity, isOn('subscriptions'))
   const report = review.closedReport ?? review.report
   const closed = review.status === 'closed'
   return (
@@ -108,13 +107,7 @@ function Found({ review }: { review: MonthCloseDto }) {
       <MonthTop
         report={report}
         period={review.period}
-        state={
-          closed ? (
-            <StatePill>Clôturé</StatePill>
-          ) : (
-            <FixesPill month={month} fixes={fixes} />
-          )
-        }
+        state={closed && <StatePill>Clôturé</StatePill>}
       />
       {closed && review.changes.length > 0 && (
         <Button
@@ -124,12 +117,16 @@ function Found({ review }: { review: MonthCloseDto }) {
           onPress={() => openReport(month, 'changes')}
         />
       )}
-      <Spending report={report} period={review.period} />
+      <Spending report={report} />
       <Investments review={review} />
       <MonthBudget report={report} />
       {isOn('shared-budget') && <SharedMonth month={month} />}
       <Note review={review} />
-      <CloseKey review={review} left={fixes.length} />
+      {closed ? (
+        <CloseKey review={review} left={0} />
+      ) : (
+        <Fixes review={review} steps={steps} />
+      )}
     </>
   )
 }

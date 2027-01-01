@@ -1,12 +1,17 @@
 /**
- * « Répartition » (« Où va l'argent », #998) in words, for the web page and
- * the phone app: how each place of the flow is named, a part's name, its
+ * « Où va l’argent » (#998) in words, for the web page and the phone app: how each place of the flow is named, a part's name, its
  * share, and what the month took back beside its income. What flows where
  * is the API's (`MoneyFlowDto`); the drawing's geometry is in
  * `money-flow-layout`.
  */
 
 import { formatWholeEuros } from './money'
+
+/**
+ * The page's name, and the key's that opens it (« Répartition » until the
+ * owner, 2027-01-01: « qu'est-ce que c'est répartition ? »).
+ */
+export const FLOW_TITLE = 'Où va l’argent'
 
 export const SOURCE_NAMES = {
   income: 'Revenus',
