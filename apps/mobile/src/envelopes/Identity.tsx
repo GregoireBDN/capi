@@ -4,12 +4,13 @@ import { categoryIcon } from '#/lib/icons'
 import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { NameRow } from '#/ui/SettingRow'
-import { Swatches } from './EditorPages'
+import { Swatches } from './Colors'
 
 /**
  * How an envelope or a category looks (#1260, #1707): the panels' card with
  * its badge and its name, then what changes them: the name typed in its
- * line, the colours. A tap on the badge turns to the icons.
+ * line, the colours. A tap on the badge turns to the icons, one on the
+ * rainbow to the wheel.
  */
 export function Identity({
   icon,
@@ -21,6 +22,7 @@ export function Identity({
   onName,
   onIcon,
   onColor,
+  onFreeColor,
 }: {
   icon: string
   color: string
@@ -33,6 +35,8 @@ export function Identity({
   onName: (name: string) => void
   onIcon: () => void
   onColor: (color: string) => void
+  /** « Autre couleur »: the wheel, a page of the panel. */
+  onFreeColor: () => void
 }) {
   const theme = useTheme()
   return (
@@ -50,8 +54,8 @@ export function Identity({
           maxLength={maxLength}
           onChange={onName}
         />
-        <View style={{ paddingVertical: 8, alignItems: 'center' }}>
-          <Swatches value={color} onChange={onColor} />
+        <View style={{ paddingVertical: 8 }}>
+          <Swatches value={color} onChange={onColor} onFree={onFreeColor} />
         </View>
       </Card>
     </>

@@ -18,6 +18,7 @@ import {
   updateCategory,
 } from '#/categories/queries'
 import { useRemoval } from '#/categories/use-removal'
+import { ColorPage, staysOn } from '#/envelopes/Colors'
 import { IconPage } from '#/envelopes/EditorPages'
 import { haptic } from '#/lib/haptics'
 import { categoriesQuery } from '#/lib/queries'
@@ -31,8 +32,8 @@ import { toast, toastFailed } from '#/ui/Toast'
 
 /**
  * A category added or edited (#1286), a half panel: `?id=` edits that one,
- * none adds one, of the group `?kind=` names. Its icons and the
- * category its content moves to are pages of the same panel.
+ * none adds one, of the group `?kind=` names. Its icons, the wheel
+ * of colours and the category its content moves to are pages of the same panel.
  */
 export default function CategoryPanel() {
   const { id, kind } = useLocalSearchParams<{ id?: string; kind?: string }>()
@@ -74,7 +75,7 @@ const draftOf = (
 })
 
 type Sending = 'save' | 'archive' | 'remove' | null
-type Detail = 'icon' | 'move'
+type Detail = 'icon' | 'color' | 'move'
 
 function Editor({
   category,
@@ -187,6 +188,15 @@ function Editor({
         onPick={(icon) => change({ icon: icon as Draft['icon'] })}
       />
     ),
+    color: (
+      <ColorPage
+        value={draft.color}
+        icon={draft.icon ?? 'tag'}
+        back="Retour à la catégorie"
+        onBack={back}
+        onPick={(color) => change({ color })}
+      />
+    ),
     move: category && (
       <MovePage
         category={category}
@@ -203,7 +213,7 @@ function Editor({
 
   return (
     <>
-      <PanelPages step={step} onStep={setStep} locked={step === 0}>
+      <PanelPages step={step} onStep={setStep} locked={staysOn(step, detail)}>
         {[
           <Form
             key="form"
@@ -211,6 +221,7 @@ function Editor({
             draft={draft}
             onChange={change}
             onIcon={() => open('icon')}
+            onFreeColor={() => open('color')}
           />,
           // Only while it shows: a field in a page out of sight pulls the pager.
           step === 1 ? pages[detail] : <View key="none" />,

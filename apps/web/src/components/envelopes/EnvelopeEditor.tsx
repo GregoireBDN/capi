@@ -31,7 +31,7 @@ import { NAME_MAX } from '@capi/shared/envelope-steps'
 import { DEFAULT_CATEGORY_COLOR } from '@capi/shared/palette'
 import { plural } from '@capi/shared/plural'
 import { QUESTIONS } from '@capi/shared/questions'
-import { IdentityCard } from '#/components/categories'
+import { colorWheelPage, IdentityCard } from '#/components/categories'
 import {
   BARE_DATE,
   BareAmountField,
@@ -158,8 +158,9 @@ export function EnvelopeEditor({
 }) {
   const categories = useQuery({ ...categoriesQuery, enabled: open })
   const [draft, setDraft] = useState(() => editorDraft(envelope))
-  /** « Paie pour » takes the form's place in the panel. */
-  const [pays, setPays] = useState(false)
+  /** What takes the form's place in the panel: « Paie pour », the wheel. */
+  const [shown, setShown] = useState<'pays' | 'color' | null>(null)
+  const back = () => setShown(null)
   const [deleting, setDeleting] = useState(false)
   const [tried, setTried] = useState(false)
   // Before the panel is drawn, or it would open on the last one's values.
@@ -168,7 +169,7 @@ export function EnvelopeEditor({
     setWasOpen(open)
     if (open) {
       setDraft(editorDraft(envelope))
-      setPays(false)
+      setShown(null)
       setTried(false)
     }
   }
@@ -183,16 +184,28 @@ export function EnvelopeEditor({
   const error = tried ? draftError(draft, itemised) : null
   const noName = draft.name.trim() === ''
 
-  const paysPage: HalfSheetPage = {
-    title: 'Paie pour',
-    onBack: () => setPays(false),
-    content: (
-      <PaysPage
-        categories={categories.data ?? []}
-        value={draft.categoryIds}
-        onChange={(categoryIds) => change({ categoryIds })}
-      />
-    ),
+  const look = {
+    icon: draft.icon as CategoryIcon,
+    color: draft.color ?? DEFAULT_CATEGORY_COLOR,
+  }
+  const pages: Record<'pays' | 'color', HalfSheetPage> = {
+    pays: {
+      title: 'Paie pour',
+      onBack: back,
+      content: (
+        <PaysPage
+          categories={categories.data ?? []}
+          value={draft.categoryIds}
+          onChange={(categoryIds) => change({ categoryIds })}
+        />
+      ),
+    },
+    color: colorWheelPage({
+      value: look.color,
+      icon: look.icon,
+      onBack: back,
+      onPick: (color) => change({ color }),
+    }),
   }
 
   return (
@@ -209,7 +222,7 @@ export function EnvelopeEditor({
         setTried(true)
         if (draftError(draft, itemised) === null) save.mutate(draft)
       }}
-      page={pays ? paysPage : undefined}
+      page={shown ? pages[shown] : undefined}
       second={footKeys(envelope, {
         disabled: busy || save.isPending,
         onArchive: () => archive.mutate(),
@@ -217,23 +230,20 @@ export function EnvelopeEditor({
       })}
     >
       <IdentityCard
-        value={{
-          name: draft.name,
-          icon: draft.icon as CategoryIcon,
-          color: draft.color ?? DEFAULT_CATEGORY_COLOR,
-        }}
+        value={{ ...look, name: draft.name }}
         unnamed="Enveloppe"
         placeholder="Vacances"
         maxLength={NAME_MAX}
         error={error && noName ? error : undefined}
         onChange={change}
+        onFreeColor={() => setShown('color')}
       />
       <EnvelopeRows
         draft={draft}
         itemised={itemised}
         error={error && !noName ? error : undefined}
         onChange={change}
-        onPays={() => setPays(true)}
+        onPays={() => setShown('pays')}
       />
       <DeleteQuestion
         envelope={envelope}

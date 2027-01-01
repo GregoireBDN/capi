@@ -24,6 +24,7 @@ export function IdentityCard({
   maxLength,
   error,
   onChange,
+  onFreeColor,
 }: {
   value: Identity
   /** What the card says while there is no name: « Nouvelle catégorie ». */
@@ -39,6 +40,8 @@ export function IdentityCard({
     icon?: CategoryIcon
     color?: string
   }) => void
+  /** « Autre couleur »: the wheel takes the form's place (`colorWheelPage`). */
+  onFreeColor: () => void
 }) {
   return (
     <>
@@ -62,10 +65,10 @@ export function IdentityCard({
         />
         <div className="px-2 py-3">
           <ColorPalette
-            grid
             label="Couleur"
             value={value.color}
             onChange={(color) => onChange({ color })}
+            onFree={onFreeColor}
           />
         </div>
       </div>

@@ -23,12 +23,14 @@ export function Form({
   draft,
   onChange,
   onIcon,
+  onFreeColor,
 }: {
   /** The saved category, null for a new one. */
   category: CategoryDto | null
   draft: Draft
   onChange: (part: Partial<Draft>) => void
   onIcon: () => void
+  onFreeColor: () => void
 }) {
   return (
     <ScrollView
@@ -47,6 +49,7 @@ export function Form({
         onName={(name) => onChange({ name })}
         onIcon={onIcon}
         onColor={(color) => onChange({ color })}
+        onFreeColor={onFreeColor}
       />
       <Kinds
         category={category}

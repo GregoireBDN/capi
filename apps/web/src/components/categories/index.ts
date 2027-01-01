@@ -13,7 +13,7 @@ export {
   CategoryPickerSheet,
 } from './CategoryPicker'
 export { CategoryTile } from './CategoryPickerList'
-export { ColorPalette } from './ColorPalette'
+export { colorWheelPage } from './ColorWheel'
 export { categoryErrorMessage } from './errors'
 export { IconBadgeField } from './IconBadgeField'
 export { type IconChoice, IconChoiceSheet } from './IconChoiceSheet'

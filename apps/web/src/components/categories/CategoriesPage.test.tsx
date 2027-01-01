@@ -4,6 +4,7 @@ import { pickCategory } from '#/test/category-picker'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { wheelColor, wheelSpot } from '@capi/shared/color-wheel'
 import type { CategoryDto } from '#/api/types.gen'
 import { CategoriesPage } from './CategoriesPage'
 
@@ -150,6 +151,43 @@ describe('CategoriesPage', () => {
       ),
     )
     await waitFor(() => expect(invalidate).toHaveBeenCalledWith())
+  })
+
+  it('takes a free colour on the wheel, in the same panel (#1519)', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.click(await screen.findByRole('button', { name: 'Courses' }))
+    const free = await screen.findByRole('radio', { name: 'Autre couleur' })
+    expect(free).not.toBeChecked()
+
+    // ‹ leaves the colour as it was.
+    await user.click(free)
+    screen.getByRole('slider', { name: 'Couleur' }).focus()
+    await user.keyboard('{ArrowRight}')
+    await user.click(screen.getByRole('button', { name: 'Retour' }))
+    expect(screen.getByRole('radio', { name: 'Bleu' })).toBeChecked()
+
+    await user.click(screen.getByRole('radio', { name: 'Autre couleur' }))
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    const wheel = screen.getByRole('slider', { name: 'Couleur' })
+    expect(wheel).toHaveAttribute('aria-valuetext', 'Bleu')
+    wheel.focus()
+    await user.keyboard('{PageUp}{PageUp}')
+    expect(wheel).toHaveAttribute('aria-valuetext', 'Violet')
+    await user.click(screen.getByRole('radio', { name: 'Foncé' }))
+    await user.click(screen.getByRole('button', { name: 'Choisir' }))
+    expect(screen.getByRole('radio', { name: 'Autre couleur' })).toBeChecked()
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+
+    const { hue } = wheelSpot('#2a78d6')
+    await waitFor(() =>
+      expect(api.categoriesControllerUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          body: { color: wheelColor({ hue: hue + 60, tone: 4 }) },
+        }),
+      ),
+    )
   })
 
   it('saves nothing when nothing changed', async () => {

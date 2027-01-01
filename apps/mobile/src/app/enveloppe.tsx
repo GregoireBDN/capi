@@ -24,6 +24,7 @@ import { DEFAULT_CATEGORY_COLOR } from '@capi/shared/palette'
 import { plural } from '@capi/shared/plural'
 import { AmountField } from '#/add/AmountField'
 import type { EnvelopeDetailDto } from '#/api/types.gen'
+import { ColorPage, staysOn } from '#/envelopes/Colors'
 import { DuePage, IconPage, PaysPage } from '#/envelopes/EditorPages'
 import { Identity } from '#/envelopes/Identity'
 import {
@@ -73,7 +74,7 @@ export default function EnvelopeEditor() {
   )
 }
 
-type Detail = 'icon' | 'due' | 'pays'
+type Detail = 'icon' | 'color' | 'due' | 'pays'
 type Sending = 'save' | 'archive' | 'remove' | null
 
 function Editor({ envelope }: { envelope: EnvelopeDetailDto }) {
@@ -164,6 +165,14 @@ function Editor({ envelope }: { envelope: EnvelopeDetailDto }) {
         onPick={(icon) => change({ icon })}
       />
     ),
+    color: (
+      <ColorPage
+        value={color}
+        icon={draft.icon}
+        onBack={back}
+        onPick={(next) => change({ color: next })}
+      />
+    ),
     due: (
       <DuePage
         value={draft.dueDate}
@@ -184,7 +193,7 @@ function Editor({ envelope }: { envelope: EnvelopeDetailDto }) {
 
   return (
     <>
-      <PanelPages step={step} onStep={setStep} locked={step === 0}>
+      <PanelPages step={step} onStep={setStep} locked={staysOn(step, detail)}>
         {[
           <ScrollView
             key="form"
@@ -203,6 +212,7 @@ function Editor({ envelope }: { envelope: EnvelopeDetailDto }) {
               onName={(name) => change({ name })}
               onIcon={() => open('icon')}
               onColor={(next) => change({ color: next })}
+              onFreeColor={() => open('color')}
             />
             <Settings
               draft={draft}
