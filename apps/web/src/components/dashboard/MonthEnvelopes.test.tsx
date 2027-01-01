@@ -1024,7 +1024,7 @@ describe('ManualTransactionSheet (editing)', () => {
     expect(
       within(dialog).getByRole('button', { name: 'Montant : − 25 €' }),
     ).toBeInTheDocument()
-    expect(within(dialog).getByLabelText('Libellé')).toHaveValue('Ciné')
+    expect(within(dialog).getByLabelText('Nom')).toHaveValue('Ciné')
     // Nothing changed yet: ✓ is greyed out.
     expect(
       within(dialog).getByRole('button', { name: 'Enregistrer' }),

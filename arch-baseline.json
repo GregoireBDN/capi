@@ -300,7 +300,7 @@
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 481,
       "apps/api/src/recurring/recurring.service.ts": 423,
-      "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 539,
+      "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 529,
       "packages/ui/src/components/sidebar.tsx": 590,
       "apps/api/src/imports/imports.service.ts": 495,
       "apps/api/src/owed/linked/linked.service.ts": 600,
@@ -541,7 +541,7 @@
           474
         ],
         "apps/web/src/components/expenses/ManualTransactionSheet.tsx ManualTransactionSheet": [
-          453
+          443
         ],
         "apps/web/src/components/import/ProfileMappingForm.tsx ProfileMappingForm": [
           309
@@ -1012,7 +1012,7 @@
           45
         ],
         "apps/web/src/components/expenses/ManualTransactionSheet.tsx ManualTransactionSheet": [
-          89
+          87
         ],
         "apps/web/src/components/expenses/ManualTransactionSheet.tsx submit": [
           16

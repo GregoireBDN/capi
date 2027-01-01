@@ -1,4 +1,4 @@
-import { SheetBar, SheetHiddenBar } from '@capi/ui'
+import { PanelCorners, SheetBar, SheetHiddenBar } from '@capi/ui'
 import { ChevronDownIcon } from 'lucide-react'
 import type { ReactNode, RefObject } from 'react'
 import { ContactAvatar } from '#/components/owed'
@@ -130,8 +130,8 @@ function DetourBar({
 
 /**
  * An edit's bar (#1246, the owner's « A · Trois cartes »): no steps, its
- * title on the overview, and ‹ back to it from the amount, category, day or
- * account.
+ * title and ‹ back to the overview from the amount, category, day or account.
+ * The overview's card says what it is (#1917): ✕ alone, still over it.
  */
 function EditBar({
   title,
@@ -144,12 +144,20 @@ function EditBar({
   stepRef: RefObject<HTMLHeadingElement | null>
   onBack: () => void
 }) {
-  const onOverview = step === 'options'
+  if (step === 'options')
+    return (
+      <>
+        <SheetHiddenBar titleRef={stepRef} title={title} />
+        <div className="relative z-20 mx-4 translate-y-4">
+          <PanelCorners />
+        </div>
+      </>
+    )
   return (
     <SheetBar
       titleRef={stepRef}
-      title={onOverview ? title : EDIT_TITLES[step]}
-      onBack={onOverview ? undefined : onBack}
+      title={EDIT_TITLES[step]}
+      onBack={onBack}
       backLabel="Retour à l’opération"
     />
   )

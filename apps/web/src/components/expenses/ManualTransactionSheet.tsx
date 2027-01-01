@@ -38,7 +38,7 @@ import {
 } from './manual-editor-state'
 import { useManualLists } from './manual-lists'
 import { ManualSheetFrame } from './ManualSheetFrame'
-import { ManualSteps } from './ManualSteps'
+import { ManualSteps, UnsavedUnderBar } from './ManualSteps'
 import { ManualEditorBar } from './ManualEditorBar'
 import { categoryTextOf, manualChoices } from './manual-choices'
 import { manualShortcutFlow } from './manual-shortcuts'
@@ -249,6 +249,7 @@ export function ManualTransactionSheet({
   const receiptChanged =
     receiptFile !== null || (detachReceipt && item?.receiptId != null)
   const dirty = Object.keys(body).length > 0 || receiptChanged
+  const unsaved = editing && dirty
   const [saving, setSaving] = useState(false)
   const edited = { item, draft, fields, split, onDraftChange: setDraft }
   const { preview, sharingCard, ...shown } = useEditPreview(edited)
@@ -262,7 +263,7 @@ export function ManualTransactionSheet({
         )
       : null
 
-  const guard = closeGuard(flow, editing && dirty, onOpenChange)
+  const guard = closeGuard(flow, unsaved, onOpenChange)
   const { requestClose, leave } = guard
   const onDone = () => onOpenChange(false)
   const merge = useMergeInSheet({ open, item, dirty, onDone })
@@ -406,6 +407,7 @@ export function ManualTransactionSheet({
     allowNoCategory,
     chosenCategory,
     shortcuts: shortcutFlow.view,
+    unsaved,
     save: { disabled: saveDisabled, loading: create.isPending || saving },
     contacts: contacts.data ?? [],
     fromAccount: chosenAccount,
@@ -474,19 +476,7 @@ export function ManualTransactionSheet({
       className="flex min-h-0 flex-1 flex-col"
     >
       {bar}
-      {editing && dirty && (
-        // Said on every step and screen until ✓ or ✕ (#435).
-        <p
-          role="status"
-          className="text-muted-foreground flex shrink-0 items-center justify-center gap-1.5 px-4 py-1.5 text-[13px]"
-        >
-          <span
-            aria-hidden
-            className="size-[8px] shrink-0 rounded-full bg-amber-500"
-          />
-          Modifications non enregistrées
-        </p>
-      )}
+      <UnsavedUnderBar unsaved={unsaved} step={step} detour={detour} />
 
       {detour && !addDetour && item && preview && draft && (
         <EditDetourScreen

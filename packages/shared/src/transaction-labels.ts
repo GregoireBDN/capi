@@ -44,6 +44,18 @@ export function displayLabel(transaction: {
 }
 
 /**
+ * The name on top of an operation's sheet (#1917): as it is typed for an entry
+ * by hand, its category's while it has none.
+ */
+export function sheetName(
+  item: { rawLabel: string; merchant: string | null; manual: boolean },
+  typed: { label: string; kind: TransactionKind; category?: string | null },
+): string {
+  if (!item.manual) return displayLabel(item)
+  return typed.label.trim() || typed.category || KIND_LABELS[typed.kind]
+}
+
+/**
  * The account a transaction was paid from or into, or « Payé par Sam » for
  * an expense someone paid for the owner (#359), which has none.
  */

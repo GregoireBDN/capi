@@ -34,6 +34,7 @@ export function MoneyCard({
   error,
   rows,
   onPage = false,
+  corners = true,
   children,
 }: {
   badge?: MoneyBadge
@@ -54,6 +55,8 @@ export function MoneyCard({
   rows?: ReactNode
   /** On the page itself, not in a panel: nothing to take down. */
   onPage?: boolean
+  /** Its ‹ and ✕; not when the panel keeps them still over a long page. */
+  corners?: boolean
   /** The figure (`BigAmountField`), and its key (`WithShortcut`). */
   children?: ReactNode
 }) {
@@ -123,7 +126,7 @@ export function MoneyCard({
   // ‹, the badge and ✕ share the panel's first row, 40px, 10 above the card.
   return (
     <div className="relative pt-[50px]">
-      <PanelCorners {...back} />
+      {corners && <PanelCorners {...back} />}
       {card}
     </div>
   )

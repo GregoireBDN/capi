@@ -11,6 +11,7 @@ export function AmountSign({
   size,
   weight = 700,
   color,
+  against = false,
   onToggle,
 }: {
   direction: MoneyDirection
@@ -19,6 +20,8 @@ export function AmountSign({
   size: number
   weight?: 700 | 'figure'
   color: string
+  /** Right against the figure after it, its room for a finger before it. */
+  against?: boolean
   onToggle: () => void
 }) {
   const theme = useTheme()
@@ -50,7 +53,7 @@ export function AmountSign({
       style={{
         minWidth: 44,
         minHeight: 44,
-        alignItems: 'center',
+        alignItems: against ? 'flex-end' : 'center',
         justifyContent: 'center',
       }}
     >

@@ -1,6 +1,8 @@
 import {
   Button,
+  cn,
   FieldError,
+  PANEL_FIRST_ROW,
   SETTING_GROUP_CLASS,
   SettingDisc,
   SettingNoteRow,
@@ -41,6 +43,8 @@ function LabelField({
   onChange,
   error,
   placeholder,
+  shown,
+  named,
 }: {
   id: string
   /** A bank row's label, shown, never changed. */
@@ -50,8 +54,14 @@ function LabelField({
   /** Its error, once shown. */
   error: string | null
   placeholder: string
+  /** Not when the card on top says it all (#1917). */
+  shown: boolean
+  /** An edit: « Nom », said back on the card as it is typed (#1917). */
+  named: boolean
 }) {
   const isMobile = useIsMobile()
+  if (!shown) return null
+  const title = named ? 'Nom' : 'Libellé'
   return (
     <div className={FIELD_ROW}>
       <SettingDisc icon={PencilLineIcon} color="var(--chart-1)" />
@@ -64,25 +74,35 @@ function LabelField({
           {bankLabel}
         </p>
       ) : (
-        <input
-          id={`${id}-label`}
-          aria-label="Libellé"
-          className={FIELD_INPUT}
-          autoComplete="off"
-          enterKeyHint="done"
-          maxLength={LABEL_MAX}
-          placeholder={placeholder}
-          value={label}
-          aria-invalid={error !== null}
-          onChange={(event) => onChange(event.target.value)}
-          onKeyDown={(event) => {
-            // "OK" on a phone closes the keyboard.
-            if (isMobile && event.key === 'Enter') {
-              event.preventDefault()
-              event.currentTarget.blur()
-            }
-          }}
-        />
+        <>
+          {named && (
+            <span className="shrink-0" aria-hidden>
+              {title}
+            </span>
+          )}
+          <input
+            id={`${id}-label`}
+            aria-label={title}
+            className={cn(
+              FIELD_INPUT,
+              named && 'text-right font-semibold placeholder:font-normal',
+            )}
+            autoComplete="off"
+            enterKeyHint="done"
+            maxLength={LABEL_MAX}
+            placeholder={placeholder}
+            value={label}
+            aria-invalid={error !== null}
+            onChange={(event) => onChange(event.target.value)}
+            onKeyDown={(event) => {
+              // "OK" on a phone closes the keyboard.
+              if (isMobile && event.key === 'Enter') {
+                event.preventDefault()
+                event.currentTarget.blur()
+              }
+            }}
+          />
+        </>
       )}
     </div>
   )
@@ -280,7 +300,11 @@ export function ManualOptionsStep(props: ManualOptionsStepProps) {
   return (
     <div
       data-sheet-scroll=""
-      className="min-h-0 flex-1 space-y-5 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pt-4 pb-6"
+      className={cn(
+        'min-h-0 flex-1 space-y-5 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pb-6',
+        // An edit starts on its card, without a bar (#1917).
+        props.label.named ? PANEL_FIRST_ROW : 'pt-4',
+      )}
     >
       {props.recap}
       {props.bankLocked && (

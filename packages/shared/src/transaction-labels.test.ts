@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { displayLabel, secondaryLabel } from './transaction-labels'
+import { displayLabel, secondaryLabel, sheetName } from './transaction-labels'
 
 /** Synthetic labels only. */
 describe('secondaryLabel (#266)', () => {
@@ -50,5 +50,24 @@ describe('secondaryLabel (#266)', () => {
     const row = { rawLabel: 'PAIEMENT CB 1810 TEST CARTE 0000', merchant: null }
     expect(displayLabel(row)).toBe(row.rawLabel)
     expect(secondaryLabel(row)).toBeNull()
+  })
+})
+
+describe('sheetName (#1917)', () => {
+  const bank = { rawLabel: 'PAIEMENT CB', merchant: 'Biocoop', manual: false }
+  const byHand = { ...bank, manual: true }
+
+  it('is the bank row’s own name, whatever is typed', () => {
+    expect(sheetName(bank, { label: 'Autre', kind: 'expense' })).toBe('Biocoop')
+  })
+
+  it('follows what is typed, then the category, then the kind', () => {
+    const category = 'Courses'
+    const kind = 'expense'
+    expect(sheetName(byHand, { label: ' Marché ', kind, category })).toBe(
+      'Marché',
+    )
+    expect(sheetName(byHand, { label: ' ', kind, category })).toBe('Courses')
+    expect(sheetName(byHand, { label: '', kind })).toBe('Dépense')
   })
 })

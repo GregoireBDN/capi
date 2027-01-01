@@ -6,12 +6,17 @@ import type {
   TransactionKind,
 } from '#/api/types.gen'
 import type { CategoryHabit } from '#/components/categories'
-import { displayLabel } from '@capi/shared/transaction-labels'
+import {
+  displayLabel,
+  secondaryLabel,
+  sheetName,
+} from '@capi/shared/transaction-labels'
 import { formatCalendarDate } from '@capi/shared/money'
 import type { manualAccounts, useManualShare } from './manual-checks'
 import type { useManualFields, useManualFlow } from './manual-editor-state'
 import type { useManualLists } from './manual-lists'
 import { isAddDetour } from './manual-steps'
+import type { Step } from './manual-steps'
 import { accountTitleOf, signHintOf } from '@capi/shared/manual-entry'
 import { ManualAddDetour } from './ManualAddDetour'
 import { ManualAmountStep } from './ManualAmountStep'
@@ -51,6 +56,8 @@ export type ManualStepsView = {
   }
   /** ✓ « Enregistrer » / « Ajouter »: greyed out, or saving. */
   save: { disabled: boolean; loading: boolean }
+  /** An edit with changes not saved yet (#435). */
+  unsaved: boolean
   contacts: ComponentProps<typeof ManualAddDetour>['contacts']
   fromAccount: AccountDto | undefined
   noAccount: boolean
@@ -366,13 +373,14 @@ function EditOverview<TDetour extends string>({
   const { view } = derived
   const { item, fromAccount } = view
   const paidBy = item?.paidByContactName ?? null
+  const category = view.chosenCategory?.name
   let account: ComponentProps<typeof ManualEditOverview>['account'] =
     fromAccount ? { name: fromAccount.name, type: fromAccount.type } : null
   if (!account && paidBy) account = { name: `Payé par ${paidBy}`, type: null }
   return (
     <ManualEditOverview
-      amountText={view.amountText}
-      invalid={view.showAmountError}
+      name={item ? sheetName(item, { ...manual.fields, category }) : ''}
+      amount={{ text: view.amountText, invalid: view.showAmountError }}
       bank={item !== undefined && !item.manual}
       category={view.split ? null : (view.chosenCategory ?? null)}
       categoryText={view.categoryText}
@@ -413,11 +421,14 @@ function OptionsStep<TDetour extends string>(props: StepProps<TDetour>) {
       receipt={monthly ? null : receiptOf(props)}
       label={{
         id: view.id,
-        bankLabel: bank ? item.rawLabel : null,
+        // On top already (#1917): the bank's words when they say more.
+        bankLabel: bank ? secondaryLabel(item) : null,
+        shown: !bank || secondaryLabel(item) !== null,
+        named: editing,
         label,
         onChange: manual.setLabel,
         error: flow.submitted ? view.labelError : null,
-        placeholder: 'Libellé',
+        placeholder: editing ? 'Ajouter un nom' : 'Libellé',
       }}
       restore={view.restore}
       share={shareOf(props)}
@@ -436,6 +447,32 @@ function OptionsStep<TDetour extends string>(props: StepProps<TDetour>) {
       onDelete={item?.manual ? () => flow.setConfirmOpen(true) : null}
     />
   )
+}
+
+/** Said on every screen of an edit until ✓ or ✕ (#435). */
+function UnsavedNote() {
+  return (
+    <p
+      role="status"
+      className="text-muted-foreground flex shrink-0 items-center justify-center gap-1.5 px-4 py-1.5 text-[13px]"
+    >
+      <span
+        aria-hidden
+        className="size-[8px] shrink-0 rounded-full bg-amber-500"
+      />
+      Modifications non enregistrées
+    </p>
+  )
+}
+
+/** The note under the bar; the overview has none, its note is lower. */
+export function UnsavedUnderBar(at: {
+  unsaved: boolean
+  step: Step
+  detour: string | null
+}) {
+  const onOverview = at.step === 'options' && at.detour === null
+  return at.unsaved && !onOverview ? <UnsavedNote /> : null
 }
 
 /**
@@ -457,6 +494,8 @@ export function ManualSteps<TDetour extends string>(props: StepProps<TDetour>) {
   return (
     <>
       {screen}
+      {/* No bar over the overview's card (#1917): said over the key. */}
+      {step === 'options' && props.derived.view.unsaved && <UnsavedNote />}
       <FormSheetSave {...props.derived.view.save} />
     </>
   )

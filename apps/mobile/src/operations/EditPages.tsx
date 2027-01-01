@@ -9,8 +9,13 @@ import type { ReactNode } from 'react'
 import { ScrollView, View } from 'react-native'
 import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import type { EditFields } from '@capi/shared/transaction-edit'
-import { editTitleOf } from '@capi/shared/refunds'
-import { displayLabel } from '@capi/shared/transaction-labels'
+import {
+  centsToInput,
+  figureSize,
+  groupedAmount,
+  typedFigure,
+} from '@capi/shared/amounts'
+import { secondaryLabel, sheetName } from '@capi/shared/transaction-labels'
 import { typedText } from '#/lib/typed-text'
 import { WeekCard } from '#/ui/WeekCard'
 import type { AccountDto, CategoryDto, TransactionDto } from '#/api/types.gen'
@@ -21,18 +26,18 @@ import { Card } from '#/ui/Card'
 import { CategoryPicker } from '#/ui/CategoryPicker'
 import { ChoiceRows } from '#/ui/Choices'
 import {
+  NameRow,
   NoteRow,
   SettingRow,
   SwitchRow,
-  TextRow,
   ValueRow,
 } from '#/ui/SettingRow'
-import { TextInput } from '#/ui/covered'
-import { face, T, TIGHT_TEXT } from '#/ui/T'
+import { MoneyCard } from '#/amount/MoneyCard'
+import { FigureInput } from '#/amount/MoneyFigure'
+import { T } from '#/ui/T'
 import { DetailPage, ROOM } from './DetailPage'
 import type { More } from './MorePages'
 import type { Option } from './OptionPages'
-import { PanelTop } from '#/ui/PanelTop'
 
 export type Detail =
   | 'category'
@@ -42,8 +47,6 @@ export type Detail =
   | Option
   | More
 
-/** The room a figure of the amount takes. */
-const DIGIT = 22
 const CARD = { paddingVertical: 6, paddingHorizontal: 14 }
 
 interface PageProps {
@@ -80,7 +83,8 @@ export function MainPage({
   const theme = useTheme()
   const category = categories.find(({ id }) => id === fields.categoryId)
   const account = accounts.find(({ id }) => id === fields.accountId)
-  const ownAccount = item.manual && item.paidByContactName === null
+  // The name is on top: the bank's own words only when they say more.
+  const bankWords = item.manual ? null : secondaryLabel(item)
   return (
     <ScrollView
       keyboardDismissMode="interactive"
@@ -88,52 +92,34 @@ export function MainPage({
       automaticallyAdjustKeyboardInsets
       contentContainerStyle={ROOM}
     >
-      <PanelTop title={editTitleOf(fields.kind, fields.direction === 'in')} />
-      <AmountLine item={item} fields={fields} onChange={onChange} />
-      <Card style={CARD}>
-        <ValueRow
-          icon={category ? categoryIcon(category.icon) : CircleHelp}
-          color={category?.color ?? theme.muted}
-          label="Catégorie"
-          value={category?.name ?? 'Sans catégorie'}
-          onPress={() => onOpen('category')}
-        />
-        <ValueRow
-          icon={CalendarDays}
-          color={theme.chart4}
-          label="Jour"
-          value={formatCalendarDate(fields.date)}
-          onPress={item.manual ? () => onOpen('day') : undefined}
-        />
-        {(account ?? item.accountName) && (
-          <ValueRow
-            icon={account ? ACCOUNT_ICONS[account.type].icon : CircleHelp}
-            color={
-              account ? theme[ACCOUNT_ICONS[account.type].tone] : theme.muted
-            }
-            label="Compte"
-            value={account?.name ?? item.accountName ?? ''}
-            onPress={ownAccount ? () => onOpen('account') : undefined}
-          />
-        )}
-      </Card>
+      <MoneyCard
+        badge={{
+          icon: category ? categoryIcon(category.icon) : CircleHelp,
+          color: category?.color ?? theme.muted,
+        }}
+        name={sheetName(item, { ...fields, category: category?.name })}
+        rows={<FiledRows {...{ item, fields, category, account, onOpen }} />}
+      >
+        <AmountLine item={item} fields={fields} onChange={onChange} />
+      </MoneyCard>
       {mergeKey}
       <Card style={CARD}>
         {item.manual ? (
-          <TextRow
-            icon={PencilLine}
+          <NameRow
             color={theme.chart1}
-            label="Libellé"
             value={fields.label}
             maxLength={200}
+            placeholder="Ajouter un nom"
             onChange={(label) => onChange({ label })}
           />
         ) : (
-          <SettingRow icon={PencilLine} color={theme.chart1}>
-            <T size={18} numberOfLines={2} style={{ flex: 1 }}>
-              {displayLabel(item)}
-            </T>
-          </SettingRow>
+          bankWords && (
+            <SettingRow icon={PencilLine} color={theme.chart1}>
+              <T size={18} numberOfLines={2} style={{ flex: 1 }}>
+                {bankWords}
+              </T>
+            </SettingRow>
+          )
         )}
         <SwitchRow
           icon={Zap}
@@ -172,6 +158,54 @@ export function MainPage({
   )
 }
 
+/** What files it: each opens its page, unless the bank decides it. */
+function FiledRows({
+  item,
+  fields,
+  category,
+  account,
+  onOpen,
+}: Pick<PageProps, 'item' | 'fields'> & {
+  category: CategoryDto | undefined
+  account: AccountDto | undefined
+  onOpen: (detail: Detail) => void
+}) {
+  const theme = useTheme()
+  const ownAccount = item.manual && item.paidByContactName === null
+  return (
+    <>
+      <ValueRow
+        icon={category ? categoryIcon(category.icon) : CircleHelp}
+        color={category?.color ?? theme.muted}
+        label="Catégorie"
+        value={category?.name ?? 'Sans catégorie'}
+        onPress={() => onOpen('category')}
+      />
+      <ValueRow
+        icon={CalendarDays}
+        color={theme.chart4}
+        label="Jour"
+        value={formatCalendarDate(fields.date)}
+        onPress={item.manual ? () => onOpen('day') : undefined}
+      />
+      {(account ?? item.accountName) && (
+        <ValueRow
+          icon={account ? ACCOUNT_ICONS[account.type].icon : CircleHelp}
+          color={
+            account ? theme[ACCOUNT_ICONS[account.type].tone] : theme.muted
+          }
+          label="Compte"
+          value={account?.name ?? item.accountName ?? ''}
+          onPress={ownAccount ? () => onOpen('account') : undefined}
+        />
+      )}
+    </>
+  )
+}
+
+/** Its size in the card, smaller for a long amount. */
+const sizeOf = (amount: string) => Math.min(50, figureSize(amount))
+
 /** The amount: typed for an entry by hand, the bank's otherwise. */
 function AmountLine({
   item,
@@ -179,61 +213,57 @@ function AmountLine({
   onChange,
 }: Pick<PageProps, 'item' | 'fields' | 'onChange'>) {
   const theme = useTheme()
-  const look = {
-    fontSize: 40,
-    fontFamily: face('figure'),
-    color: theme.foreground,
-  }
-  if (!item.manual)
+  if (!item.manual) {
+    const amount = formatCents(item.amountCents).replace('-', '−\u202f')
+    const size = sizeOf(centsToInput(Math.abs(item.amountCents)))
     return (
       <T
-        size={40}
+        size={size}
         weight="figure"
-        tabular
-        maxFontSizeMultiplier={TIGHT_TEXT}
-        style={{ textAlign: 'center', paddingVertical: 8 }}
+        maxFontSizeMultiplier={1}
+        style={{
+          textAlign: 'center',
+          paddingVertical: 2,
+          letterSpacing: size * -0.022,
+        }}
       >
-        {formatCents(item.amountCents)}
+        {amount}
       </T>
     )
+  }
+  const shown = groupedAmount(fields.amount)
+  const size = sizeOf(shown)
   return (
     <View
       style={{
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: 6,
+        gap: 5,
         paddingVertical: 2,
       }}
     >
       <AmountSign
         direction={fields.direction}
         fixed={item.splits.length > 0 || item.paidByContactName !== null}
-        size={40}
+        size={size}
         weight="figure"
         color={theme.foreground}
+        against
         onToggle={() =>
           onChange({ direction: fields.direction === 'in' ? 'out' : 'in' })
         }
       />
-      <TextInput
-        accessibilityLabel="Montant"
-        value={fields.amount}
-        keyboardType="decimal-pad"
-        maxFontSizeMultiplier={TIGHT_TEXT}
-        selectTextOnFocus
-        onChangeText={(text) => {
-          const amount = text === '' ? '' : typedText(text)
+      <FigureInput
+        label="Montant"
+        shown={shown}
+        size={size}
+        onType={(text) => {
+          const amount = typedText(typedFigure(shown, text))
           if (amount !== null) onChange({ amount })
         }}
-        style={{
-          ...look,
-          width: Math.max(fields.amount.length, 1) * DIGIT + 8,
-          minHeight: 56,
-          textAlign: 'center',
-        }}
       />
-      <T size={40} weight="figure" maxFontSizeMultiplier={TIGHT_TEXT}>
+      <T size={size} weight="figure" maxFontSizeMultiplier={1}>
         €
       </T>
     </View>
