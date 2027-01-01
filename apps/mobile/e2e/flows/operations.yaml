@@ -47,7 +47,7 @@ appId: ${APP_ID}
       CIBLE: '.*Marché du dimanche.*'
       TITRE: 'Opérations'
 - extendedWaitUntil:
-    visible: 'Modifier la dépense'
+    visible: 'Catégorie, Courses'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: operations-5-operation

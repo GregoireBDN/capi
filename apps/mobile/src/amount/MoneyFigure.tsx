@@ -9,6 +9,7 @@ import {
 import type { AmountSign } from '@capi/shared/amounts'
 import type { StepKeys } from '@capi/shared/step-keys'
 import { useEffect, useRef } from 'react'
+import type { Ref } from 'react'
 import { useWindowDimensions, View } from 'react-native'
 import type { TextInputInstance } from 'react-native'
 import { typedText } from '#/lib/typed-text'
@@ -94,6 +95,67 @@ export function Beside({
   )
 }
 
+/** The figure itself, typed: as wide as its text, whatever is typed. */
+export function FigureInput({
+  ref,
+  label,
+  shown,
+  size,
+  color,
+  autoFocus = false,
+  onType,
+}: {
+  ref?: Ref<TextInputInstance>
+  label: string
+  /** With its thousands set apart (`groupedAmount`). */
+  shown: string
+  size: number
+  color?: string
+  autoFocus?: boolean
+  onType: (text: string) => void
+}) {
+  const theme = useTheme()
+  return (
+    <View>
+      {/* A hidden copy gives the field the width of its text. */}
+      <T
+        size={size}
+        weight="figure"
+        maxFontSizeMultiplier={1}
+        style={{ opacity: 0 }}
+      >
+        {shown || '0'}
+      </T>
+      <TextInput
+        ref={ref}
+        autoFocus={autoFocus}
+        accessibilityLabel={label}
+        value={shown}
+        placeholder="0"
+        placeholderTextColor={mix(theme.foreground, theme.card, 0.3)}
+        keyboardType="decimal-pad"
+        maxFontSizeMultiplier={1}
+        selectionColor={theme.primary}
+        selectTextOnFocus={!autoFocus}
+        onChangeText={onType}
+        style={{
+          fontFamily: face('figure'),
+          fontSize: size,
+          color: color ?? theme.foreground,
+          position: 'absolute',
+          top: 0,
+          right: -8,
+          bottom: 0,
+          left: -8,
+          padding: 0,
+          textAlign: 'center',
+          letterSpacing: size * -0.022,
+        }}
+      />
+    </View>
+  )
+}
+
 /**
  * The amount of a money panel's card (#1631), typed as its one big figure:
  * its thousands set apart as it is typed, smaller as it grows, centred with
@@ -163,43 +225,15 @@ export function MoneyFigure({
             color={theme.primary}
           />
         )}
-        <View>
-          {/* A hidden copy gives the field the width of its text. */}
-          <T
-            size={size}
-            weight="figure"
-            maxFontSizeMultiplier={1}
-            style={{ opacity: 0 }}
-          >
-            {shown || '0'}
-          </T>
-          <TextInput
-            ref={field}
-            autoFocus={autoFocus}
-            accessibilityLabel={label}
-            value={shown}
-            placeholder="0"
-            placeholderTextColor={mix(theme.foreground, theme.card, 0.3)}
-            keyboardType="decimal-pad"
-            maxFontSizeMultiplier={1}
-            selectionColor={theme.primary}
-            selectTextOnFocus={!autoFocus}
-            onChangeText={type}
-            style={{
-              fontFamily: face('figure'),
-              fontSize: size,
-              color: error ? theme.destructive : theme.foreground,
-              position: 'absolute',
-              top: 0,
-              right: -8,
-              bottom: 0,
-              left: -8,
-              padding: 0,
-              textAlign: 'center',
-              letterSpacing: size * -0.022,
-            }}
-          />
-        </View>
+        <FigureInput
+          ref={field}
+          label={label}
+          shown={shown}
+          size={size}
+          color={error ? theme.destructive : undefined}
+          autoFocus={autoFocus}
+          onType={type}
+        />
         <Beside size={size} scale={UNIT_SIZE} text="€" color={theme.muted} />
       </View>
       {step && <StepDisc by={1} {...step} />}
