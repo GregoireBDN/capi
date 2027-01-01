@@ -5,10 +5,12 @@ import {
   STATEMENTS_LINK,
   statementsLine,
 } from '@capi/shared/conversation'
-import { AnswerBubble, Said } from './AnswerBubble'
+import { AnswerBubble, Said, Waiting } from './AnswerBubble'
 import type { BubbleKeys } from './AnswerBubble'
 import { AskedBubble } from './AskedBubble'
 import type { PickedWord } from './AskedBubble'
+import { FilePile } from './FilePile'
+import { FilesAnswer } from './FilesAnswer'
 import { ListenKey } from './ListenKey'
 import { MissedKey } from './MissedKey'
 import { StatementsLine } from './StatementsLine'
@@ -38,9 +40,19 @@ export function Conversation({
   // The new question at the top when its answer is long, at the bottom with
   // it when all fits: the browser stops at the end of the scroll.
   useLayoutEffect(() => {
+    const turn = last.current
     // The panel's own scroll holds it, also when the conversation comes back.
-    const box = last.current?.offsetParent
-    if (box && last.current) box.scrollTop = last.current.offsetTop - 16
+    const box = turn?.offsetParent
+    if (!turn || !box) return
+    const show = () => {
+      box.scrollTop = turn.offsetTop - 16
+    }
+    show()
+    // Files are read one by one (#1676): what is said of them grows.
+    if (!turns.at(-1)?.given) return
+    const grown = new ResizeObserver(show)
+    grown.observe(turn)
+    return () => grown.disconnect()
   }, [turns])
 
   const statements = statementsLine(turns)
@@ -63,18 +75,27 @@ export function Conversation({
               onOpen={() => keys.onOpenLink(STATEMENTS_LINK)}
             />
           )}
-          <AskedBubble
-            turn={turn}
-            word={at === turns.length - 1 ? word : null}
-          />
-          <Answer
-            turn={turn}
-            keys={keys}
-            replaced={isReplaced(turns, turn)}
-            onMissed={onMissed}
-            reading={reading}
-            word={at === turns.length - 1 ? word : null}
-          />
+          {turn.given ? (
+            <>
+              <FilePile files={turn.given} />
+              <FilesAnswer files={turn.given} onOpenLink={keys.onOpenLink} />
+            </>
+          ) : (
+            <>
+              <AskedBubble
+                turn={turn}
+                word={at === turns.length - 1 ? word : null}
+              />
+              <Answer
+                turn={turn}
+                keys={keys}
+                replaced={isReplaced(turns, turn)}
+                onMissed={onMissed}
+                reading={reading}
+                word={at === turns.length - 1 ? word : null}
+              />
+            </>
+          )}
         </div>
       ))}
     </div>
@@ -123,19 +144,7 @@ function Answer({
         </div>
       </div>
     )
-  if (turn.state === 'asking')
-    return (
-      <div className="bubble-wait">
-        <Said>
-          <span className="sr-only">Un instant</span>
-          <span aria-hidden className="bubble-dots">
-            <i />
-            <i />
-            <i />
-          </span>
-        </Said>
-      </div>
-    )
+  if (turn.state === 'asking') return <Waiting />
   return (
     <Said>
       <p className="text-[16px] font-semibold">Pas de réponse.</p>

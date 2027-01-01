@@ -8,9 +8,10 @@
 import { monthOf, monthWord } from './calendar'
 import { documentPlace } from './documents'
 import type { DocumentKind } from './documents'
-import { pdfTitle } from './import-preview'
+import { fileTitle } from './file-title'
 import { payslipFiling } from './payslip-vault'
 import { plural } from './plural'
+import type { PrintedReceipt } from './receipt-operation'
 import { formatShortDay } from './statements'
 import type { TodoLine } from './todos'
 
@@ -43,6 +44,8 @@ export type FilingDocument =
   | { kind: 'payslip'; month: string | null; employer: string | null }
   /** A PDF Capi does not know: the user says what it is. */
   | { kind: 'unknown' }
+  /** A photo: a receipt, the only thing the vault keeps one as (#889). */
+  | { kind: 'photo' }
   /** Nothing can be done with it: a password, too large… and why. */
   | { kind: 'blocked'; reason: string }
 
@@ -66,8 +69,8 @@ const ALL: readonly FilingPlace[] = ['statement', 'payslip', 'receipt', 'other']
 
 /**
  * Where a document may go. An export is only ever a statement, and so is a
- * PDF of several accounts; without the documents module there is no vault,
- * so only what Capi reads has a place.
+ * PDF of several accounts, a photo only ever a receipt; without the
+ * documents module there is no vault, so only what Capi reads has a place.
  */
 export function filingPlaces(
   document: FilingDocument,
@@ -79,20 +82,45 @@ export function filingPlaces(
       return ['statement']
     return ALL
   }
+  if (document.kind === 'photo') return documents ? ['receipt'] : []
   if (documents) return ALL
   return document.kind === 'payslip' && payslips ? ['payslip'] : []
+}
+
+/** What Capi recognised, as the place it goes to; null: the user is asked. */
+export function placeOf(
+  document: FilingDocument,
+  receipt: PrintedReceipt | undefined,
+): FilingPlace | null {
+  switch (document.kind) {
+    case 'statement':
+    case 'payslip':
+      return document.kind
+    case 'photo':
+      return 'receipt'
+    case 'unknown':
+      return receipt ? 'receipt' : null
+    case 'blocked':
+      return null
+  }
 }
 
 /** What the screen opens on: what Capi recognised, else nothing chosen. */
 export function firstFiling(
   document: FilingDocument,
-  { accountId, month }: { accountId: string | null; month: string },
+  {
+    accountId,
+    month,
+    receipt,
+  }: {
+    accountId: string | null
+    month: string
+    /** What it prints, when it reads like a receipt: one until told otherwise. */
+    receipt?: PrintedReceipt
+  },
 ): FilingChoice {
   return {
-    place:
-      document.kind === 'statement' || document.kind === 'payslip'
-        ? document.kind
-        : null,
+    place: placeOf(document, receipt),
     accountIds:
       document.kind === 'statement'
         ? document.parts.map((part) => part.accountId)
@@ -158,7 +186,10 @@ function keptAs(
   name: string,
 ): Extract<FilingAct, { do: 'keep' }>['fields'] {
   if (place === 'payslip' && month) return payslipFiling(month)
-  const title = pdfTitle(name, 'Document').slice(0, VAULT_TITLE_MAX)
+  const title = fileTitle(
+    name,
+    place === 'receipt' ? 'Justificatif' : 'Document',
+  ).slice(0, VAULT_TITLE_MAX)
   if (place === 'receipt' && transactionId)
     return { kind: 'receipt', title, transactionId }
   const kind = place === 'statement' ? 'bank_statement' : place
@@ -196,13 +227,17 @@ export function filingAct(
   }
 }
 
-const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1)
+/** « Octobre », the month alone at the start of a line. */
+export const monthAlone = (month: string): string => {
+  const word = monthWord(month)
+  return word.charAt(0).toUpperCase() + word.slice(1)
+}
 
 /** « Octobre », under its account; « 24 opérations » when there are several. */
 export function partLine(part: FilingPart, several: boolean): string | null {
   if (part.rowCount !== null && (several || part.month === null))
     return plural(part.rowCount, 'opération')
-  return part.month && capital(monthWord(part.month))
+  return part.month && monthAlone(part.month)
 }
 
 /** What Capi says it recognised, on the document. */

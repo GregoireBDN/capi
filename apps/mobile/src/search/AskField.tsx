@@ -11,20 +11,27 @@ import { FieldPill, PILL } from '#/ui/FieldPill'
 import { Press } from '#/ui/Press'
 import { TextInput } from '#/ui/covered'
 import { face, LARGEST_TEXT, T } from '#/ui/T'
+import { GiveKey } from './GiveKeys'
 
 const KEY = 40
 
 /**
  * The one field of the panel (#1670): what is typed searches as it goes,
  * the arrow and the keyboard's own key ask. The words are never kept. Once
- * a conversation has begun, the disc before it starts another.
+ * a conversation has begun, the disc before it starts another. The clip gives
+ * Capi a file.
  */
 export function AskField({
   onAsk,
   onRestart,
+  giving,
+  onGive,
   ...props
 }: TextInputProps & {
   onAsk: () => void
+  /** Where a file comes from is over the field (#1676). */
+  giving: boolean
+  onGive: () => void
   /** Left out when there is no conversation to leave. */
   onRestart?: () => void
 }) {
@@ -52,7 +59,7 @@ export function AskField({
         </Animated.View>
       )}
       <View style={{ flex: 1 }}>
-        <FieldPill>
+        <FieldPill lead={<GiveKey open={giving} onPress={onGive} />}>
           <TextInput
             accessibilityLabel="Demander à Capi ou rechercher"
             placeholder={ASK_CAPI}

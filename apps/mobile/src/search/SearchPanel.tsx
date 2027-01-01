@@ -16,6 +16,7 @@ import { missedQuestion } from '@capi/shared/wrong-answer'
 import type { TransactionsSearch } from '@capi/shared/transaction-search'
 import { WrongAnswerPage } from '#/feedback/WrongAnswerPage'
 import { haptic } from '#/lib/haptics'
+import type { PickedFile } from '#/lib/pick-files'
 import { useTheme } from '#/lib/theme'
 import { setSearch } from '#/operations/search'
 import { T } from '#/ui/T'
@@ -27,6 +28,7 @@ import { AskPill, PillLine } from './AskPills'
 import { Conversation } from './Conversation'
 import { shopThing, useSearchEntries } from './entries'
 import type { SearchEntry } from './entries'
+import { GivePills } from './GiveKeys'
 import { keptThing, monthPanel } from './kept-things'
 import { Mosaic } from './mosaic'
 import { Results, useGroups } from './Results'
@@ -57,7 +59,7 @@ export function SearchPanel() {
   const [typed, setTyped] = useState('')
   const entries = useSearchEntries()
   const groups = useGroups(typed, entries, useOperations(typed))
-  const { turns, ask, restart, saved, asking } = useConversation()
+  const { turns, ask, give, restart, saved, asking } = useConversation()
   const reading = useReader(turns)
   const keys = useBubbleKeys(entries, { onAsk: send, onSaved: saved })
   const [dock, setDock] = useState(PILL.height + 40)
@@ -67,12 +69,15 @@ export function SearchPanel() {
   /** A question Capi missed, on its page in the conversation's place. */
   const [missed, setMissed] = useState<string | null>(null)
   const learning = useLearning(send)
+  /** Where a file comes from is over the field. */
+  const [giving, setGiving] = useState(false)
   const talking = turns.length > 0
   const finding = !talking && typed.trim() !== ''
 
   function type(value: string) {
     setTyped(value)
     setPicked(null)
+    setGiving(false)
   }
 
   function pick(part: Changeable) {
@@ -87,6 +92,14 @@ export function SearchPanel() {
     // The answer is read whole, not above the keyboard.
     Keyboard.dismiss()
     void ask(next)
+  }
+
+  function giveFiles(files: readonly PickedFile[]) {
+    // Nothing chosen: the three ways stay there.
+    if (files.length === 0) return
+    type('')
+    Keyboard.dismiss()
+    give(files)
   }
 
   function startOver() {
@@ -159,12 +172,18 @@ export function SearchPanel() {
         <View style={{ height: dock + 8 }} />
       </ScrollView>
       <AskDock onHeight={setDock}>
-        {typed === '' && <Pills turns={turns} picked={picked} onAsk={send} />}
+        {giving ? (
+          <GivePills onGive={giveFiles} />
+        ) : (
+          typed === '' && <Pills turns={turns} picked={picked} onAsk={send} />
+        )}
         <AskField
           value={typed}
           onChangeText={type}
           onAsk={askTyped}
           onRestart={talking ? startOver : undefined}
+          giving={giving}
+          onGive={() => setGiving(!giving)}
         />
       </AskDock>
     </>

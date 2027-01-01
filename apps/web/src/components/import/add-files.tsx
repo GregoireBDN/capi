@@ -2,6 +2,7 @@ import {
   buildQueue,
   IMPORT_MAX_BYTES,
   isPdfFile,
+  isPhotoFile,
   isStatementFile,
 } from '@capi/shared/import-queue'
 import type { DroppedFile } from '@capi/shared/import-queue'
@@ -35,8 +36,11 @@ function look(file: File): DroppedFile<File> {
   return { file, csv: true }
 }
 
-/** The files chosen, dropped or sent by Drive, each to where it is read. */
-function useTakeFiles(
+/**
+ * The files chosen, dropped, sent by Drive or given to the assistant
+ * (#1676), each to where it is read.
+ */
+export function useTakeFiles(
   accounts: readonly AccountDto[],
   onDocuments: OnDocuments,
 ) {
@@ -45,7 +49,8 @@ function useTakeFiles(
   return (files: File[], picked: string | null) => {
     const [only] = files
     if (files.length === 0) return
-    if (files.length > 1 || isPdfFile(only)) return onDocuments(files, picked)
+    if (files.length > 1 || isPdfFile(only) || isPhotoFile(only))
+      return onDocuments(files, picked)
     const items = buildQueue([look(only)], {
       accounts,
       imports: history.data ?? [],
