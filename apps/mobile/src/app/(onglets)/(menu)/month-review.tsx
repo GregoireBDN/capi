@@ -31,7 +31,8 @@ import { Pinned } from '#/nav/head-slot'
 function ReviewMonth({ month, previous }: { month: string; previous: string }) {
   const today = currentMonth()
   const isOn = useModules()
-  const months = useQuery(coverageQuery).data?.months ?? []
+  const coverage = useQuery(coverageQuery).data
+  const months = coverage?.months ?? []
   const pick = (next: string) => showMonth(next, previous)
   return (
     <Pinned>
@@ -41,6 +42,7 @@ function ReviewMonth({ month, previous }: { month: string; previous: string }) {
         max={today}
         firstYear={yearOf(months.at(0) ?? today)}
         withData={new Set(months)}
+        dataMonth={coverage?.defaultMonth}
         onPick={pick}
         onYear={
           isOn('year-review')

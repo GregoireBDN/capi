@@ -1,4 +1,5 @@
 import { currentMonth } from '@capi/shared/calendar'
+import { payslipMonths } from '@capi/shared/month-picker'
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import { Banknote, Pencil, ReceiptText } from 'lucide-react-native'
@@ -94,7 +95,7 @@ function Found({ data, asked }: { data: PayslipYearDto; asked?: string }) {
             current={today}
             max={today}
             firstYear={Math.min(yearOf(today), ...data.years)}
-            withData={new Set(data.payslips.map((one) => one.payMonth))}
+            {...payslipMonths(data)}
             onPick={pick}
           />
         </Pinned>

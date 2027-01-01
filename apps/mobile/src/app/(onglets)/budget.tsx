@@ -39,7 +39,8 @@ function useAskedMonth() {
 /** The month: Budget is about this month, the months before behind it. */
 function BudgetMonth({ month }: { month: string }) {
   const today = currentMonth()
-  const months = useQuery(coverageQuery).data?.months ?? []
+  const coverage = useQuery(coverageQuery).data
+  const months = coverage?.months ?? []
   return (
     <Pinned>
       <MonthKey
@@ -48,6 +49,7 @@ function BudgetMonth({ month }: { month: string }) {
         max={today}
         firstYear={yearOf(months.at(0) ?? today)}
         withData={new Set(months)}
+        dataMonth={coverage?.defaultMonth}
         onPick={setBudgetMonth}
       />
     </Pinned>

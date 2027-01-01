@@ -17,11 +17,7 @@ import type {
   PendingClaimDto,
   ReceivableDto,
 } from '#/api/types.gen'
-import {
-  currentMonth,
-  formatMonth,
-  formatShortMonth,
-} from '@capi/shared/calendar'
+import { currentMonth, formatMonth } from '@capi/shared/calendar'
 import { OWED_TONE, shortCents } from './DebtArrows'
 import {
   ledgerEntries,
@@ -107,9 +103,6 @@ function LedgerMonths({
   const step = steps[at]
   const left = leftBefore(steps, at)
   const name = stepName(step.month, currentMonth())
-  // « Déc. » on the narrowest phones, for the title to keep one line.
-  const short = formatShortMonth(step.month)
-  const ofThisYear = step.month.slice(0, 4) === currentMonth().slice(0, 4)
   return (
     <section
       data-slot="ledger"
@@ -126,7 +119,6 @@ function LedgerMonths({
             <MonthTitleLabel
               month={step.month}
               label={name}
-              shortLabel={ofThisYear ? short.split(' ')[0] : short}
               max={steps[0].month}
               only={new Set(steps.map((one) => one.month))}
               onMonthChange={setMonth}

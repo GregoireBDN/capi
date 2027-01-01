@@ -81,7 +81,7 @@ export function NetWorthPage({ period, onPeriodChange }: NetWorthPageProps) {
             <MonthTitleLabel
               month={selected.month}
               onMonthChange={select}
-              first={firstMonth}
+              withData={new Set(series.map((point) => point.month))}
               max={lastMonth}
             />
           ) : undefined
