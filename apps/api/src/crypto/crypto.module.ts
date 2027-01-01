@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common'
+import { AssetPriceController } from './asset-price.controller'
 import { AccountsModule } from '#/accounts'
 import { AuthModule } from '#/auth'
 import { NotificationsModule } from '#/notifications'
@@ -37,6 +38,7 @@ import { SECOND_MS } from '#/common/durations'
   imports: [AuthModule, AccountsModule, NotificationsModule],
   controllers: [
     AccountHoldingsController,
+    AssetPriceController,
     CryptoController,
     CryptoPendingController,
     WalletKeysController,
