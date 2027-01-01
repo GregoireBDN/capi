@@ -192,7 +192,8 @@ function TitleAmount({
               })
           : undefined
       }
-      disabled={!figures.ready}
+      // Without its price the PEA would have no value on « Tu as ».
+      disabled={!figures.ready || figures.priceEur === null}
       busy={busy}
       failure={failure}
     >

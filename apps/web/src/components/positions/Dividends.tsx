@@ -86,7 +86,7 @@ export function useDividendsDetail({
       ? `${data.dividends.length} · dernier le ${formatShortDay(latest.paidOn, currentDay().slice(0, 4))}`
       : 'aucun',
     description:
-      'Ce que vos lignes vous ont versé, d’après les avis de votre courtier. Pour information : ils ne changent ni la valeur ni le montant investi.',
+      'Ce que vos titres vous ont versé, d’après les avis de votre courtier. Pour information : ils ne changent ni la valeur ni le montant investi.',
     content: (panel) => (
       <DividendList
         data={data}

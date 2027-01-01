@@ -143,7 +143,7 @@ export function HoldingAmount({
   return (
     <>
       <Rise at={0}>
-        <Title title={title} />
+        <Title title={title} small />
       </Rise>
       <Rise at={1}>
         <HoldingCard {...card} />

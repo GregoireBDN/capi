@@ -150,7 +150,8 @@ function TitleAmount({
       onAdd={onKeep}
       onBack={onBack}
       onRemove={held ? onRemove : undefined}
-      disabled={!figures.ready}
+      // Without its price the PEA would have no value on « Tu as ».
+      disabled={!figures.ready || figures.priceEur === null}
       busy={busy}
       failure={failed ? 'Pas enregistré, réessaie' : null}
     >
