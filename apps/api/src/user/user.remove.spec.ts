@@ -142,8 +142,8 @@ describe.skipIf(!process.env.DATABASE_URL)('deleting an account (#547)', () => {
     `)
     // A category always shared with someone (#1879).
     await tx.execute(sql`
-      insert into category_shares (user_id, category_id, contact_id, starts_on)
-      select ${friend}, c.id, o.id, '2026-10-01'
+      insert into category_shares (user_id, category_id, contact_id, bps, starts_on)
+      select ${friend}, c.id, o.id, 5000, '2026-10-01'
       from categories c join contacts o on o.user_id = c.user_id
       where c.user_id = ${friend} and c.kind = 'expense'
       limit 1

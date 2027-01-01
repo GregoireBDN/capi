@@ -75,7 +75,9 @@ describe('« Partage habituel » of someone (#1879)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     api.contactsControllerList.mockResolvedValue(ok([camille]))
-    api.contactsControllerContactOwed.mockResolvedValue(ok({ sharedItems: [gym] }))
+    api.contactsControllerContactOwed.mockResolvedValue(
+      ok({ sharedItems: [gym] }),
+    )
     api.contactChargesControllerStop.mockResolvedValue(ok({ id: 'charge-1' }))
     api.categoriesControllerList.mockResolvedValue(ok([GROCERIES, ENERGY]))
     api.categorySharesControllerList.mockResolvedValue(ok([groceriesShared]))

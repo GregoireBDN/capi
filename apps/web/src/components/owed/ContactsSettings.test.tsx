@@ -257,7 +257,9 @@ describe('ContactsSettings (#359, #440)', () => {
     contacts = [{ ...contact(SAM, 'Sam'), photoAt: '2026-12-20T08:00:00.000Z' }]
     api.contactPhotosControllerGet.mockResolvedValue(ok({ image: photo }))
     api.contactPhotosControllerRemove.mockResolvedValue(ok(undefined))
-    const { container } = renderWithClient(<ContactsSettings SharedMarks={SharedMarks} />)
+    const { container } = renderWithClient(
+      <ContactsSettings SharedMarks={SharedMarks} />,
+    )
     await waitFor(() =>
       expect(container.querySelector(`img[src="${photo}"]`)).not.toBeNull(),
     )

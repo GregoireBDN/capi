@@ -87,7 +87,9 @@ describe('« Partager » of a subscription (#1879)', () => {
     expect(save()).toBeDisabled()
     await user.click(await screen.findByRole('radio', { name: 'Camille' }))
     await bar(/^Toi 36,00.€, Camille 24,00.€$/)
-    await user.click(screen.getByRole('button', { name: /^Plus 5.% pour Camille/ }))
+    await user.click(
+      screen.getByRole('button', { name: /^Plus 5.% pour Camille/ }),
+    )
     await bar(/^Toi 33,00.€, Camille 27,00.€$/)
     await user.click(save())
     await waitFor(() => expect(onDone).toHaveBeenCalled())

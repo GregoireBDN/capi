@@ -214,9 +214,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Shared categories (#1879)', () => {
       await f.commit()
       expect(shared).toMatchObject({
         category: { id: f.groceries, name: 'Courses 1879' },
-        parts: [
-          { contactName: 'Maëlle', bps: 4_000, from: FROM },
-        ],
+        parts: [{ contactName: 'Maëlle', bps: 4_000, from: FROM }],
         ownBps: 6_000,
       })
       expect(await f.owes(within)).toEqual([['Maëlle', 2_000]])
