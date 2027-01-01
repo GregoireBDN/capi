@@ -27,14 +27,14 @@ export interface QuestionPeriod {
   readonly unit: PeriodUnit
 }
 
-const MONTHS = (
+export const MONTH_NAMES = (
   'janvier fevrier mars avril mai juin juillet aout septembre octobre ' +
   'novembre decembre'
 ).split(' ')
 const WEEKDAYS = 'lundi mardi mercredi jeudi vendredi samedi dimanche'.split(
   ' ',
 )
-const MONTH = `(${MONTHS.join('|')})`
+const MONTH = `(${MONTH_NAMES.join('|')})`
 const YEAR = String.raw`(20\d\d)`
 const LAST = '(?:dernier|derniere|passe|passee|precedent|precedente|d avant)'
 
@@ -76,7 +76,7 @@ function week(monday: string): QuestionPeriod {
 
 /** The last month of that name: in January, « novembre » is last year's. */
 function namedMonth(name: string, said: string | undefined, today: string) {
-  const number = two(MONTHS.indexOf(name) + 1)
+  const number = two(MONTH_NAMES.indexOf(name) + 1)
   if (said) return `${said}-${number}`
   const thisYear = `${yearOf(today)}-${number}`
   return thisYear <= monthOf(today) ? thisYear : shiftMonth(thisYear, -12)
@@ -86,7 +86,7 @@ function namedMonth(name: string, said: string | undefined, today: string) {
 function namedDay(found: RegExpExecArray, today: string) {
   const [, number, name, said] = found
   const inYear = (of: number) =>
-    `${of}-${two(MONTHS.indexOf(name) + 1)}-${two(number)}`
+    `${of}-${two(MONTH_NAMES.indexOf(name) + 1)}-${two(number)}`
   let date = inYear(said ? Number(said) : yearOf(today))
   if (!said && date > today) date = inYear(yearOf(today) - 1)
   return isCalendarDate(date) ? day(date) : null
@@ -153,7 +153,7 @@ function between(
 
 /** The month of that name, no later than `last`. */
 function monthBefore(name: string, last: string): string {
-  const same = `${last.slice(0, 4)}-${two(MONTHS.indexOf(name) + 1)}`
+  const same = `${last.slice(0, 4)}-${two(MONTH_NAMES.indexOf(name) + 1)}`
   return same <= last ? same : shiftMonth(same, -12)
 }
 

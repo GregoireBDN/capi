@@ -12,6 +12,7 @@
     "src/announcements.ts",
     "src/ask-capi.ts",
     "src/documents.ts",
+    "src/envelopes.ts",
     "src/feedback.ts",
     "src/fuel.ts",
     "src/modules.ts",

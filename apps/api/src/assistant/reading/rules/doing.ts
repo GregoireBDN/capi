@@ -47,7 +47,7 @@ const TALK: readonly Rule[] = [
   {
     intent: 'ask_claude',
     when: says(
-      /\b(?:claude|conseil\w*|analys\w+|optimis\w+|avis(?! d (?:imposition|echeance))|strategie|tu en penses|penses tu|pourquoi|devrais|vaut mieux|bonne idee|(?<!\bete (?:tres |assez |plutot )?)raisonnable|explique moi(?! tes)|gagne assez|une facon de|prepare moi|un plan|(?:meilleure?|bonne?) (?:moyen|facon|maniere)|dans (?:dix|vingt|cinq|\d+) ans|comment (?:je )?(?:reduire|faire (?:des|pour(?! (?:telecharger|recuperer|exporter|importer)))|depenser moins|economiser|pourrais)|quel placement|compare louer)\b/,
+      /\b(?:claude|conseil\w*|analys\w+|optimis\w+|avis(?! d (?:imposition|echeance))|strategie|tu en penses|penses tu|pourquoi|devrais|vaut mieux|bonne idee|(?<!\bete (?:tres |assez |plutot )?)raisonnable|explique moi(?! tes)|gagne assez|une facon de|prepare moi(?! un budget de \d)|un plan|(?:meilleure?|bonne?) (?:moyen|facon|maniere)|dans (?:dix|vingt|cinq|\d+) ans|comment (?:je )?(?:reduire|faire (?:des|pour(?! (?:telecharger|recuperer|exporter|importer)))|depenser moins|economiser|pourrais)|quel placement|compare louer)\b/,
     ),
   },
   {
@@ -55,7 +55,7 @@ const TALK: readonly Rule[] = [
     intent: 'ask_claude',
     when: either(
       says(
-        /\b(?:ecri\w+|redig\w+|formul\w+)\b.*\b(?:mails?|lettres?|courriers?|messages?|sms|textes?)\b|\bc est quoi (?:une?|des)\b|\b(?:ca |cela )?veut dire quoi\b|\baide\w* (?:moi |nous )?a (?:mieux )?(?:reduire|depenser|economiser|epargner|budgetiser|planifier|preparer|gerer|choisir|organiser|investir)\b|^(?:budgetis\w+|planifi\w+|prepare\w*)\b/,
+        /\b(?:ecri\w+|redig\w+|formul\w+)\b.*\b(?:mails?|lettres?|courriers?|messages?|sms|textes?)\b|\bc est quoi (?:une?|des)\b|\b(?:ca |cela )?veut dire quoi\b|\baide\w* (?:moi |nous )?a (?:mieux )?(?:reduire|depenser|economiser|epargner|budgetiser|planifier|preparer|gerer|choisir|organiser|investir)\b|^(?:budgetis\w+|planifi\w+|prepare\w*(?! (?:moi )?un budget de \d))\b/,
       ),
       both(
         says(
@@ -91,7 +91,7 @@ const TALK: readonly Rule[] = [
   {
     intent: 'out_of_scope',
     when: told(
-      /\bquel temps\b|\bmeteo\b|\ble temps (?:sera|va etre)\b|^(?:achete|vends?|commande|appelle|envoie|envoyer|vire|paie|bloque|supprime|passe un ordre|reserve un|fais un virement|raconte|mets de la|joue)\b/,
+      /\bquel temps\b|\bmeteo\b|\ble temps (?:sera|va etre)\b|^(?:achete|vends?|commande|appelle|envoie|envoyer|vire|paie|bloque|supprime(?!.*\b(?:enveloppe|budget)\b)|passe un ordre|reserve un|fais un virement|raconte|mets de la|joue)\b/,
     ),
   },
 ]
@@ -179,6 +179,21 @@ const CHANGES: readonly Rule[] = [
         ),
         never(hasEnvelope),
       ),
+      // « Je veux partir au Japon cet été avec 2 000 € ».
+      both(
+        hasAmount,
+        told(
+          /\b(?:veux|voudrais|aimerais|envie|vais|veut|voudrait)\b.*\b(?:partir|voyager|aller)\b/,
+        ),
+        never(hasEnvelope),
+      ),
+      // « Il me faut 800 € pour Lisbonne en mai ».
+      both(
+        hasAmount,
+        told(/^il (?:me |nous )?(?:faut|faudrait|faudra)\b.*\bpour\b/),
+        never(hasEnvelope),
+        never(hasCategory),
+      ),
     ),
   },
   {
@@ -186,6 +201,8 @@ const CHANGES: readonly Rule[] = [
     when: both(
       either(ENVELOPE, says(/\bde cote\b/)),
       either(
+        // Never done here: its answer leads to the envelope.
+        both(ENVELOPE, told(/\b(?:supprim\w+|efface\w*)\b/)),
         told(
           /\b(?:mets|met|mettre|r?ajout\w+|verse|gliss\w+|transfer\w+|plac\w+|retir\w+|sors|aliment\w+|rang\w+|rempli\w*|allou\w+|affect\w+|rentre|(?<!\b(?:ma|la|les|mes|une|en) )reserv\w+|pass\w+)\b/,
         ),
@@ -200,7 +217,7 @@ const CHANGES: readonly Rule[] = [
     intent: 'set_budget',
     when: either(
       told(
-        /\b(?:mets|met|mettre|pass\w+|chang\w+|baiss\w+|augment\w+|mont\w+|enlev\w+|fix\w+|defini\w*|modifi\w+|ajust\w+|propos\w+|cree\w*|limit\w+)\b.*\b(?:budgets?|limite|cible)\b|\bbudget\b.*\bpasse a\b|\b(?:limiter|plafonner)\b|\blimite plus\b/,
+        /\b(?:mets|met|mettre|pass\w+|chang\w+|baiss\w+|augment\w+|mont(?:e|er|ez|ons)|enlev\w+|supprim\w+|fix\w+|defini\w*|modifi\w+|ajust\w+|propos\w+|cree\w*|limit\w+)\b.*\b(?:budgets?|limite|cible)\b|\bbudget\b.*\bpasse a\b|\b(?:fais|fait|faire|prepar\w+|r?ajout\w+|nouveau|veux|voudrais|aimerais|faudrait)\b.*\b(?:un|nouveau|mon) (?:nouveau )?budget\b|^(?:un |nouveau )+budget\b|\b(?:limiter|plafonner)\b|\blimite plus\b/,
       ),
       both(
         hasAmount,

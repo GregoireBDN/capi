@@ -11,6 +11,7 @@ import {
 import { Nested } from '#/common/nested'
 import { IsOmittable } from '#/common/omittable'
 import { INTENT_IDS, type IntentId } from '../intents'
+import { AssistantDraftDto } from './draft.dto'
 import {
   AssistantAccountDto,
   AssistantPeriodDto,
@@ -71,4 +72,13 @@ export class AskAssistantDto {
   @IsOmittable()
   @Nested(() => AssistantInsteadDto)
   instead?: AssistantInsteadDto
+
+  @ApiPropertyOptional({
+    type: AssistantDraftDto,
+    description:
+      '`draft` of the previous answer, which the question may complete.',
+  })
+  @IsOmittable()
+  @Nested(() => AssistantDraftDto)
+  draft?: AssistantDraftDto
 }

@@ -40742,6 +40742,113 @@
           }
         }
       },
+      "AssistantDraftKind": {
+        "type": "string",
+        "enum": [
+          "budget",
+          "envelope",
+          "top_up"
+        ]
+      },
+      "AssistantDraftAsks": {
+        "type": "string",
+        "enum": [
+          "category",
+          "envelope",
+          "name",
+          "amount",
+          "due"
+        ],
+        "description": "What the answer asks for; null once nothing is missing."
+      },
+      "AssistantDraftDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantDraftKind"
+              }
+            ]
+          },
+          "asks": {
+            "nullable": true,
+            "description": "What the answer asks for; null once nothing is missing.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantDraftAsks"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 100,
+            "description": "A new envelope’s."
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "A budget’s."
+          },
+          "envelopeId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Where money is put aside."
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Where it is taken from, if said."
+          },
+          "amountCents": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 1000000000
+          },
+          "isMonthly": {
+            "type": "boolean",
+            "description": "The amount is for each month, until the day is known."
+          },
+          "noAmount": {
+            "type": "boolean",
+            "description": "An envelope without a target."
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "noDueDate": {
+            "type": "boolean",
+            "description": "An envelope without a day."
+          },
+          "from": {
+            "type": "string",
+            "nullable": true,
+            "example": "2026-12",
+            "description": "The month a budget starts; null: this one."
+          }
+        },
+        "required": [
+          "kind",
+          "asks",
+          "name",
+          "categoryId",
+          "envelopeId",
+          "accountId",
+          "amountCents",
+          "isMonthly",
+          "noAmount",
+          "dueDate",
+          "noDueDate",
+          "from"
+        ]
+      },
       "AskAssistantDto": {
         "type": "object",
         "properties": {
@@ -40772,6 +40879,14 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/AssistantInsteadDto"
+              }
+            ]
+          },
+          "draft": {
+            "description": "`draft` of the previous answer, which the question may complete.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantDraftDto"
               }
             ]
           }
@@ -41198,6 +41313,109 @@
           "label"
         ]
       },
+      "AssistantPreparedDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantDraftKind"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "The category, or the envelope."
+          },
+          "icon": {
+            "nullable": true,
+            "description": "A new envelope’s, like its colour: the others have theirs.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CategoryIcon"
+              }
+            ]
+          },
+          "color": {
+            "type": "string",
+            "nullable": true,
+            "example": "#1baf7a"
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "categoryIds": {
+            "description": "What a new envelope pays for.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "envelopeId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "accountName": {
+            "type": "string",
+            "nullable": true
+          },
+          "amountCents": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 1000000000,
+            "description": "A month’s budget, an envelope’s target (null without one), or what is put aside."
+          },
+          "monthlyCents": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 1000000000,
+            "description": "What a new envelope takes each month until its day."
+          },
+          "beforeCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The budget in effect."
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "from": {
+            "type": "string",
+            "nullable": true,
+            "example": "2026-12",
+            "description": "The month a budget starts."
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "icon",
+          "color",
+          "categoryId",
+          "categoryIds",
+          "envelopeId",
+          "accountId",
+          "accountName",
+          "amountCents",
+          "monthlyCents",
+          "beforeCents",
+          "dueDate",
+          "from"
+        ]
+      },
       "AssistantReplyDto": {
         "type": "object",
         "properties": {
@@ -41309,6 +41527,26 @@
               "$ref": "#/components/schemas/AssistantChoiceDto"
             }
           },
+          "draft": {
+            "nullable": true,
+            "description": "What is being prepared, sent back with the next message (`draft`).",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantDraftDto"
+              }
+            ]
+          },
+          "prepared": {
+            "nullable": true,
+            "description": "What the user can save with a tap: nothing is missing.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantPreparedDto"
+              }
+            ]
+          },
           "followUps": {
             "description": "Questions to ask next, understood as they are.",
             "type": "array",
@@ -41333,6 +41571,8 @@
           "knownUntil",
           "link",
           "choices",
+          "draft",
+          "prepared",
           "followUps"
         ]
       },

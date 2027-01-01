@@ -21,6 +21,11 @@
       "import": "./src/ask-capi.ts",
       "require": "./dist/ask-capi.js"
     },
+    "./envelopes": {
+      "types": "./src/envelopes.ts",
+      "import": "./src/envelopes.ts",
+      "require": "./dist/envelopes.js"
+    },
     "./search-pages": {
       "types": "./src/search-pages.ts",
       "import": "./src/search-pages.ts",

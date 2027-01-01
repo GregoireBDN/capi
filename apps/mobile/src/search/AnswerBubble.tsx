@@ -4,7 +4,12 @@ import type { ReactNode } from 'react'
 import { Linking, View } from 'react-native'
 import Animated, { FadeInDown } from 'react-native-reanimated'
 import { ownAskLink } from '@capi/shared/ask-phrases'
-import { choicesOf, saidBy, unbroken } from '@capi/shared/conversation'
+import {
+  choicesOf,
+  linkToPage,
+  saidBy,
+  unbroken,
+} from '@capi/shared/conversation'
 import { formatBudgetAmount } from '@capi/shared/money'
 import { ANSWER_TONE } from '@capi/shared/tones'
 import type {
@@ -26,11 +31,14 @@ import type { PickedWord } from './AskedBubble'
 import { POINT, ROUND } from './bubble'
 import type { NamedThing } from './entries'
 import { Learnt } from './Learnt'
+import { PreparedCard } from './PreparedCard'
 import type { CapiAsking, CapiTurn } from './use-conversation'
 
 /** What a bubble may do: ask again, or open a page of Capi. */
 export interface BubbleKeys {
   onAsk: (asking: CapiAsking) => void
+  /** What the turn prepared was saved (#1675). */
+  onSaved: (turn: CapiTurn, page: string) => void
   onOpenLink: (link: NonNullable<AssistantReplyDto['link']>) => void
   /** A row without a page of its own opens the answer's. */
   onOpenRow: (row: AssistantRowDto, link: AssistantReplyDto['link']) => void
@@ -83,10 +91,13 @@ export function AnswerBubble({
   reply,
   keys,
   word,
+  replaced,
 }: {
   turn: CapiTurn
   reply: AssistantReplyDto
   keys: BubbleKeys
+  /** What it prepared was corrected since. */
+  replaced: boolean
   /** Null but for the last question's answer. */
   word: PickedWord | null
 }) {
@@ -97,6 +108,19 @@ export function AnswerBubble({
   // One colour an answer (#1724): its mark, its chart, its bar, and its rows
   // that have none of their own.
   const color = thing?.color ?? theme[ANSWER_TONE]
+  if (reply.prepared)
+    return (
+      <Said wide>
+        <PreparedCard
+          entry={reply.prepared}
+          mark={thing?.mark}
+          savedOn={turn.savedOn}
+          replaced={replaced}
+          onSaved={(page) => keys.onSaved(turn, page)}
+          onOpen={(page) => keys.onOpenLink(linkToPage(page))}
+        />
+      </Said>
+    )
   return (
     <Said wide={figure || rows.length > 0 || WIDE.has(shape)}>
       <Title
