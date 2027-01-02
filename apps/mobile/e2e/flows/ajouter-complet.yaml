@@ -50,7 +50,7 @@ appId: ${APP_ID}
     visible: '.* opérations'
     timeout: 60000
 - scrollUntilVisible:
-    element: '.*21,40.*Courses'
+    element: '.*21,40.*Courses.*'
     direction: DOWN
     timeout: 60000
 # A transfer: no sign, « Depuis » and « Vers ».

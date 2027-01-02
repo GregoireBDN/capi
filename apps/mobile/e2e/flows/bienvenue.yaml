@@ -206,6 +206,9 @@ appId: ${APP_ID}
 - inputText: '100'
 - waitForAnimationToEnd
 - takeScreenshot: bienvenue-5-combien
+# The keyboard goes, touched beside: it lies over half of « Ajouter ».
+- tapOn: 'Valeur, 1.200.*'
+- waitForAnimationToEnd
 - tapOn: 'Ajouter'
 - extendedWaitUntil:
     visible: 'Ton PEA, 1.200.*'
@@ -218,12 +221,15 @@ appId: ${APP_ID}
     timeout: 90000
 - waitForAnimationToEnd
 # An account already there, touched: its name.
-- tapOn: 'PEA, 8.000.*'
+- tapOn: 'PEA, 1.200.*'
 - extendedWaitUntil:
     visible: 'Son nom'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: bienvenue-4-son-nom
+# The keyboard goes first, as above.
+- tapOn: 'Son nom'
+- waitForAnimationToEnd
 - tapOn: 'Retour'
 - extendedWaitUntil:
     visible: 'Tu as aussi.*'
