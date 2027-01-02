@@ -28,6 +28,7 @@ import { ContactsService } from '#/owed/contacts.service'
 import { LinkedService } from '#/owed/linked/linked.service'
 import { OwedService } from '#/owed/owed.service'
 import { PayslipsService } from '#/payslips/payslips.service'
+import { DividendProposalsService } from '#/positions/dividend-proposals.service'
 import { DividendsService } from '#/positions/dividends.service'
 import { RecurringService } from '#/recurring/recurring.service'
 import { SavingsService } from '#/savings/savings.service'
@@ -101,7 +102,13 @@ function assistantOn(tx: Tx) {
     budgets,
     new ForecastService(database, accounts, recurring, owed),
     new SubscriptionsAnswers(comingBack),
-    new TodosService(database, dashboard, owed, recurring),
+    new TodosService(
+      database,
+      dashboard,
+      owed,
+      recurring,
+      new DividendProposalsService(database, accounts),
+    ),
   )
   const worth = new WorthAnswers(
     dashboard,

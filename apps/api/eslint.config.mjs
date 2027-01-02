@@ -34,6 +34,8 @@ export default tseslint.config(
       'src/notifications/notifications.service.ts',
       'src/dashboard/todos/todos.service.ts',
       'src/accounts/accounts.controller.ts',
+      // … no dividend proposed on a kind of account switched off (#1658).
+      'src/positions/dividend-proposals.service.ts',
       'src/crypto/wallet-sync/wallet-sync.service.ts',
       // … and its questions not answered (#1667).
       'src/assistant/assistant.service.ts',

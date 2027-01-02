@@ -4,6 +4,7 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  IsUUID,
   Max,
   Min,
   Validate,
@@ -57,6 +58,16 @@ export class SaveDividendDto {
   @IsString()
   @Validate(IsinConstraint)
   isin?: string | null
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    description:
+      'The proposal it confirms (#1658, `GET dividends/proposals`), which names the security. Read on a creation only.',
+  })
+  @IsOptional()
+  @IsUUID()
+  announcedId?: string
 }
 
 export class DividendDto {

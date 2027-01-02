@@ -6,6 +6,9 @@ import {
 import {
   accountSnapshotsControllerClearInvestedBase,
   accountSnapshotsControllerSetInvestedBase,
+  dividendProposalsControllerList,
+  dividendProposalsControllerRefuse,
+  dividendProposalsControllerTakeBack,
   dividendsControllerCreate,
   dividendsControllerList,
   dividendsControllerRemove,
@@ -23,11 +26,13 @@ import {
 } from '#/api'
 import type {
   InvestedBaseDto,
+  DividendProposalDto,
   SaveDividendDto,
   SetPricesDto,
   TradeDto,
   UpsertLineDto,
 } from '#/api/types.gen'
+import { withIds } from '@capi/shared/dividend-found'
 import { dataOf, queryClient, refreshAll } from '#/lib/queries'
 
 /** The lines of a PEA or a compte-titres as of today, and its statements. */
@@ -54,7 +59,7 @@ export const securitySearchQuery = (typed: string) =>
     placeholderData: keepPreviousData,
   })
 
-/** A compte-titres' dividends (#414), newest first, information only. */
+/** A PEA's or a compte-titres' dividends (#414), newest first, information only. */
 export const dividendsQuery = (accountId: string) =>
   queryOptions({
     queryKey: ['accounts', accountId, 'dividends'],
@@ -162,6 +167,26 @@ export const saveDividend = (
 
 export const removeDividend = (accountId: string, dividendId: string) =>
   dividendsControllerRemove<true>({ path: { id: accountId, dividendId } })
+
+/** What the titles held paid, to confirm or refuse (#1658), newest first. */
+export const foundDividendsQuery = queryOptions({
+  queryKey: ['accounts', 'dividends-found'],
+  queryFn: () => dataOf(dividendProposalsControllerList<true>()),
+  select: withIds<DividendProposalDto>,
+})
+
+type Found = Pick<DividendProposalDto, 'accountId' | 'announcedId'>
+
+/** « Pas reçu », remembered on that account; `À faire` is read again. */
+export const refuseDividend = ({ accountId: id, announcedId }: Found) =>
+  dividendProposalsControllerRefuse<true>({
+    path: { id, announcedId },
+  }).then(refreshAll)
+
+export const takeRefusalBack = ({ accountId: id, announcedId }: Found) =>
+  dividendProposalsControllerTakeBack<true>({
+    path: { id, announcedId },
+  }).then(refreshAll)
 
 /**
  * Lines, prices, values and what was invested change the account's

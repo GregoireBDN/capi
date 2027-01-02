@@ -140,6 +140,7 @@ function Facts({ facts }: { facts: readonly PanelFact[] }) {
  */
 export function TaskCard({
   icon,
+  badge,
   name,
   onOpen,
   sub,
@@ -151,6 +152,8 @@ export function TaskCard({
 }: {
   /** The card's icon, when it is not the task's own. */
   icon?: LucideIcon
+  /** A logo in the place of the round badge. */
+  badge?: ReactNode
   /** What it is about: a merchant, an account. The task's name without. */
   name?: string
   /** Opens it whole: its panel. */
@@ -181,7 +184,9 @@ export function TaskCard({
     <View style={{ gap: 6 }}>
       <Card style={{ padding: 20, gap: 15, alignItems: 'center' }}>
         {count > 1 && <Count value={count} />}
-        <Disc icon={icon ?? task.icon} color={theme.primary} size={62} />
+        {badge ?? (
+          <Disc icon={icon ?? task.icon} color={theme.primary} size={62} />
+        )}
         <View style={{ alignSelf: 'stretch', alignItems: 'center', gap: 3 }}>
           {onOpen ? (
             <Press

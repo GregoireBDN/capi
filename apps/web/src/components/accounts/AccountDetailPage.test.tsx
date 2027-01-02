@@ -809,7 +809,11 @@ describe('AccountDetailPage', () => {
     )
   })
 
-  it('warns about an old value and says where the contributions come from', async () => {
+  it('says an old value in a few words, which open its panel (#1990)', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    api.accountsControllerFindOne.mockImplementation(() =>
+      ok(account({ type: 'life_insurance' })),
+    )
     api.accountSnapshotsControllerPerformance.mockImplementation(() =>
       ok(
         performance({
@@ -824,10 +828,10 @@ describe('AccountDetailPage', () => {
     )
     renderPage()
 
-    const alert = await screen.findByRole('alert')
-    expect(text(alert.textContent)).toContain(
-      'Valeur du 6 août 2026, il y a 92 jours',
+    await user.click(
+      await screen.findByRole('button', { name: 'Valeur à mettre à jour' }),
     )
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
   })
 
   it.each(['brokerage', 'securities'] as const)(

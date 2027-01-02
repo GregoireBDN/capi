@@ -161,11 +161,52 @@ export const positionLinesTable = pgTable(
 export type SelectSecurity = typeof securitiesTable.$inferSelect
 
 /**
- * A dividend a compte-titres received (#414), typed by the owner from the
- * broker's notice: information only, shown on the account's page. It changes
- * neither the account's value (the cash it brought is in the statements) nor
- * what was invested. Only on a compte-titres (`dividends_account_type`
- * trigger, migration 0048).
+ * A dividend a security pays each of its holders (#1658), as the prices'
+ * source announces it (ADR 0016): an amount per share before tax, in its own
+ * currency. Written by the job for the one user the source serves, so the
+ * user's own, like a price. It counts nowhere: it is what a dividend is
+ * proposed from.
+ */
+export const announcedDividendsTable = pgTable(
+  'announced_dividends',
+  {
+    ...coreColumns,
+    userId: ownerColumn(),
+    securityId: uuid('security_id')
+      .notNull()
+      .references(() => securitiesTable.id, { onDelete: 'cascade' }),
+    /** Held the day before, it is paid: the ex-dividend day. */
+    exDay: date('ex_day', { mode: 'string' }).notNull(),
+    /** The ex-dividend day when the source does not say. */
+    paidOn: date('paid_on', { mode: 'string' }).notNull(),
+    amountPerShare: numeric('amount_per_share', {
+      precision: 38,
+      scale: 12,
+    }).notNull(),
+    currency: char('currency', { length: 3 }).notNull(),
+  },
+  (t) => [
+    unique('announced_dividends_user_security_day_unique').on(
+      t.userId,
+      t.securityId,
+      t.exDay,
+    ),
+    // What the composite foreign keys point at (ADR 0009).
+    unique('announced_dividends_id_user_id_unique').on(t.id, t.userId),
+    index().on(t.securityId),
+    check('announced_dividends_amount_positive', sql`${t.amountPerShare} > 0`),
+    check('announced_dividends_days', sql`${t.paidOn} >= ${t.exDay}`),
+    check('announced_dividends_currency', sql`${t.currency} ~ '^[A-Z]{3}$'`),
+  ],
+)
+
+/**
+ * A dividend a PEA or a compte-titres received (#414, #1658), typed by the
+ * owner from the broker's notice or confirmed from a proposal: information
+ * only, shown on the account's page. It changes neither the account's value
+ * (the cash it brought is in the statements) nor what was invested. Only on
+ * an account that holds titles (`dividends_account_type` trigger, migrations
+ * 0048 and 0156).
  */
 export const dividendsTable = pgTable(
   'dividends',
@@ -182,10 +223,36 @@ export const dividendsTable = pgTable(
     securityId: uuid('security_id').references(() => securitiesTable.id, {
       onDelete: 'set null',
     }),
+    /** The proposal it confirms (#1658): received once per account. */
+    announcedId: uuid('announced_id').references(
+      () => announcedDividendsTable.id,
+      { onDelete: 'set null' },
+    ),
   },
   (t) => [
     index().on(t.accountId, t.paidOn),
     index().on(t.securityId),
+    index().on(t.announcedId),
+    unique('dividends_announced_once').on(t.userId, t.accountId, t.announcedId),
     check('dividends_amount_positive', sql`${t.amountCents} > 0`),
+  ],
+)
+
+/** « Pas reçu » (#1658): a dividend never proposed again on this account. */
+export const dividendRefusalsTable = pgTable(
+  'dividend_refusals',
+  {
+    ...coreColumns,
+    userId: ownerColumn(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accountsTable.id, { onDelete: 'cascade' }),
+    announcedId: uuid('announced_id')
+      .notNull()
+      .references(() => announcedDividendsTable.id, { onDelete: 'cascade' }),
+  },
+  (t) => [
+    unique('dividend_refusals_once').on(t.userId, t.accountId, t.announcedId),
+    index().on(t.announcedId),
   ],
 )

@@ -14741,6 +14741,1027 @@
         ]
       }
     },
+    "/api/accounts/{id}/positions": {
+      "get": {
+        "description": "Each line with its quantity, PRU, cost, latest price, value and result; the cash; the totals; the statements, newest first.",
+        "operationId": "PositionsController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PositionsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a PEA or a compte-titres."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "A PEA's or a compte-titres' lines as of today (ADR 0006)",
+        "tags": [
+          "Positions"
+        ]
+      }
+    },
+    "/api/accounts/{id}/positions/statements/{asOf}": {
+      "put": {
+        "description": "Every line held on `asOf` and the cash: the day's lines are replaced, the prices sent become that day's `statement` prices (a manual price is kept), unknown securities are created (a name is then required), and the account's values are computed again from that day. A typed value keeps its day. Open to write tokens (MCP `sync_security_positions`).",
+        "operationId": "PositionsController_putStatement",
+        "parameters": [
+          {
+            "name": "asOf",
+            "required": true,
+            "in": "path",
+            "description": "The statement's day (`YYYY-MM-DD`), not in the future.",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutStatementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PositionsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body or ISIN, duplicate line, future day, unknown security without a name, archived account, not a PEA or a compte-titres."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Write a whole statement of a day",
+        "tags": [
+          "Positions"
+        ]
+      },
+      "delete": {
+        "description": "Session only. Values are computed again from that day.",
+        "operationId": "PositionsController_removeStatement",
+        "parameters": [
+          {
+            "name": "asOf",
+            "required": true,
+            "in": "path",
+            "description": "The statement's day (`YYYY-MM-DD`), not in the future.",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PositionsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Delete the statement of a day",
+        "tags": [
+          "Positions"
+        ]
+      }
+    },
+    "/api/accounts/{id}/positions/statements/{asOf}/preview": {
+      "post": {
+        "description": "What writing it would change: new, changed, removed and unchanged lines, the cash, the value of the day before and after. Saves nothing.",
+        "operationId": "PositionsController_preview",
+        "parameters": [
+          {
+            "name": "asOf",
+            "required": true,
+            "in": "path",
+            "description": "The statement's day (`YYYY-MM-DD`), not in the future.",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutStatementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatementPreviewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Preview a statement",
+        "tags": [
+          "Positions"
+        ]
+      }
+    },
+    "/api/accounts/{id}/positions/lines/{isin}": {
+      "put": {
+        "description": "Today's statement, or a copy of the latest one dated today, gets the line (the past is never rewritten). An omitted PRU keeps the one known. Session only.",
+        "operationId": "PositionsController_upsertLine",
+        "parameters": [
+          {
+            "name": "isin",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "ZZ00MSCIWD03",
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertLineDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PositionsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Add or change a line, as of today",
+        "tags": [
+          "Positions"
+        ]
+      },
+      "delete": {
+        "description": "Session only.",
+        "operationId": "PositionsController_removeLine",
+        "parameters": [
+          {
+            "name": "isin",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "ZZ00MSCIWD03",
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PositionsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown account, or no such line."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Remove a line, as of today (sold)",
+        "tags": [
+          "Positions"
+        ]
+      }
+    },
+    "/api/accounts/{id}/positions/lines/{isin}/trades": {
+      "post": {
+        "description": "The quantity, the average cost (PRU) and the cash follow; selling them all removes the line, the past is kept. Session only.",
+        "operationId": "PositionsController_trade",
+        "parameters": [
+          {
+            "name": "isin",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "ZZ00MSCIWD03",
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TradeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PositionsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, or more than held."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown account, or no such line."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Buy more of a title held, or sell some, as of today",
+        "tags": [
+          "Positions"
+        ]
+      }
+    },
+    "/api/accounts/{id}/positions/cash": {
+      "put": {
+        "description": "Session only.",
+        "operationId": "PositionsController_setCash",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCashDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PositionsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Set the cash (« Liquidités »), as of today",
+        "tags": [
+          "Positions"
+        ]
+      }
+    },
+    "/api/accounts/{id}/positions/prices": {
+      "put": {
+        "description": "In euros, exact; all of them or none. Every account holding one gets its values computed again. Session only.",
+        "operationId": "PositionsController_setPrices",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPricesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid or repeated price."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown account, or no such line."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Set the manual prices of several lines, as of today",
+        "tags": [
+          "Positions"
+        ]
+      }
+    },
+    "/api/securities/search": {
+      "get": {
+        "description": "In the user's own securities, then in the list kept with the app: nothing is asked outside. Without a text, the whole list, the most common first. A page at a time, each with the latest price the user has for it.",
+        "operationId": "SecuritiesSearchController_search",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "A name, a ticker or an ISIN (60 characters at most).",
+            "schema": {
+              "example": "msci world",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoundSecuritiesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Find a share or a fund by its name, ticker or ISIN",
+        "tags": [
+          "Positions"
+        ]
+      }
+    },
+    "/api/securities": {
+      "get": {
+        "operationId": "SecuritiesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SecurityDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "The securities the app knows (by ISIN)",
+        "tags": [
+          "Positions"
+        ]
+      }
+    },
+    "/api/securities/{isin}/prices/{day}": {
+      "put": {
+        "description": "In euros, exact. Every account holding it gets its values computed again from that day. Session only.",
+        "operationId": "SecuritiesController_setPrice",
+        "parameters": [
+          {
+            "name": "day",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "isin",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "ZZ00MSCIWD03",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSecurityPriceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid ISIN, price or future day."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown security."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Set the manual price of a security on a day",
+        "tags": [
+          "Positions"
+        ]
+      }
+    },
+    "/api/accounts/{id}/dividends": {
+      "get": {
+        "description": "Information only: they change neither the value nor what was invested. Newest first, with the total and the last twelve months.",
+        "operationId": "DividendsController_list",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DividendsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Neither a PEA nor a compte-titres."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "A PEA's or a compte-titres' dividends (#414)",
+        "tags": [
+          "Positions"
+        ]
+      },
+      "post": {
+        "description": "Session only.",
+        "operationId": "DividendsController_create",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveDividendDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DividendsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, future day, unknown security, archived account, neither a PEA nor a compte-titres."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Record a dividend",
+        "tags": [
+          "Positions"
+        ]
+      }
+    },
+    "/api/accounts/{id}/dividends/{dividendId}": {
+      "put": {
+        "description": "Session only.",
+        "operationId": "DividendsController_update",
+        "parameters": [
+          {
+            "name": "dividendId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveDividendDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DividendsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown account, or no such dividend."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Change a dividend",
+        "tags": [
+          "Positions"
+        ]
+      },
+      "delete": {
+        "description": "Session only.",
+        "operationId": "DividendsController_remove",
+        "parameters": [
+          {
+            "name": "dividendId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DividendsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown account, or no such dividend."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Delete a dividend",
+        "tags": [
+          "Positions"
+        ]
+      }
+    },
+    "/api/dividends/proposals": {
+      "get": {
+        "description": "What the securities held paid in the past year, computed from the quantity held the day before the ex-dividend day, before tax. They count nowhere until confirmed. Newest first.",
+        "operationId": "DividendProposalsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DividendProposalDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "The dividends found, to confirm (#1658)",
+        "tags": [
+          "Positions"
+        ]
+      }
+    },
+    "/api/accounts/{id}/dividends/refusals/{announcedId}": {
+      "put": {
+        "description": "Never proposed again on this account. Session only.",
+        "operationId": "DividendProposalsController_refuse",
+        "parameters": [
+          {
+            "name": "announcedId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "Archived, or holds no titles."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Say a dividend found was not received",
+        "tags": [
+          "Positions"
+        ]
+      },
+      "delete": {
+        "description": "Takes « Pas reçu » back. Session only.",
+        "operationId": "DividendProposalsController_takeBack",
+        "parameters": [
+          {
+            "name": "announcedId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "Archived, or holds no titles."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Propose it again",
+        "tags": [
+          "Positions"
+        ]
+      }
+    },
     "/api/spending/by-category": {
       "get": {
         "description": "Every `expense` transaction of the month, netted per category (refunds reduce their category), with the previous month and the average of the previous full months. Transfers never count; one-offs only with `includeOneOffs=true`.",
@@ -17654,897 +18675,6 @@
         "summary": "Delete a payslip",
         "tags": [
           "Payslips"
-        ]
-      }
-    },
-    "/api/accounts/{id}/positions": {
-      "get": {
-        "description": "Each line with its quantity, PRU, cost, latest price, value and result; the cash; the totals; the statements, newest first.",
-        "operationId": "PositionsController_get",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PositionsDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Not a PEA or a compte-titres."
-          },
-          "401": {
-            "description": ""
-          },
-          "404": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "A PEA's or a compte-titres' lines as of today (ADR 0006)",
-        "tags": [
-          "Positions"
-        ]
-      }
-    },
-    "/api/accounts/{id}/positions/statements/{asOf}": {
-      "put": {
-        "description": "Every line held on `asOf` and the cash: the day's lines are replaced, the prices sent become that day's `statement` prices (a manual price is kept), unknown securities are created (a name is then required), and the account's values are computed again from that day. A typed value keeps its day. Open to write tokens (MCP `sync_security_positions`).",
-        "operationId": "PositionsController_putStatement",
-        "parameters": [
-          {
-            "name": "asOf",
-            "required": true,
-            "in": "path",
-            "description": "The statement's day (`YYYY-MM-DD`), not in the future.",
-            "schema": {
-              "format": "date",
-              "type": "string"
-            }
-          },
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PutStatementDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PositionsDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid body or ISIN, duplicate line, future day, unknown security without a name, archived account, not a PEA or a compte-titres."
-          },
-          "401": {
-            "description": ""
-          },
-          "404": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Write a whole statement of a day",
-        "tags": [
-          "Positions"
-        ]
-      },
-      "delete": {
-        "description": "Session only. Values are computed again from that day.",
-        "operationId": "PositionsController_removeStatement",
-        "parameters": [
-          {
-            "name": "asOf",
-            "required": true,
-            "in": "path",
-            "description": "The statement's day (`YYYY-MM-DD`), not in the future.",
-            "schema": {
-              "format": "date",
-              "type": "string"
-            }
-          },
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PositionsDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": ""
-          },
-          "404": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Delete the statement of a day",
-        "tags": [
-          "Positions"
-        ]
-      }
-    },
-    "/api/accounts/{id}/positions/statements/{asOf}/preview": {
-      "post": {
-        "description": "What writing it would change: new, changed, removed and unchanged lines, the cash, the value of the day before and after. Saves nothing.",
-        "operationId": "PositionsController_preview",
-        "parameters": [
-          {
-            "name": "asOf",
-            "required": true,
-            "in": "path",
-            "description": "The statement's day (`YYYY-MM-DD`), not in the future.",
-            "schema": {
-              "format": "date",
-              "type": "string"
-            }
-          },
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PutStatementDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StatementPreviewDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": ""
-          },
-          "401": {
-            "description": ""
-          },
-          "404": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Preview a statement",
-        "tags": [
-          "Positions"
-        ]
-      }
-    },
-    "/api/accounts/{id}/positions/lines/{isin}": {
-      "put": {
-        "description": "Today's statement, or a copy of the latest one dated today, gets the line (the past is never rewritten). An omitted PRU keeps the one known. Session only.",
-        "operationId": "PositionsController_upsertLine",
-        "parameters": [
-          {
-            "name": "isin",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "example": "ZZ00MSCIWD03",
-              "type": "string"
-            }
-          },
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpsertLineDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PositionsDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": ""
-          },
-          "401": {
-            "description": ""
-          },
-          "404": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Add or change a line, as of today",
-        "tags": [
-          "Positions"
-        ]
-      },
-      "delete": {
-        "description": "Session only.",
-        "operationId": "PositionsController_removeLine",
-        "parameters": [
-          {
-            "name": "isin",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "example": "ZZ00MSCIWD03",
-              "type": "string"
-            }
-          },
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PositionsDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": ""
-          },
-          "404": {
-            "description": "Unknown account, or no such line."
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Remove a line, as of today (sold)",
-        "tags": [
-          "Positions"
-        ]
-      }
-    },
-    "/api/accounts/{id}/positions/lines/{isin}/trades": {
-      "post": {
-        "description": "The quantity, the average cost (PRU) and the cash follow; selling them all removes the line, the past is kept. Session only.",
-        "operationId": "PositionsController_trade",
-        "parameters": [
-          {
-            "name": "isin",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "example": "ZZ00MSCIWD03",
-              "type": "string"
-            }
-          },
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TradeDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PositionsDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid body, or more than held."
-          },
-          "401": {
-            "description": ""
-          },
-          "404": {
-            "description": "Unknown account, or no such line."
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Buy more of a title held, or sell some, as of today",
-        "tags": [
-          "Positions"
-        ]
-      }
-    },
-    "/api/accounts/{id}/positions/cash": {
-      "put": {
-        "description": "Session only.",
-        "operationId": "PositionsController_setCash",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SetCashDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PositionsDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": ""
-          },
-          "401": {
-            "description": ""
-          },
-          "404": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Set the cash (« Liquidités »), as of today",
-        "tags": [
-          "Positions"
-        ]
-      }
-    },
-    "/api/accounts/{id}/positions/prices": {
-      "put": {
-        "description": "In euros, exact; all of them or none. Every account holding one gets its values computed again. Session only.",
-        "operationId": "PositionsController_setPrices",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SetPricesDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": ""
-          },
-          "400": {
-            "description": "Invalid or repeated price."
-          },
-          "401": {
-            "description": ""
-          },
-          "404": {
-            "description": "Unknown account, or no such line."
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Set the manual prices of several lines, as of today",
-        "tags": [
-          "Positions"
-        ]
-      }
-    },
-    "/api/securities/search": {
-      "get": {
-        "description": "In the user's own securities, then in the list kept with the app: nothing is asked outside. Without a text, the whole list, the most common first. A page at a time, each with the latest price the user has for it.",
-        "operationId": "SecuritiesSearchController_search",
-        "parameters": [
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "example": 1,
-              "type": "number"
-            }
-          },
-          {
-            "name": "q",
-            "required": false,
-            "in": "query",
-            "description": "A name, a ticker or an ISIN (60 characters at most).",
-            "schema": {
-              "example": "msci world",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FoundSecuritiesDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": ""
-          },
-          "401": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Find a share or a fund by its name, ticker or ISIN",
-        "tags": [
-          "Positions"
-        ]
-      }
-    },
-    "/api/securities": {
-      "get": {
-        "operationId": "SecuritiesController_list",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/SecurityDto"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "The securities the app knows (by ISIN)",
-        "tags": [
-          "Positions"
-        ]
-      }
-    },
-    "/api/securities/{isin}/prices/{day}": {
-      "put": {
-        "description": "In euros, exact. Every account holding it gets its values computed again from that day. Session only.",
-        "operationId": "SecuritiesController_setPrice",
-        "parameters": [
-          {
-            "name": "day",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "date",
-              "type": "string"
-            }
-          },
-          {
-            "name": "isin",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "example": "ZZ00MSCIWD03",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SetSecurityPriceDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": ""
-          },
-          "400": {
-            "description": "Invalid ISIN, price or future day."
-          },
-          "401": {
-            "description": ""
-          },
-          "404": {
-            "description": "Unknown security."
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Set the manual price of a security on a day",
-        "tags": [
-          "Positions"
-        ]
-      }
-    },
-    "/api/accounts/{id}/dividends": {
-      "get": {
-        "description": "Information only: they change neither the value nor what was invested. Newest first, with the total and the last twelve months.",
-        "operationId": "DividendsController_list",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DividendsDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Not a compte-titres."
-          },
-          "401": {
-            "description": ""
-          },
-          "404": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "A compte-titres' dividends (#414)",
-        "tags": [
-          "Positions"
-        ]
-      },
-      "post": {
-        "description": "Session only.",
-        "operationId": "DividendsController_create",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SaveDividendDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DividendsDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid body, future day, unknown security, archived account, not a compte-titres."
-          },
-          "401": {
-            "description": ""
-          },
-          "404": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Record a dividend",
-        "tags": [
-          "Positions"
-        ]
-      }
-    },
-    "/api/accounts/{id}/dividends/{dividendId}": {
-      "put": {
-        "description": "Session only.",
-        "operationId": "DividendsController_update",
-        "parameters": [
-          {
-            "name": "dividendId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SaveDividendDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DividendsDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": ""
-          },
-          "401": {
-            "description": ""
-          },
-          "404": {
-            "description": "Unknown account, or no such dividend."
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Change a dividend",
-        "tags": [
-          "Positions"
-        ]
-      },
-      "delete": {
-        "description": "Session only.",
-        "operationId": "DividendsController_remove",
-        "parameters": [
-          {
-            "name": "dividendId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DividendsDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": ""
-          },
-          "401": {
-            "description": ""
-          },
-          "404": {
-            "description": "Unknown account, or no such dividend."
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Delete a dividend",
-        "tags": [
-          "Positions"
         ]
       }
     },
@@ -26412,7 +26542,7 @@
           "dividends": {
             "type": "integer",
             "minimum": 0,
-            "description": "Dividends typed on a compte-titres (#414)."
+            "description": "Dividends of a PEA or a compte-titres (#414, #1658)."
           },
           "walletKeys": {
             "type": "integer",
@@ -36817,16 +36947,17 @@
           "repayment",
           "renewal",
           "subscriptions",
+          "dividends",
           "values",
           "balances"
         ],
-        "description": "`bank_consent` (a bank connection to renew, #1315), `import` (bank data stale or none yet), `close` (last month to close), `budget` (the current month has no budget), `review` (transactions to review), `capture` (payments captured on the phone, waiting in « Paiements notés », #1017), `repayment` (transfers that look like a repayment), `renewal` (a prepaid plan renewing soon), `subscriptions` (detected recurring items to confirm), `values` (investment values to update), `balances` (« Solde seul » balances to type, #775)."
+        "description": "`bank_consent` (a bank connection to renew, #1315), `import` (bank data stale or none yet), `close` (last month to close), `budget` (the current month has no budget), `review` (transactions to review), `capture` (payments captured on the phone, waiting in « Paiements notés », #1017), `repayment` (transfers that look like a repayment), `renewal` (a prepaid plan renewing soon), `subscriptions` (detected recurring items to confirm), `dividends` (dividends found on the titles held, to confirm, #1658), `values` (investment values to update), `balances` (« Solde seul » balances to type, #775)."
       },
       "TodoDto": {
         "type": "object",
         "properties": {
           "kind": {
-            "description": "`bank_consent` (a bank connection to renew, #1315), `import` (bank data stale or none yet), `close` (last month to close), `budget` (the current month has no budget), `review` (transactions to review), `capture` (payments captured on the phone, waiting in « Paiements notés », #1017), `repayment` (transfers that look like a repayment), `renewal` (a prepaid plan renewing soon), `subscriptions` (detected recurring items to confirm), `values` (investment values to update), `balances` (« Solde seul » balances to type, #775).",
+            "description": "`bank_consent` (a bank connection to renew, #1315), `import` (bank data stale or none yet), `close` (last month to close), `budget` (the current month has no budget), `review` (transactions to review), `capture` (payments captured on the phone, waiting in « Paiements notés », #1017), `repayment` (transfers that look like a repayment), `renewal` (a prepaid plan renewing soon), `subscriptions` (detected recurring items to confirm), `dividends` (dividends found on the titles held, to confirm, #1658), `values` (investment values to update), `balances` (« Solde seul » balances to type, #775).",
             "allOf": [
               {
                 "$ref": "#/components/schemas/TodoKind"
@@ -36855,7 +36986,7 @@
           },
           "count": {
             "type": "integer",
-            "description": "`review`, `capture`, `repayment`, `subscriptions`, `values`, `balances`: how many items."
+            "description": "`review`, `capture`, `repayment`, `subscriptions`, `dividends`, `values`, `balances`: how many items."
           },
           "contactName": {
             "type": "string",
@@ -36912,6 +37043,746 @@
         "required": [
           "today",
           "todos"
+        ]
+      },
+      "PositionLineDto": {
+        "type": "object",
+        "properties": {
+          "securityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "isin": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ticker": {
+            "type": "string",
+            "nullable": true
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "share",
+              "etf"
+            ],
+            "nullable": true,
+            "description": "What it is; null for one Capi's list does not have."
+          },
+          "quantity": {
+            "type": "string",
+            "description": "Exact decimal string."
+          },
+          "unitCostEur": {
+            "type": "string",
+            "nullable": true
+          },
+          "costCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "quantity × PRU, half to even."
+          },
+          "priceEur": {
+            "type": "string",
+            "nullable": true
+          },
+          "priceDay": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "priceSource": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "statement",
+              "provider"
+            ],
+            "nullable": true
+          },
+          "valueCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "quantity × price, half to even; null without a price."
+          },
+          "gainCents": {
+            "type": "integer",
+            "nullable": true
+          },
+          "priceOlderThanStatement": {
+            "type": "boolean",
+            "description": "The price is older than the statement's day."
+          }
+        },
+        "required": [
+          "securityId",
+          "isin",
+          "name",
+          "ticker",
+          "kind",
+          "quantity",
+          "unitCostEur",
+          "costCents",
+          "priceEur",
+          "priceDay",
+          "priceSource",
+          "valueCents",
+          "gainCents",
+          "priceOlderThanStatement"
+        ]
+      },
+      "PositionTotalsDto": {
+        "type": "object",
+        "properties": {
+          "valueCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Lines plus cash; null while a line has no price."
+          },
+          "pricedValueCents": {
+            "type": "integer",
+            "description": "The priced lines plus cash."
+          },
+          "costCents": {
+            "type": "integer",
+            "description": "Cost of the lines with a PRU and a price."
+          },
+          "gainCents": {
+            "type": "integer",
+            "description": "Their value minus their cost."
+          },
+          "withoutPriceCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "withoutCostCount": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "valueCents",
+          "pricedValueCents",
+          "costCents",
+          "gainCents",
+          "withoutPriceCount",
+          "withoutCostCount"
+        ]
+      },
+      "StatementSummaryDto": {
+        "type": "object",
+        "properties": {
+          "asOf": {
+            "type": "string",
+            "format": "date"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "typed",
+              "mcp"
+            ]
+          },
+          "lineCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cashCents": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "asOf",
+          "source",
+          "lineCount",
+          "cashCents"
+        ]
+      },
+      "PositionsDto": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "The day of the statement in force; null without lines."
+          },
+          "cashCents": {
+            "type": "integer"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PositionLineDto"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/PositionTotalsDto"
+          },
+          "statements": {
+            "description": "Newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatementSummaryDto"
+            }
+          }
+        },
+        "required": [
+          "accountId",
+          "asOf",
+          "cashCents",
+          "lines",
+          "totals",
+          "statements"
+        ]
+      },
+      "StatementLineInputDto": {
+        "type": "object",
+        "properties": {
+          "isin": {
+            "type": "string",
+            "example": "ZZ00MSCIWD03"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Required for a security the app does not know yet."
+          },
+          "quantity": {
+            "type": "string",
+            "example": "48",
+            "description": "Exact decimal string (never a float), > 0."
+          },
+          "unitCostEur": {
+            "type": "string",
+            "nullable": true,
+            "example": "412.515",
+            "description": "PRU (average cost per unit) in euros, exact decimal string."
+          },
+          "priceEur": {
+            "type": "string",
+            "nullable": true,
+            "example": "498.32",
+            "description": "The statement's price of the day in euros, stored as that day's `statement` price (a manual price of the day is kept)."
+          }
+        },
+        "required": [
+          "isin",
+          "quantity"
+        ]
+      },
+      "PutStatementDto": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatementLineInputDto"
+            }
+          },
+          "cashCents": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "« Liquidités »."
+          }
+        },
+        "required": [
+          "lines",
+          "cashCents"
+        ]
+      },
+      "PreviewLineDto": {
+        "type": "object",
+        "properties": {
+          "isin": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null for an unknown security sent without a name."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "changed",
+              "removed",
+              "unchanged"
+            ]
+          },
+          "quantityBefore": {
+            "type": "string",
+            "nullable": true
+          },
+          "quantityAfter": {
+            "type": "string",
+            "nullable": true
+          },
+          "unitCostBefore": {
+            "type": "string",
+            "nullable": true
+          },
+          "unitCostAfter": {
+            "type": "string",
+            "nullable": true
+          },
+          "priceEur": {
+            "type": "string",
+            "nullable": true,
+            "description": "The price the line is valued at on the day, after."
+          },
+          "priceKept": {
+            "type": "boolean",
+            "description": "The statement price sent would not replace a manual one."
+          }
+        },
+        "required": [
+          "isin",
+          "name",
+          "status",
+          "quantityBefore",
+          "quantityAfter",
+          "unitCostBefore",
+          "unitCostAfter",
+          "priceEur",
+          "priceKept"
+        ]
+      },
+      "StatementPreviewDto": {
+        "type": "object",
+        "properties": {
+          "asOf": {
+            "type": "string",
+            "format": "date"
+          },
+          "comparedWith": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "The statement compared with: the one of that day, else the latest before it."
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PreviewLineDto"
+            }
+          },
+          "cashBeforeCents": {
+            "type": "integer",
+            "nullable": true
+          },
+          "cashAfterCents": {
+            "type": "integer"
+          },
+          "valueBeforeCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The account's value that day before (stored), if any."
+          },
+          "valueAfterCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "From the lines after; null while a line has no price."
+          },
+          "typedValueCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "A typed value of that day, which keeps its day (ADR 0006 § 5)."
+          },
+          "unknownWithoutName": {
+            "description": "ISINs the app does not know that came without a name.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "unchanged": {
+            "type": "boolean",
+            "description": "Writing it would change nothing."
+          }
+        },
+        "required": [
+          "asOf",
+          "comparedWith",
+          "lines",
+          "cashBeforeCents",
+          "cashAfterCents",
+          "valueBeforeCents",
+          "valueAfterCents",
+          "typedValueCents",
+          "unknownWithoutName",
+          "unchanged"
+        ]
+      },
+      "UpsertLineDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "quantity": {
+            "type": "string",
+            "example": "48",
+            "description": "Exact decimal string (never a float), > 0."
+          },
+          "unitCostEur": {
+            "type": "string",
+            "nullable": true,
+            "example": "412.515",
+            "description": "PRU (average cost per unit) in euros, exact decimal string."
+          },
+          "priceEur": {
+            "type": "string",
+            "nullable": true,
+            "example": "498.32",
+            "description": "Its price today, kept as the day's manual price."
+          }
+        },
+        "required": [
+          "quantity"
+        ]
+      },
+      "TradeSide": {
+        "type": "string",
+        "enum": [
+          "buy",
+          "sell"
+        ]
+      },
+      "TradeDto": {
+        "type": "object",
+        "properties": {
+          "side": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TradeSide"
+              }
+            ]
+          },
+          "quantity": {
+            "type": "string",
+            "example": "48",
+            "description": "Exact decimal string (never a float), > 0."
+          },
+          "unitPriceEur": {
+            "type": "string",
+            "example": "498.32",
+            "description": "What one was paid, or sold, in euros."
+          }
+        },
+        "required": [
+          "side",
+          "quantity",
+          "unitPriceEur"
+        ]
+      },
+      "SetCashDto": {
+        "type": "object",
+        "properties": {
+          "cashCents": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "cashCents"
+        ]
+      },
+      "TitlePriceDto": {
+        "type": "object",
+        "properties": {
+          "priceEur": {
+            "type": "string",
+            "example": "498.32"
+          },
+          "isin": {
+            "type": "string",
+            "example": "ZZ00MSCIWD03"
+          }
+        },
+        "required": [
+          "priceEur",
+          "isin"
+        ]
+      },
+      "SetPricesDto": {
+        "type": "object",
+        "properties": {
+          "prices": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TitlePriceDto"
+            }
+          }
+        },
+        "required": [
+          "prices"
+        ]
+      },
+      "FoundSecurityDto": {
+        "type": "object",
+        "properties": {
+          "isin": {
+            "type": "string",
+            "example": "ZZ00MSCIWD03"
+          },
+          "name": {
+            "type": "string",
+            "description": "The user's own name for it, else the list's."
+          },
+          "ticker": {
+            "type": "string",
+            "nullable": true
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "share",
+              "etf"
+            ],
+            "nullable": true,
+            "description": "What it is; null for one that only the user's own list has."
+          },
+          "priceEur": {
+            "type": "string",
+            "nullable": true,
+            "description": "The latest price the user has for it, exact decimal string in euros; null when there is none yet."
+          },
+          "priceDay": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          }
+        },
+        "required": [
+          "isin",
+          "name",
+          "ticker",
+          "kind",
+          "priceEur",
+          "priceDay"
+        ]
+      },
+      "FoundSecuritiesDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FoundSecurityDto"
+            }
+          },
+          "nextPage": {
+            "type": "number",
+            "nullable": true,
+            "description": "The page after this one; null on the last."
+          }
+        },
+        "required": [
+          "items",
+          "nextPage"
+        ]
+      },
+      "SecurityDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "isin": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ticker": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "isin",
+          "name",
+          "ticker"
+        ]
+      },
+      "SetSecurityPriceDto": {
+        "type": "object",
+        "properties": {
+          "priceEur": {
+            "type": "string",
+            "example": "498.32"
+          }
+        },
+        "required": [
+          "priceEur"
+        ]
+      },
+      "DividendDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "paidOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "amountCents": {
+            "type": "integer"
+          },
+          "isin": {
+            "type": "string",
+            "nullable": true
+          },
+          "securityName": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "paidOn",
+          "amountCents",
+          "isin",
+          "securityName"
+        ]
+      },
+      "DividendsDto": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "totalCents": {
+            "type": "integer",
+            "description": "Every dividend recorded."
+          },
+          "last12MonthsCents": {
+            "type": "integer",
+            "description": "Those paid in the last twelve months: after the same day a year ago (today in Europe/Paris)."
+          },
+          "dividends": {
+            "description": "Newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DividendDto"
+            }
+          }
+        },
+        "required": [
+          "accountId",
+          "totalCents",
+          "last12MonthsCents",
+          "dividends"
+        ]
+      },
+      "SaveDividendDto": {
+        "type": "object",
+        "properties": {
+          "paidOn": {
+            "type": "string",
+            "format": "date",
+            "description": "The day it was paid, not in the future."
+          },
+          "amountCents": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Net amount received, in cents."
+          },
+          "isin": {
+            "type": "string",
+            "nullable": true,
+            "example": "ZZ00MSCIWD03",
+            "description": "The security that paid it: one the app knows (a line of the account, now or before). Null or omitted: not said."
+          },
+          "announcedId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The proposal it confirms (#1658, `GET dividends/proposals`), which names the security. Read on a creation only."
+          }
+        },
+        "required": [
+          "paidOn",
+          "amountCents"
+        ]
+      },
+      "DividendProposalDto": {
+        "type": "object",
+        "properties": {
+          "announcedId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The announced dividend: one per account that held the security."
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountName": {
+            "type": "string"
+          },
+          "isin": {
+            "type": "string",
+            "example": "ZZ00MSCIWD03"
+          },
+          "securityName": {
+            "type": "string"
+          },
+          "exDay": {
+            "type": "string",
+            "format": "date",
+            "description": "Ex-dividend day."
+          },
+          "paidOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "quantity": {
+            "type": "string",
+            "description": "Held the day before the ex-dividend day, exact."
+          },
+          "amountPerShare": {
+            "type": "string",
+            "description": "Per share, before tax, exact, in `currency`."
+          },
+          "currency": {
+            "type": "string",
+            "example": "EUR"
+          },
+          "amountCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Quantity × amount per share, before tax, in cents; null in another currency than the euro."
+          }
+        },
+        "required": [
+          "announcedId",
+          "accountId",
+          "accountName",
+          "isin",
+          "securityName",
+          "exDay",
+          "paidOn",
+          "quantity",
+          "amountPerShare",
+          "currency",
+          "amountCents"
         ]
       },
       "SpendingKind": {
@@ -43281,678 +44152,6 @@
             "description": "Links the salary bank row; null unlinks."
           }
         }
-      },
-      "PositionLineDto": {
-        "type": "object",
-        "properties": {
-          "securityId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "isin": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "ticker": {
-            "type": "string",
-            "nullable": true
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "share",
-              "etf"
-            ],
-            "nullable": true,
-            "description": "What it is; null for one Capi's list does not have."
-          },
-          "quantity": {
-            "type": "string",
-            "description": "Exact decimal string."
-          },
-          "unitCostEur": {
-            "type": "string",
-            "nullable": true
-          },
-          "costCents": {
-            "type": "integer",
-            "nullable": true,
-            "description": "quantity × PRU, half to even."
-          },
-          "priceEur": {
-            "type": "string",
-            "nullable": true
-          },
-          "priceDay": {
-            "type": "string",
-            "format": "date",
-            "nullable": true
-          },
-          "priceSource": {
-            "type": "string",
-            "enum": [
-              "manual",
-              "statement",
-              "provider"
-            ],
-            "nullable": true
-          },
-          "valueCents": {
-            "type": "integer",
-            "nullable": true,
-            "description": "quantity × price, half to even; null without a price."
-          },
-          "gainCents": {
-            "type": "integer",
-            "nullable": true
-          },
-          "priceOlderThanStatement": {
-            "type": "boolean",
-            "description": "The price is older than the statement's day."
-          }
-        },
-        "required": [
-          "securityId",
-          "isin",
-          "name",
-          "ticker",
-          "kind",
-          "quantity",
-          "unitCostEur",
-          "costCents",
-          "priceEur",
-          "priceDay",
-          "priceSource",
-          "valueCents",
-          "gainCents",
-          "priceOlderThanStatement"
-        ]
-      },
-      "PositionTotalsDto": {
-        "type": "object",
-        "properties": {
-          "valueCents": {
-            "type": "integer",
-            "nullable": true,
-            "description": "Lines plus cash; null while a line has no price."
-          },
-          "pricedValueCents": {
-            "type": "integer",
-            "description": "The priced lines plus cash."
-          },
-          "costCents": {
-            "type": "integer",
-            "description": "Cost of the lines with a PRU and a price."
-          },
-          "gainCents": {
-            "type": "integer",
-            "description": "Their value minus their cost."
-          },
-          "withoutPriceCount": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "withoutCostCount": {
-            "type": "integer",
-            "minimum": 0
-          }
-        },
-        "required": [
-          "valueCents",
-          "pricedValueCents",
-          "costCents",
-          "gainCents",
-          "withoutPriceCount",
-          "withoutCostCount"
-        ]
-      },
-      "StatementSummaryDto": {
-        "type": "object",
-        "properties": {
-          "asOf": {
-            "type": "string",
-            "format": "date"
-          },
-          "source": {
-            "type": "string",
-            "enum": [
-              "typed",
-              "mcp"
-            ]
-          },
-          "lineCount": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "cashCents": {
-            "type": "integer"
-          }
-        },
-        "required": [
-          "asOf",
-          "source",
-          "lineCount",
-          "cashCents"
-        ]
-      },
-      "PositionsDto": {
-        "type": "object",
-        "properties": {
-          "accountId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "asOf": {
-            "type": "string",
-            "format": "date",
-            "nullable": true,
-            "description": "The day of the statement in force; null without lines."
-          },
-          "cashCents": {
-            "type": "integer"
-          },
-          "lines": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PositionLineDto"
-            }
-          },
-          "totals": {
-            "$ref": "#/components/schemas/PositionTotalsDto"
-          },
-          "statements": {
-            "description": "Newest first.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/StatementSummaryDto"
-            }
-          }
-        },
-        "required": [
-          "accountId",
-          "asOf",
-          "cashCents",
-          "lines",
-          "totals",
-          "statements"
-        ]
-      },
-      "StatementLineInputDto": {
-        "type": "object",
-        "properties": {
-          "isin": {
-            "type": "string",
-            "example": "ZZ00MSCIWD03"
-          },
-          "name": {
-            "type": "string",
-            "maxLength": 200,
-            "description": "Required for a security the app does not know yet."
-          },
-          "quantity": {
-            "type": "string",
-            "example": "48",
-            "description": "Exact decimal string (never a float), > 0."
-          },
-          "unitCostEur": {
-            "type": "string",
-            "nullable": true,
-            "example": "412.515",
-            "description": "PRU (average cost per unit) in euros, exact decimal string."
-          },
-          "priceEur": {
-            "type": "string",
-            "nullable": true,
-            "example": "498.32",
-            "description": "The statement's price of the day in euros, stored as that day's `statement` price (a manual price of the day is kept)."
-          }
-        },
-        "required": [
-          "isin",
-          "quantity"
-        ]
-      },
-      "PutStatementDto": {
-        "type": "object",
-        "properties": {
-          "lines": {
-            "maxItems": 100,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/StatementLineInputDto"
-            }
-          },
-          "cashCents": {
-            "type": "integer",
-            "minimum": 0,
-            "description": "« Liquidités »."
-          }
-        },
-        "required": [
-          "lines",
-          "cashCents"
-        ]
-      },
-      "PreviewLineDto": {
-        "type": "object",
-        "properties": {
-          "isin": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string",
-            "nullable": true,
-            "description": "Null for an unknown security sent without a name."
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "new",
-              "changed",
-              "removed",
-              "unchanged"
-            ]
-          },
-          "quantityBefore": {
-            "type": "string",
-            "nullable": true
-          },
-          "quantityAfter": {
-            "type": "string",
-            "nullable": true
-          },
-          "unitCostBefore": {
-            "type": "string",
-            "nullable": true
-          },
-          "unitCostAfter": {
-            "type": "string",
-            "nullable": true
-          },
-          "priceEur": {
-            "type": "string",
-            "nullable": true,
-            "description": "The price the line is valued at on the day, after."
-          },
-          "priceKept": {
-            "type": "boolean",
-            "description": "The statement price sent would not replace a manual one."
-          }
-        },
-        "required": [
-          "isin",
-          "name",
-          "status",
-          "quantityBefore",
-          "quantityAfter",
-          "unitCostBefore",
-          "unitCostAfter",
-          "priceEur",
-          "priceKept"
-        ]
-      },
-      "StatementPreviewDto": {
-        "type": "object",
-        "properties": {
-          "asOf": {
-            "type": "string",
-            "format": "date"
-          },
-          "comparedWith": {
-            "type": "string",
-            "format": "date",
-            "nullable": true,
-            "description": "The statement compared with: the one of that day, else the latest before it."
-          },
-          "lines": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PreviewLineDto"
-            }
-          },
-          "cashBeforeCents": {
-            "type": "integer",
-            "nullable": true
-          },
-          "cashAfterCents": {
-            "type": "integer"
-          },
-          "valueBeforeCents": {
-            "type": "integer",
-            "nullable": true,
-            "description": "The account's value that day before (stored), if any."
-          },
-          "valueAfterCents": {
-            "type": "integer",
-            "nullable": true,
-            "description": "From the lines after; null while a line has no price."
-          },
-          "typedValueCents": {
-            "type": "integer",
-            "nullable": true,
-            "description": "A typed value of that day, which keeps its day (ADR 0006 § 5)."
-          },
-          "unknownWithoutName": {
-            "description": "ISINs the app does not know that came without a name.",
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "unchanged": {
-            "type": "boolean",
-            "description": "Writing it would change nothing."
-          }
-        },
-        "required": [
-          "asOf",
-          "comparedWith",
-          "lines",
-          "cashBeforeCents",
-          "cashAfterCents",
-          "valueBeforeCents",
-          "valueAfterCents",
-          "typedValueCents",
-          "unknownWithoutName",
-          "unchanged"
-        ]
-      },
-      "UpsertLineDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 200
-          },
-          "quantity": {
-            "type": "string",
-            "example": "48",
-            "description": "Exact decimal string (never a float), > 0."
-          },
-          "unitCostEur": {
-            "type": "string",
-            "nullable": true,
-            "example": "412.515",
-            "description": "PRU (average cost per unit) in euros, exact decimal string."
-          },
-          "priceEur": {
-            "type": "string",
-            "nullable": true,
-            "example": "498.32",
-            "description": "Its price today, kept as the day's manual price."
-          }
-        },
-        "required": [
-          "quantity"
-        ]
-      },
-      "TradeSide": {
-        "type": "string",
-        "enum": [
-          "buy",
-          "sell"
-        ]
-      },
-      "TradeDto": {
-        "type": "object",
-        "properties": {
-          "side": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/TradeSide"
-              }
-            ]
-          },
-          "quantity": {
-            "type": "string",
-            "example": "48",
-            "description": "Exact decimal string (never a float), > 0."
-          },
-          "unitPriceEur": {
-            "type": "string",
-            "example": "498.32",
-            "description": "What one was paid, or sold, in euros."
-          }
-        },
-        "required": [
-          "side",
-          "quantity",
-          "unitPriceEur"
-        ]
-      },
-      "SetCashDto": {
-        "type": "object",
-        "properties": {
-          "cashCents": {
-            "type": "integer",
-            "minimum": 0
-          }
-        },
-        "required": [
-          "cashCents"
-        ]
-      },
-      "TitlePriceDto": {
-        "type": "object",
-        "properties": {
-          "priceEur": {
-            "type": "string",
-            "example": "498.32"
-          },
-          "isin": {
-            "type": "string",
-            "example": "ZZ00MSCIWD03"
-          }
-        },
-        "required": [
-          "priceEur",
-          "isin"
-        ]
-      },
-      "SetPricesDto": {
-        "type": "object",
-        "properties": {
-          "prices": {
-            "minItems": 1,
-            "maxItems": 100,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/TitlePriceDto"
-            }
-          }
-        },
-        "required": [
-          "prices"
-        ]
-      },
-      "FoundSecurityDto": {
-        "type": "object",
-        "properties": {
-          "isin": {
-            "type": "string",
-            "example": "ZZ00MSCIWD03"
-          },
-          "name": {
-            "type": "string",
-            "description": "The user's own name for it, else the list's."
-          },
-          "ticker": {
-            "type": "string",
-            "nullable": true
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "share",
-              "etf"
-            ],
-            "nullable": true,
-            "description": "What it is; null for one that only the user's own list has."
-          },
-          "priceEur": {
-            "type": "string",
-            "nullable": true,
-            "description": "The latest price the user has for it, exact decimal string in euros; null when there is none yet."
-          },
-          "priceDay": {
-            "type": "string",
-            "format": "date",
-            "nullable": true
-          }
-        },
-        "required": [
-          "isin",
-          "name",
-          "ticker",
-          "kind",
-          "priceEur",
-          "priceDay"
-        ]
-      },
-      "FoundSecuritiesDto": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FoundSecurityDto"
-            }
-          },
-          "nextPage": {
-            "type": "number",
-            "nullable": true,
-            "description": "The page after this one; null on the last."
-          }
-        },
-        "required": [
-          "items",
-          "nextPage"
-        ]
-      },
-      "SecurityDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "isin": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "ticker": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "required": [
-          "id",
-          "isin",
-          "name",
-          "ticker"
-        ]
-      },
-      "SetSecurityPriceDto": {
-        "type": "object",
-        "properties": {
-          "priceEur": {
-            "type": "string",
-            "example": "498.32"
-          }
-        },
-        "required": [
-          "priceEur"
-        ]
-      },
-      "DividendDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "paidOn": {
-            "type": "string",
-            "format": "date"
-          },
-          "amountCents": {
-            "type": "integer"
-          },
-          "isin": {
-            "type": "string",
-            "nullable": true
-          },
-          "securityName": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "required": [
-          "id",
-          "paidOn",
-          "amountCents",
-          "isin",
-          "securityName"
-        ]
-      },
-      "DividendsDto": {
-        "type": "object",
-        "properties": {
-          "accountId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "totalCents": {
-            "type": "integer",
-            "description": "Every dividend recorded."
-          },
-          "last12MonthsCents": {
-            "type": "integer",
-            "description": "Those paid in the last twelve months: after the same day a year ago (today in Europe/Paris)."
-          },
-          "dividends": {
-            "description": "Newest first.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/DividendDto"
-            }
-          }
-        },
-        "required": [
-          "accountId",
-          "totalCents",
-          "last12MonthsCents",
-          "dividends"
-        ]
-      },
-      "SaveDividendDto": {
-        "type": "object",
-        "properties": {
-          "paidOn": {
-            "type": "string",
-            "format": "date",
-            "description": "The day it was paid, not in the future."
-          },
-          "amountCents": {
-            "type": "integer",
-            "minimum": 1,
-            "description": "Net amount received, in cents."
-          },
-          "isin": {
-            "type": "string",
-            "nullable": true,
-            "example": "ZZ00MSCIWD03",
-            "description": "The security that paid it: one the app knows (a line of the account, now or before). Null or omitted: not said."
-          }
-        },
-        "required": [
-          "paidOn",
-          "amountCents"
-        ]
       },
       "AssistantJournalAccessDto": {
         "type": "object",

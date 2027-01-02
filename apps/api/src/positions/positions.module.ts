@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common'
 import { AccountsModule } from '#/accounts'
 import { AuthModule } from '#/auth'
+import { DividendProposalsController } from './dividend-proposals.controller'
+import { DividendProposalsService } from './dividend-proposals.service'
 import { DividendsController } from './dividends.controller'
 import { DividendsService } from './dividends.service'
 import {
@@ -17,23 +19,25 @@ import { SECURITY_PRICE_SOURCE } from './prices/security-price-provider'
 
 /**
  * A PEA's or a compte-titres' lines, their prices and its computed value (ADR
- * 0006, #413, #414), and a compte-titres' dividends (#414).
+ * 0006, #413, #414), and their dividends, typed (#414) or proposed (#1658).
  */
 @Module({
   // AuthModule provides JwtGuard and the JwtService it depends on.
   imports: [AuthModule, AccountsModule],
-  exports: [PositionsService, DividendsService],
+  exports: [PositionsService, DividendsService, DividendProposalsService],
   controllers: [
     PositionsController,
     SecuritiesSearchController,
     SecuritiesController,
     DividendsController,
+    DividendProposalsController,
   ],
   providers: [
     PositionsService,
     SecuritiesSearchService,
     DividendsService,
     ManualPricesService,
+    DividendProposalsService,
     SecurityPricesJob,
     // Null without a key (ADR 0016): nothing is called.
     {

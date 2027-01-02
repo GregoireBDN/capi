@@ -155,6 +155,20 @@ export const TITLES_DUE = {
 } as const
 
 /**
+ * An old value on its account's page (#1990, the owner: few words, easy to
+ * read): what to bring up to date, or that it is late when nothing is typed
+ * there by hand. Its day is already beside the figure.
+ */
+export function dueText(type: AccountKind, byHand: boolean): string {
+  const what = holdsTitles(type)
+    ? 'Prix'
+    : type === 'crypto'
+      ? 'Cours'
+      : 'Valeur'
+  return `${what} ${byHand ? 'à mettre' : 'pas'} à jour`
+}
+
+/**
  * What a value of the past gives up (#1955: in a PEA or a compte-titres it
  * is never typed over): itself when it was typed, the statement it comes
  * from, or nothing when Capi worked it out.

@@ -48,8 +48,13 @@ import {
   CryptoDetails,
   InvestmentDetails,
   NoValueYet,
-  StaleValueAlert,
 } from './AccountDetailParts'
+
+/** « Ajouter un dividende », at the foot of a PEA or a compte-titres. */
+const dividendActions = (shown: boolean, onSelect: () => void): PageAction[] =>
+  shown
+    ? [{ label: 'Ajouter un dividende', icon: <CoinsIcon />, onSelect }]
+    : []
 
 /**
  * One account, under one header (name, institution, archived badge): what
@@ -84,9 +89,8 @@ export function AccountDetailPage({
   const [exportMounted, setExportMounted] = useState(false)
   const [adding, setAdding] = useState(false)
   const [investedOpen, setInvestedOpen] = useState(false)
-  // A compte-titres' dividends (#414).
+  // A PEA's or a compte-titres' dividends (#414, #1658).
   const [addingDividend, setAddingDividend] = useState(false)
-  const securities = account.data?.type === 'securities'
   const withPositions = holdsTitles(account.data?.type)
   const positions = usePositions(accountId, withPositions)
   const statements = useStatementNotes(positions.data?.statements)
@@ -167,16 +171,9 @@ export function AccountDetailPage({
     onPayment: () => setAdding(true),
     onImport: openImport,
   })
-  const endActions: PageAction[] =
-    writable && securities
-      ? [
-          {
-            label: 'Ajouter un dividende',
-            icon: <CoinsIcon />,
-            onSelect: () => setAddingDividend(true),
-          },
-        ]
-      : []
+  const endActions = withPositions
+    ? dividendActions(writable && valued, () => setAddingDividend(true))
+    : []
 
   // A gift card (#941): what is left, its bar and last day, its purchases.
   if (current.type === 'gift_card') {
@@ -242,14 +239,13 @@ export function AccountDetailPage({
         actions={endActions}
       />
 
-      {investment && <StaleValueAlert performance={data} type={current.type} />}
-
       {/* The same summary on every investment account (#360), then what
           it holds, its evolution and its values. */}
       {investment && valued && (
         <InvestmentTop
           account={current}
           performance={data}
+          onUpdate={main?.onSelect}
           writable={writable}
           today={today}
           onEditInvested={() => setInvestedOpen(true)}
@@ -352,7 +348,7 @@ export function AccountDetailPage({
               onOpenChange={setAddingValue}
             />
           )}
-          {securities && (
+          {withPositions && (
             <DividendSheet
               open={addingDividend}
               onOpenChange={setAddingDividend}

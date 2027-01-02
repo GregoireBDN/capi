@@ -1,24 +1,9 @@
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-  Badge,
-  Button,
-  EmptyState,
-} from '@capi/ui'
-import {
-  ClockAlertIcon,
-  PencilIcon,
-  PlusIcon,
-  LineChartIcon,
-} from 'lucide-react'
+import { holdsTitles } from '@capi/shared/accounts'
+import { Badge, Button, EmptyState } from '@capi/ui'
+import { PencilIcon, PlusIcon, LineChartIcon } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
-import type {
-  AccountDto,
-  AccountPerformanceDto,
-  AccountType,
-} from '#/api/types.gen'
+import type { AccountDto, AccountPerformanceDto } from '#/api/types.gen'
 import { AccountLogo, PageBack, PageHeader } from '#/components/app-shell'
 import type { PageAction, PageBackLink, PageMain } from '#/components/app-shell'
 import { ExchangeImportSheet, useCryptoSourceDetail } from '#/components/crypto'
@@ -27,7 +12,6 @@ import type { AccountDetail } from '#/components/account-core'
 import { LoadError } from '#/components/errors'
 import { ROUTES } from '#/lib/routes'
 import { AccountEditor } from './AccountEditor'
-import { valueAgeText } from './labels'
 import { useLinkedTransfersDetail } from './LinkedTransfers'
 import { useDividendsDetail } from '#/components/positions'
 
@@ -83,17 +67,6 @@ export function AccountHeader({
   )
 }
 
-const STALE_TITLES =
-  'Mettez à jour le prix de vos titres pour garder votre patrimoine à jour.'
-
-/** What brings a value up to date, where it is not typed from a statement. */
-const STALE_ADVICE: Partial<Record<AccountType, string>> = {
-  crypto:
-    'Mettez à jour vos avoirs ou les cours pour garder votre patrimoine à jour.',
-  brokerage: STALE_TITLES,
-  securities: STALE_TITLES,
-}
-
 /** The account could not be read, or is no longer there. */
 export function AccountFailed({
   back,
@@ -121,29 +94,6 @@ export function AccountFailed({
   )
 }
 
-/** An investment whose latest value is old: a nudge to update it. */
-export function StaleValueAlert({
-  performance,
-  type,
-}: {
-  performance: AccountPerformanceDto
-  type: AccountType
-}) {
-  if (!performance.stale || !performance.valueDate) return null
-  return (
-    <Alert variant="warning">
-      <ClockAlertIcon aria-hidden />
-      <AlertTitle>
-        {valueAgeText(performance.valueDate, performance.daysSinceLatest ?? 0)}
-      </AlertTitle>
-      <AlertDescription>
-        {STALE_ADVICE[type] ??
-          'Ajoutez la valeur de votre dernier relevé pour garder votre patrimoine à jour.'}
-      </AlertDescription>
-    </Alert>
-  )
-}
-
 /** An investment account without any value yet. */
 export function NoValueYet({ onAdd }: { onAdd?: () => void }) {
   return (
@@ -163,7 +113,7 @@ export function NoValueYet({ onAdd }: { onAdd?: () => void }) {
 
 /**
  * « Plus d’informations » of a PEA, a compte-titres, a life insurance or
- * employee savings (#447): the linked transfers, a compte-titres' dividends
+ * employee savings (#447): the linked transfers, the dividends
  * (#414), the values, where a statement of the lines is its day's row (#1281).
  */
 export function InvestmentDetails({
@@ -183,7 +133,7 @@ export function InvestmentDetails({
   })
   const dividends = useDividendsDetail({
     account,
-    enabled: account.type === 'securities',
+    enabled: holdsTitles(account.type),
     writable,
   })
   return <AccountDetails items={[transfers, dividends, valueHistory]} />

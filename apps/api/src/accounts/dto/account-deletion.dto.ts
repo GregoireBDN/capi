@@ -25,7 +25,7 @@ export class AccountDeletionPreviewDto {
   )
   positionStatements!: number
 
-  @count('Dividends typed on a compte-titres (#414).')
+  @count('Dividends of a PEA or a compte-titres (#414, #1658).')
   dividends!: number
 
   @count('Wallet public keys and tokens read for the account.')

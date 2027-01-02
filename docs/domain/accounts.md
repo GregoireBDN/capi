@@ -7,7 +7,7 @@ Feature details moved out of [`CLAUDE.md`](../../CLAUDE.md) (#422). The domain r
 Moved word for word from `CLAUDE.md` by #692, which keeps each rule in a line or two and links here.
 
 - Account types: `checking`, `savings`, `meal_voucher` (« Titres-restaurant »), `gift_card` (« Carte cadeau », #941), `brokerage` (PEA), `securities` (« Compte-titres », #414), `life_insurance`, `employee_savings`, `crypto`.
-- **Lines by ISIN** (`POSITION_ACCOUNT_TYPES`): a PEA and a compte-titres hold them alike (statements, prices, computed values); only a PEA has a ceiling and a 5-year date, only a compte-titres records dividends (typed, information only: never in a value, an invested amount or a statistic).
+- **Lines by ISIN** (`POSITION_ACCOUNT_TYPES`): a PEA and a compte-titres hold them alike (statements, prices, computed values); only a PEA has a ceiling and a 5-year date, both record dividends (typed, or [found and confirmed](investments.md#dividends-found-1658), information only: never in a value, an invested amount or a statistic).
 - **Transactional accounts** (checking, savings, meal voucher, gift card) have their balance from transactions. **Bank accounts** (checking, savings: `BANK_ACCOUNT_TYPES`, `isBankAccount`) are fed by imports; only they take a bank import, are checked for imports up to date (the month review's accounts to update, the month close's import step) and are projected by the forecast.
 
 - **« Solde seul »** (#775): a checking or savings account can be followed by its balance alone (`accounts.balance_only`), without imports. Details: [below](#balance-only-accounts).
