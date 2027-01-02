@@ -478,6 +478,8 @@ describe.skipIf(!process.env.DATABASE_URL).each([
           return firstOf('bank_connection_accounts')?.id as string
         case 'dividendId':
           return firstOf('dividends')?.id as string
+        case 'announcedId':
+          return firstOf('announced_dividends')?.id as string
         case 'lineNumber':
           return '1'
         case 'date':

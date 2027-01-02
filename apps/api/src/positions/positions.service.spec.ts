@@ -574,9 +574,9 @@ describe.skipIf(!process.env.DATABASE_URL)('positions (database)', () => {
       )
     })
 
-    it('keeps dividends on a compte-titres only, amounts positive', async () => {
+    it('keeps dividends on a PEA and a compte-titres only, amounts positive', async () => {
       await inRollback(async ({ tx, account }) => {
-        const pea = await account()
+        const savings = await account('savings')
         const cto = await account('securities')
         const dividend = (accountId: string, amountCents = 1_234) => ({
           accountId,
@@ -584,7 +584,7 @@ describe.skipIf(!process.env.DATABASE_URL)('positions (database)', () => {
           amountCents,
         })
         await refused(tx, 'dividends_account_type', (nested) =>
-          nested.insert(dividendsTable).values(dividend(pea)),
+          nested.insert(dividendsTable).values(dividend(savings)),
         )
         await refused(tx, 'dividends_amount_positive', (nested) =>
           nested.insert(dividendsTable).values(dividend(cto, 0)),
@@ -596,7 +596,7 @@ describe.skipIf(!process.env.DATABASE_URL)('positions (database)', () => {
         await refused(tx, 'dividends_account_type', (nested) =>
           nested
             .update(dividendsTable)
-            .set({ accountId: pea })
+            .set({ accountId: savings })
             .where(eq(dividendsTable.id, kept.id)),
         )
       })
@@ -653,9 +653,9 @@ describe.skipIf(!process.env.DATABASE_URL)('positions (database)', () => {
       })
     })
 
-    it('refuses a dividend in the future, of an unknown security, or not on a compte-titres', async () => {
+    it('refuses a dividend in the future, of an unknown security, or not on an account with titles', async () => {
       await inRollback(async ({ tx, dividends, account }) => {
-        const pea = await account()
+        const savings = await account('savings')
         const cto = await account('securities')
         await expect(
           dividends.create(cto, { paidOn: '2026-11-06', amountCents: 1 }, NOW),
@@ -667,7 +667,7 @@ describe.skipIf(!process.env.DATABASE_URL)('positions (database)', () => {
             NOW,
           ),
         ).rejects.toThrow('Unknown security')
-        await expect(dividends.list(pea, NOW)).rejects.toThrow(
+        await expect(dividends.list(savings, NOW)).rejects.toThrow(
           BadRequestException,
         )
         await tx

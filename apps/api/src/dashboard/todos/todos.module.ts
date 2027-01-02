@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common'
 import { AuthModule } from '#/auth'
 import { NotificationsModule } from '#/notifications'
 import { OwedModule } from '#/owed/owed.module'
+import { PositionsModule } from '#/positions'
 import { RecurringModule } from '#/recurring'
 import { DashboardModule } from '../dashboard.module'
 import { TodosController } from './todos.controller'
@@ -19,6 +20,7 @@ import { TodosService } from './todos.service'
     DashboardModule,
     NotificationsModule,
     OwedModule,
+    PositionsModule,
     RecurringModule,
   ],
   controllers: [TodosController],

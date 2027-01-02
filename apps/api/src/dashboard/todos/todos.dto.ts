@@ -10,7 +10,7 @@ export class TodoDto {
     enum: TODO_KINDS,
     enumName: 'TodoKind',
     description:
-      '`bank_consent` (a bank connection to renew, #1315), `import` (bank data stale or none yet), `close` (last month to close), `budget` (the current month has no budget), `review` (transactions to review), `capture` (payments captured on the phone, waiting in « Paiements notés », #1017), `repayment` (transfers that look like a repayment), `renewal` (a prepaid plan renewing soon), `subscriptions` (detected recurring items to confirm), `values` (investment values to update), `balances` (« Solde seul » balances to type, #775).',
+      '`bank_consent` (a bank connection to renew, #1315), `import` (bank data stale or none yet), `close` (last month to close), `budget` (the current month has no budget), `review` (transactions to review), `capture` (payments captured on the phone, waiting in « Paiements notés », #1017), `repayment` (transfers that look like a repayment), `renewal` (a prepaid plan renewing soon), `subscriptions` (detected recurring items to confirm), `dividends` (dividends found on the titles held, to confirm, #1658), `values` (investment values to update), `balances` (« Solde seul » balances to type, #775).',
   })
   kind!: TodoKind
 
@@ -46,7 +46,7 @@ export class TodoDto {
   @ApiPropertyOptional({
     type: 'integer',
     description:
-      '`review`, `capture`, `repayment`, `subscriptions`, `values`, `balances`: how many items.',
+      '`review`, `capture`, `repayment`, `subscriptions`, `dividends`, `values`, `balances`: how many items.',
   })
   count?: number
 

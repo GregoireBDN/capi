@@ -223,7 +223,7 @@ export class DataExportService {
     return { csv: toCsv([header, ...lines]), rows: data.length }
   }
 
-  /** The securities the user's lines and dividends name (global rows). */
+  /** The securities the user's lines and dividends name, found ones too (global rows). */
   private async securitiesCsv(): Promise<string> {
     const rows = await this.db.execute<Record<string, string | null>>(sql`
       select s.id::text as id, s.isin::text as isin,
@@ -232,6 +232,7 @@ export class DataExportService {
         left join security_labels l on l.security_id = s.id and l.${MINE}
        where s.id in (select security_id from position_lines where ${MINE})
           or s.id in (select security_id from dividends where ${MINE})
+          or s.id in (select security_id from announced_dividends where ${MINE})
        order by s.isin
     `)
     const columns = ['id', 'isin', 'name', 'ticker', 'exchange']

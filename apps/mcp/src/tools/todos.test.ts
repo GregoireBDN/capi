@@ -20,6 +20,7 @@ const data: TodosDto = {
       renewalDate: '2026-12-02',
     },
     { kind: 'subscriptions', count: 1 },
+    { kind: 'dividends', count: 2 },
     { kind: 'values', count: 3 },
   ],
 }

@@ -193,7 +193,7 @@ const investments = defineModule({
     'sync_security_positions',
   ],
   accountTypes: ['employee_savings'],
-  todoKinds: ['values'],
+  todoKinds: ['dividends', 'values'],
 })
 
 /**

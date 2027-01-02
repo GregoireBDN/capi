@@ -10,6 +10,7 @@ import { BudgetsService } from '#/budgets/budgets.service'
 import * as schema from '#/database/schema'
 import { transactionsTable } from '#/database/schema'
 import { OwedService } from '#/owed/owed.service'
+import { DividendProposalsService } from '#/positions/dividend-proposals.service'
 import { RecurringService } from '#/recurring/recurring.service'
 import { bankRows } from '#/transactions/testing/bank-rows'
 import { TransactionsService } from '#/transactions/transactions.service'
@@ -68,6 +69,7 @@ describe.skipIf(!process.env.DATABASE_URL)('TodosService (database)', () => {
           ),
           new OwedService(database, recurring),
           recurring,
+          new DividendProposalsService(database, accounts),
         )
         await fn({ tx, accounts, todos })
         throw ROLLBACK
