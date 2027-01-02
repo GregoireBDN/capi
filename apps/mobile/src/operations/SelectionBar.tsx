@@ -9,7 +9,7 @@ import { pale, useTheme } from '#/lib/theme'
 import { radii } from '#/lib/tokens'
 import { Press } from '#/ui/Press'
 import { RoundKey } from '#/ui/RoundKey'
-import { barFoot } from '#/ui/TabBar'
+import { BAR_HEIGHT, barFoot } from '#/ui/TabBar'
 import { T, TIGHT_TEXT } from '#/ui/T'
 import type { BulkKey } from './bulk'
 
@@ -21,7 +21,7 @@ const WIDEST = 360
 const NARROW = 360
 
 /** What the bar covers above the tab bar's room: the list ends above it. */
-export const SELECTION_ROOM = PAD * 2 + TILE * 3 + GAP * 2 - 56
+export const SELECTION_ROOM = PAD * 2 + TILE * 3 + GAP * 2 - BAR_HEIGHT
 
 /**
  * One action of the bar: its icon then one word, from the left, on a pale

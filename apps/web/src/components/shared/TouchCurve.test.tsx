@@ -21,13 +21,13 @@ function windowIs(desk: boolean) {
   )
 }
 
-function curve(scale?: boolean) {
+function curve(scale?: boolean, active: number | null = null) {
   return (
     <TouchCurve
       label="Patrimoine en fin de mois"
       testId="net-worth"
       points={points}
-      active={null}
+      active={active}
       onActive={() => {}}
       scale={scale}
     />
@@ -41,6 +41,14 @@ describe('TouchCurve', () => {
     windowIs(false)
     render(curve())
     expect(screen.getByRole('slider')).toBeInTheDocument()
+  })
+
+  it('ends on a dot until it is touched, as in the phone app', () => {
+    windowIs(false)
+    const { rerender } = render(curve())
+    expect(screen.getByTestId('net-worth-end')).toBeInTheDocument()
+    rerender(curve(true, 0))
+    expect(screen.queryByTestId('net-worth-end')).toBeNull()
   })
 
   it('is a chart with its scale on a computer', () => {

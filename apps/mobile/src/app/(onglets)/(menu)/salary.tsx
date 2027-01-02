@@ -109,7 +109,6 @@ function Found({ data, asked }: { data: PayslipYearDto; asked?: string }) {
       {data.years.length > 1 && (
         <PillChoice
           label="Année"
-          centred
           value={data.year ?? data.years[0]}
           options={data.years
             .slice(0, YEARS_SHOWN)

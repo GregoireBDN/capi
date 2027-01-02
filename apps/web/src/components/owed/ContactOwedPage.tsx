@@ -1,13 +1,14 @@
 import { Link } from '@tanstack/react-router'
 import { Button, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
-import { Link2Icon } from 'lucide-react'
+import { Link2Icon, PencilIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { ContactOwedDto, ReceivableDto } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell'
 import { ROUTES } from '#/lib/routes'
 import { LoadError } from '#/components/errors'
+import { ContactEditor } from './ContactEditor'
 import { ContactTile } from './ContactTile'
 import { FuelMonthSheet } from './FuelMonthSheet'
 import { useContactFuel } from './fuel-queries'
@@ -50,6 +51,7 @@ export function ContactOwedPage({
   const [pendingOpen, setPendingOpen] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
   const [linking, setLinking] = useState(false)
+  const [editing, setEditing] = useState(false)
   const [tappedMonth, setFuelOpen] = useState<string | null>(null)
   const fuelOpen = tappedMonth ?? askedMonth
   const fuel = useContactFuel(contactId)
@@ -108,8 +110,8 @@ export function ContactOwedPage({
           label: 'Quelqu’un a payé pour moi',
           onSelect: () => setAdding(true),
         }}
-        actions={
-          contact.link === null && contact.archivedAt === null
+        actions={[
+          ...(contact.link === null && contact.archivedAt === null
             ? [
                 {
                   label: 'Relier à son compte Capi',
@@ -117,10 +119,14 @@ export function ContactOwedPage({
                   onSelect: () => setLinking(true),
                 },
               ]
-            : []
-        }
+            : []),
+          {
+            label: 'Modifier le contact',
+            icon: <PencilIcon />,
+            onSelect: () => setEditing(true),
+          },
+        ]}
       />
-      <LinkStatus contact={contact} />
       <PersonSummary data={data} onPayAhead={() => setPayingAhead(true)} />
       <LedgerCard
         data={data}
@@ -130,6 +136,11 @@ export function ContactOwedPage({
         onOpenFuel={fuel.share ? setFuelOpen : undefined}
       />
       <PersonSettings data={data} sharedMarks={sharedMarks} />
+      <LinkStatus contact={contact} />
+      <ContactEditor
+        editing={editing ? contact : null}
+        onClose={() => setEditing(false)}
+      />
 
       <FuelMonthSheet
         share={fuel.share}

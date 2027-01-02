@@ -59,7 +59,7 @@ export function EnvelopeRow({
           <CategoryIcon
             icon={item.icon}
             color={item.color}
-            className="size-[32px] rounded-full [&_svg]:size-[16px]"
+            className="size-[32px] rounded-full bg-transparent! [&_svg]:size-[16px]"
           />
         </span>
         <span className="relative block min-w-0 flex-1">
