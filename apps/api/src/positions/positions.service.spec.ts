@@ -412,6 +412,64 @@ describe.skipIf(!process.env.DATABASE_URL)('positions (database)', () => {
       })
     })
 
+    it('buys and sells as of today, the past kept (#1956)', async () => {
+      await inRollback(async ({ positions, account, values }) => {
+        const pea = await account()
+        await positions.putStatement(pea, '2026-10-31', october, 'mcp', NOW)
+        const trade = (
+          isin: string,
+          side: 'buy' | 'sell',
+          quantity: string,
+          unitPriceEur: string,
+        ) =>
+          positions.trade(
+            { accountId: pea, isin },
+            { side, quantity, unitPriceEur },
+            NOW,
+          )
+
+        const bought = await trade(WORLD, 'buy', '10', '5')
+        expect(bought.cashCents).toBe(5_000)
+        expect(bought.lines[0]).toMatchObject({
+          quantity: '20',
+          unitCostEur: '52.5',
+          // The price known is kept: what was paid is not the day's close.
+          priceEur: '110.5',
+        })
+        const sold = await trade(EMERGING, 'sell', '3.5', '30')
+        expect(sold.cashCents).toBe(15_500)
+        expect(sold.lines.map((line) => line.isin)).toEqual([WORLD])
+        await expect(trade(EMERGING, 'sell', '1', '30')).rejects.toThrow(
+          NotFoundException,
+        )
+        await expect(trade(WORLD, 'sell', '21', '30')).rejects.toThrow(
+          BadRequestException,
+        )
+        expect((await values(pea)).map((value) => value.date)).toEqual([
+          '2026-10-31',
+          '2026-11-05',
+        ])
+      })
+    })
+
+    it('takes what was paid as the price of a title that has none', async () => {
+      await inRollback(async ({ positions, account }) => {
+        const pea = await account()
+        const line = { name: 'ETF Monde fictif', quantity: '2' }
+        await positions.upsertLine(pea, WORLD, line, NOW)
+        const after = await positions.trade(
+          { accountId: pea, isin: WORLD },
+          { side: 'buy', quantity: '1', unitPriceEur: '40' },
+          NOW,
+        )
+        expect(after.lines[0]).toMatchObject({
+          priceEur: '40',
+          unitCostEur: null,
+          valueCents: 12_000,
+        })
+      })
+    })
+
     it('refuses an unknown security without a name, a duplicate and a future day', async () => {
       await inRollback(async ({ positions, account }) => {
         const pea = await account()

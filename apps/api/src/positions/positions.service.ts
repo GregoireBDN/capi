@@ -8,7 +8,7 @@ import {
 import { and, eq } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { AccountsService } from '#/accounts/accounts.service'
-import { normalizeDecimal, valueInCents } from '#/common/decimal'
+import { normalizeDecimal } from '#/common/decimal'
 import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
 import {
@@ -22,13 +22,12 @@ import type {
   AccountType,
   PositionStatementSource,
 } from '#/database/schema/domain-enums'
-import { kindOf } from './catalogue/catalogue'
 import type {
-  PositionLineDto,
   PositionsDto,
   PutStatementDto,
   SecurityDto,
   SetCashDto,
+  TradeDto,
   UpsertLineDto,
 } from './dto/positions.dto'
 import type {
@@ -43,14 +42,8 @@ import {
   namedSecurities,
   revalue,
   securityIdsOf,
-  type StoredStatement,
 } from './positions.repository'
-import {
-  lineCostCents,
-  type PriceSeries,
-  priceOn,
-  statementOn,
-} from './valuation'
+import { priceOn, statementOn } from './valuation'
 import { parisToday } from '#/common/calendar'
 import {
   afterStatement,
@@ -60,6 +53,8 @@ import {
   removedLines,
   valueAfterCents,
 } from './statement-preview'
+import { afterTrade, type Held } from './trades'
+import { toPositionsDto } from './positions-dto'
 import {
   assertNoDuplicate,
   assertNotFuture,
@@ -262,70 +257,96 @@ export class PositionsService {
     now: Date = new Date(),
   ): Promise<PositionsDto> {
     const today = parisToday(now)
-    return this.editToday(accountId, today, async (tx, lines) => {
-      const [resolved] = await resolveLines(tx, [
-        {
-          isin,
-          name: dto.name,
-          quantity: dto.quantity,
-          unitCostEur: dto.unitCostEur,
-        },
-      ])
-      const others = lines.filter(
-        (line) => line.securityId !== resolved.securityId,
-      )
-      const old = lines.find((line) => line.securityId === resolved.securityId)
-      const { securityId } = resolved
-      const { priceEur } = dto
-      if (priceEur)
-        await priceByHand(tx, { securityId, day: today, priceEur }, today)
-      return [
-        ...others,
-        {
+    return this.editToday(
+      accountId,
+      today,
+      async (tx, { lines, cashCents }) => {
+        const [resolved] = await resolveLines(tx, [
+          {
+            isin,
+            name: dto.name,
+            quantity: dto.quantity,
+            unitCostEur: dto.unitCostEur,
+          },
+        ])
+        const others = lines.filter(
+          (line) => line.securityId !== resolved.securityId,
+        )
+        const old = lines.find(
+          (line) => line.securityId === resolved.securityId,
+        )
+        const { securityId } = resolved
+        const { priceEur } = dto
+        if (priceEur)
+          await priceByHand(tx, { securityId, day: today, priceEur }, today)
+        const line = {
           ...resolved,
           // An omitted PRU keeps the one known.
           unitCostEur:
             dto.unitCostEur === undefined
               ? (old?.unitCostEur ?? null)
               : resolved.unitCostEur,
-        },
-      ]
+        }
+        return { lines: [...others, line], cashCents }
+      },
+    )
+  }
+
+  /**
+   * Buys more of a title held, or sells some, as of today (#1956): how many
+   * are left, what one costs on average and the money not invested follow.
+   * The price paid is the day's one only while the title has none.
+   */
+  async trade(
+    { accountId, isin }: { accountId: string; isin: string },
+    dto: TradeDto,
+    now: Date = new Date(),
+  ): Promise<PositionsDto> {
+    const today = parisToday(now)
+    return this.editToday(accountId, today, async (tx, held) => {
+      const security = (await securitiesByIsin(tx, [isin])).get(isin)
+      const after = afterTrade(held, security?.id, dto)
+      const securityId = security!.id
+      const prices = await loadPrices(tx, [securityId])
+      if (!priceOn(prices, securityId, today)) {
+        const priceEur = dto.unitPriceEur
+        await priceByHand(tx, { securityId, day: today, priceEur }, today)
+      }
+      return after
     })
   }
 
-  /** Removes one line as of today (sold). */
+  /** Removes one line as of today: it was never there, or is no longer. */
   async removeLine(
     accountId: string,
     isin: string,
     now: Date = new Date(),
   ): Promise<PositionsDto> {
     const today = parisToday(now)
-    return this.editToday(accountId, today, async (tx, lines) => {
-      const [security] = await tx
-        .select({ id: securitiesTable.id })
-        .from(securitiesTable)
-        .where(eq(securitiesTable.isin, isin))
-      const left = lines.filter((line) => line.securityId !== security?.id)
-      if (!security || left.length === lines.length) {
-        throw new NotFoundException('No such line')
-      }
-      return left
-    })
+    return this.editToday(
+      accountId,
+      today,
+      async (tx, { lines, cashCents }) => {
+        const security = (await securitiesByIsin(tx, [isin])).get(isin)
+        const left = lines.filter((line) => line.securityId !== security?.id)
+        if (left.length === lines.length) {
+          throw new NotFoundException('No such line')
+        }
+        return { lines: left, cashCents }
+      },
+    )
   }
 
   /** Sets the cash as of today. */
   async setCash(
     accountId: string,
-    dto: SetCashDto,
+    { cashCents }: SetCashDto,
     now: Date = new Date(),
   ): Promise<PositionsDto> {
-    const today = parisToday(now)
-    return this.editToday(
-      accountId,
-      today,
-      async (_tx, lines) => lines,
-      dto.cashCents,
-    )
+    return this.editToday(accountId, parisToday(now), async (_tx, held) => ({
+      ...held,
+      cashCents,
+    }))
   }
 
   /** Deletes the statement of a day; values are computed again from it. */
@@ -386,27 +407,22 @@ export class PositionsService {
   private editToday(
     accountId: string,
     today: string,
-    edit: (tx: Executor, lines: ResolvedLine[]) => Promise<ResolvedLine[]>,
-    cashCents?: number,
+    edit: (tx: Executor, held: Held) => Promise<Held>,
   ): Promise<PositionsDto> {
     return this.db.transaction(async (tx) => {
       await this.writableAccount(tx, accountId)
       const statements =
         (await loadStatements(tx, [accountId])).get(accountId) ?? []
       const latest = statementOn(statements, today)
-      const lines = await edit(
-        tx,
-        (latest?.lines ?? []).map((line) => ({ ...line, priceEur: null })),
-      )
+      const { lines, cashCents } = await edit(tx, {
+        lines: (latest?.lines ?? []).map((line) => ({
+          ...line,
+          priceEur: null,
+        })),
+        cashCents: latest?.cashCents ?? 0,
+      })
       const source = latest?.asOf === today ? latest.source : 'typed'
-      await this.writeStatement(
-        tx,
-        accountId,
-        today,
-        cashCents ?? latest?.cashCents ?? 0,
-        lines,
-        source,
-      )
+      await this.writeStatement(tx, accountId, today, cashCents, lines, source)
       await revalue(tx, accountId, today, today)
       return this.read(tx, accountId, today)
     })
@@ -469,81 +485,12 @@ export class PositionsService {
       loadSecurities(executor, ids),
       loadPrices(executor, ids),
     ])
-    return toPositionsDto(
-      accountId,
+    return toPositionsDto(accountId, today, {
       statements,
       current,
       securities,
       prices,
-      today,
-    )
-  }
-}
-
-/** Builds the DTO (exported for the specs). */
-function toPositionsDto(
-  accountId: string,
-  statements: readonly StoredStatement[],
-  current: StoredStatement | null,
-  securities: ReadonlyMap<string, schema.SelectSecurity>,
-  prices: PriceSeries,
-  today: string,
-): PositionsDto {
-  const lines: PositionLineDto[] = (current?.lines ?? []).map((line) => {
-    const security = securities.get(line.securityId)!
-    const price = priceOn(prices, line.securityId, today)
-    const costCents = lineCostCents(line)
-    const valueCents = price
-      ? Number(valueInCents(line.quantity, price.priceEur))
-      : null
-    return {
-      securityId: line.securityId,
-      isin: security.isin,
-      name: security.name,
-      ticker: security.ticker,
-      kind: kindOf(security.isin),
-      quantity: line.quantity,
-      unitCostEur: line.unitCostEur,
-      costCents,
-      priceEur: price?.priceEur ?? null,
-      priceDay: price?.day ?? null,
-      priceSource: price?.source ?? null,
-      valueCents,
-      gainCents:
-        valueCents !== null && costCents !== null
-          ? valueCents - costCents
-          : null,
-      priceOlderThanStatement: price !== null && price.day < current!.asOf,
-    }
-  })
-  // Largest first, like the crypto assets.
-  lines.sort((a, b) => (b.valueCents ?? -1) - (a.valueCents ?? -1))
-  const cashCents = current?.cashCents ?? 0
-  const priced = lines.filter((line) => line.valueCents !== null)
-  const pricedValueCents =
-    cashCents + priced.reduce((sum, line) => sum + line.valueCents!, 0)
-  const withCost = priced.filter((line) => line.costCents !== null)
-  const costCents = withCost.reduce((sum, line) => sum + line.costCents!, 0)
-  return {
-    accountId,
-    asOf: current?.asOf ?? null,
-    cashCents,
-    lines,
-    totals: {
-      valueCents: priced.length === lines.length ? pricedValueCents : null,
-      pricedValueCents,
-      costCents,
-      gainCents:
-        withCost.reduce((sum, line) => sum + line.valueCents!, 0) - costCents,
-      withoutPriceCount: lines.length - priced.length,
-      withoutCostCount: lines.filter((line) => line.costCents === null).length,
-    },
-    statements: [...statements].reverse().map((statement) => ({
-      asOf: statement.asOf,
-      source: statement.source,
-      lineCount: statement.lines.length,
-      cashCents: statement.cashCents,
-    })),
+    })
   }
 }
 

@@ -1,53 +1,55 @@
 import { ADD_TITLE } from '@capi/shared/titles'
 import type { ComponentProps } from 'react'
-import type { PositionLineDto, PositionsDto } from '#/api/types.gen'
+import type { PositionsDto } from '#/api/types.gen'
 import { LineEditor } from './LineEditor'
-import { CashSheet, PriceSheet } from './PriceAndCashSheets'
+import type { PositionPanel } from './panel'
+import { CashSheet } from './PriceAndCashSheets'
+import { TitleSheet } from './TitleSheet'
 
-/** The panels of a PEA's or a compte-titres' lines: one, its price, the cash. */
+/** The panels of a PEA's or a compte-titres' titles, one open at a time. */
 export function PositionSheets({
   account,
   positions,
+  writable,
   today,
-  lineEditor,
-  onLineClose,
-  priceLine,
-  onPriceClose,
-  cashOpen,
-  onCashOpenChange,
+  panel,
+  onClose,
 }: {
   account: ComponentProps<typeof CashSheet>['account']
-  positions: Pick<PositionsDto, 'cashCents' | 'lines'> | undefined
+  positions: PositionsDto | undefined
+  writable: boolean
   today: string
-  /** Without a `line`, a new one. */
-  lineEditor: { open: boolean; line?: PositionLineDto }
-  onLineClose: () => void
-  priceLine: PositionLineDto | null
-  onPriceClose: () => void
-  cashOpen: boolean
-  onCashOpenChange: (open: boolean) => void
+  panel: PositionPanel | null
+  onClose: () => void
 }) {
   const lines = positions?.lines ?? []
+  // As it is now: one sold whole or taken off closes its panel.
+  const title =
+    panel?.on === 'title'
+      ? (lines.find((line) => line.isin === panel.isin) ?? null)
+      : null
+  const where = account.type === 'securities' ? 'securities' : 'brokerage'
+  const closeWhen = (open: boolean) => !open && onClose()
   return (
     <>
       <LineEditor
-        open={lineEditor.open}
-        onOpenChange={(open) => !open && onLineClose()}
+        open={panel?.on === 'add'}
+        onOpenChange={closeWhen}
         accountId={account.id}
-        addLabel={
-          ADD_TITLE[account.type === 'securities' ? 'securities' : 'brokerage']
-        }
-        line={lineEditor.line}
+        addLabel={ADD_TITLE[where]}
       />
-      <PriceSheet
-        open={priceLine !== null}
-        onOpenChange={(open) => !open && onPriceClose()}
-        line={priceLine}
+      <TitleSheet
+        accountId={account.id}
+        totalCents={positions?.totals.pricedValueCents ?? 0}
+        where={where}
+        writable={writable}
+        line={title}
         today={today}
+        onClose={onClose}
       />
       <CashSheet
-        open={cashOpen}
-        onOpenChange={onCashOpenChange}
+        open={panel?.on === 'cash'}
+        onOpenChange={closeWhen}
         account={account}
         cashCents={positions?.cashCents ?? 0}
         lines={lines}

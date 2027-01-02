@@ -12,6 +12,9 @@ import {
   accountSnapshotsControllerRemove,
   accountSnapshotsControllerUpsert,
   importsControllerList,
+  interestControllerInterest,
+  interestControllerRemoveRate,
+  interestControllerSetRate,
 } from '#/api'
 import type {
   CreateAccountDto,
@@ -83,6 +86,21 @@ export const saveSnapshot = (
 /** A typed value taken away: the day goes back to what is computed. */
 export const removeSnapshot = (id: string, date: string) =>
   accountSnapshotsControllerRemove<true>({ path: { id, date } })
+
+/** A savings account's rate and its interest this year (#2001). */
+export const interestQuery = (id: string) =>
+  queryOptions({
+    queryKey: ['accounts', id, 'interest'],
+    queryFn: () => dataOf(interestControllerInterest<true>({ path: { id } })),
+    staleTime: 0,
+  })
+
+/** The rate that applies from `date` on. */
+export const saveRate = (id: string, date: string, bps: number) =>
+  dataOf(interestControllerSetRate<true>({ path: { id, date }, body: { bps } }))
+
+export const removeRate = (id: string, date: string) =>
+  dataOf(interestControllerRemoveRate<true>({ path: { id, date } }))
 
 /** A new account. */
 export const createAccount = (body: CreateAccountDto) =>

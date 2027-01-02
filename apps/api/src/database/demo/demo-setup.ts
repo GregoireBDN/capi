@@ -2,6 +2,7 @@ import * as bcrypt from 'bcryptjs'
 import {
   accountsTable,
   categorizationRulesTable,
+  savingsRatesTable,
   type SelectCategorizationRule,
   type SelectCategory,
   usersTable,
@@ -163,6 +164,13 @@ export async function seedDemoAccounts(
     exchange,
     securitiesAccount,
   ] = accountRows
+  // Its interest this year and the last (#2001); the other savings accounts
+  // have no rate yet.
+  await db.insert(savingsRatesTable).values({
+    accountId: livret.id,
+    effectiveFrom: `${Number(today.slice(0, 4)) - 1}-01-01`,
+    bps: 170,
+  })
   return {
     checking,
     livret,

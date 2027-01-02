@@ -19,6 +19,7 @@ const ALL: Question[] = [
   QUESTIONS.stopCharge('Loyer', false),
   QUESTIONS.stopCarShare(),
   QUESTIONS.value('la valeur', '30 sept. 2026'),
+  QUESTIONS.rate('1,7 %'),
   QUESTIONS.statement('30 sept. 2026'),
   QUESTIONS.dividend(),
   QUESTIONS.line('MSCI World'),

@@ -6051,6 +6051,175 @@
         ]
       }
     },
+    "/api/accounts/{id}/interest": {
+      "get": {
+        "description": "Savings accounts only (400 otherwise). Counted by half-months on the balances Capi knows, with the rates typed, before tax; the days to come carry today’s balance. Information only: never in a balance or a statistic.",
+        "operationId": "InterestController_interest",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountInterestDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a savings account."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "This year’s interest of a savings account",
+        "tags": [
+          "Accounts"
+        ]
+      }
+    },
+    "/api/accounts/{id}/interest-rates/{date}": {
+      "put": {
+        "description": "Replaces the rate of the same day; the rates of the other days stay. Session only.",
+        "operationId": "InterestController_setRate",
+        "parameters": [
+          {
+            "name": "date",
+            "required": true,
+            "in": "path",
+            "description": "First day the rate applies.",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSavingsRateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountInterestDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a savings account, or an invalid rate or date."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Set the rate of a savings account from a day on",
+        "tags": [
+          "Accounts"
+        ]
+      },
+      "delete": {
+        "description": "The rate before it applies again. Session only.",
+        "operationId": "InterestController_removeRate",
+        "parameters": [
+          {
+            "name": "date",
+            "required": true,
+            "in": "path",
+            "description": "First day the rate applies.",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountInterestDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a savings account, or an invalid date."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Remove the rate that starts on a day",
+        "tags": [
+          "Accounts"
+        ]
+      }
+    },
     "/api/contacts": {
       "get": {
         "description": "The people the owner shares expenses with (#359), by name, with what is open both ways. Archived ones only with `archived=true`.",
@@ -17838,6 +18007,72 @@
         ]
       }
     },
+    "/api/accounts/{id}/positions/lines/{isin}/trades": {
+      "post": {
+        "description": "The quantity, the average cost (PRU) and the cash follow; selling them all removes the line, the past is kept. Session only.",
+        "operationId": "PositionsController_trade",
+        "parameters": [
+          {
+            "name": "isin",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "ZZ00MSCIWD03",
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TradeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PositionsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, or more than held."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown account, or no such line."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Buy more of a title held, or sell some, as of today",
+        "tags": [
+          "Positions"
+        ]
+      }
+    },
     "/api/accounts/{id}/positions/cash": {
       "put": {
         "description": "Session only.",
@@ -26167,6 +26402,88 @@
           "rules",
           "envelopeMovements",
           "closedMonths"
+        ]
+      },
+      "SavingsRateDto": {
+        "type": "object",
+        "properties": {
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-02-01",
+            "description": "First day the rate applies."
+          },
+          "bps": {
+            "type": "integer",
+            "example": 170,
+            "description": "Yearly rate in basis points: 170 is 1.7 %."
+          }
+        },
+        "required": [
+          "effectiveFrom",
+          "bps"
+        ]
+      },
+      "AccountInterestDto": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "integer",
+            "example": 2027
+          },
+          "currentBps": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The rate that applies today, in basis points; null without one."
+          },
+          "rates": {
+            "description": "Every rate typed, the latest first, those to come included.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavingsRateDto"
+            }
+          },
+          "earnedCents": {
+            "type": "integer",
+            "description": "Interest of the half-months of the year already over, in cents, before tax."
+          },
+          "upcomingCents": {
+            "type": "integer",
+            "description": "Interest until 31 December, in cents, if the balance stays and the rates are those typed."
+          },
+          "totalCents": {
+            "type": "integer",
+            "description": "Paid on 31 December, in cents: earned + upcoming."
+          },
+          "paidOn": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-12-31"
+          }
+        },
+        "required": [
+          "year",
+          "currentBps",
+          "rates",
+          "earnedCents",
+          "upcomingCents",
+          "totalCents",
+          "paidOn"
+        ]
+      },
+      "SetSavingsRateDto": {
+        "type": "object",
+        "properties": {
+          "bps": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2000,
+            "example": 170,
+            "description": "Yearly rate in basis points: 170 is 1.7 %."
+          }
+        },
+        "required": [
+          "bps"
         ]
       },
       "ContactLinkState": {
@@ -43319,6 +43636,40 @@
         },
         "required": [
           "quantity"
+        ]
+      },
+      "TradeSide": {
+        "type": "string",
+        "enum": [
+          "buy",
+          "sell"
+        ]
+      },
+      "TradeDto": {
+        "type": "object",
+        "properties": {
+          "side": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TradeSide"
+              }
+            ]
+          },
+          "quantity": {
+            "type": "string",
+            "example": "48",
+            "description": "Exact decimal string (never a float), > 0."
+          },
+          "unitPriceEur": {
+            "type": "string",
+            "example": "498.32",
+            "description": "What one was paid, or sold, in euros."
+          }
+        },
+        "required": [
+          "side",
+          "quantity",
+          "unitPriceEur"
         ]
       },
       "SetCashDto": {

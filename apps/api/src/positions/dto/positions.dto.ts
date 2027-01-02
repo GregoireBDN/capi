@@ -4,6 +4,7 @@ import { Transform, Type } from 'class-transformer'
 import {
   ArrayMaxSize,
   IsArray,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -189,6 +190,27 @@ export class UpsertLineDto {
   @IsOptional()
   @Validate(PositiveEurPriceConstraint)
   priceEur?: string | null
+}
+
+const TRADE_SIDES = ['buy', 'sell'] as const
+
+/** Shares of a title held bought or sold, as of today (#1956). */
+export class TradeDto {
+  @ApiProperty({ enum: TRADE_SIDES, enumName: 'TradeSide' })
+  @IsIn(TRADE_SIDES)
+  side!: (typeof TRADE_SIDES)[number]
+
+  @ApiProperty(QUANTITY_DOC)
+  @Validate(QuantityConstraint)
+  quantity!: string
+
+  @ApiProperty({
+    type: String,
+    example: '498.32',
+    description: 'What one was paid, or sold, in euros.',
+  })
+  @Validate(PositiveEurPriceConstraint)
+  unitPriceEur!: string
 }
 
 export class SetCashDto {

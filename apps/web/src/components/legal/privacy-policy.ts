@@ -34,7 +34,7 @@ export const PRIVACY_POLICY: readonly LegalSection[] = [
           },
           {
             lead: 'Tes finances :',
-            text: 'relevés importés, opérations, soldes, catégories, budgets, enveloppes, salaire et fiches de paie (montants, employeur verrouillé), placements, cryptos (la clé publique de ton portefeuille), bilans et notes. Aussi les paiements notés sur le téléphone : le nom de la carte, verrouillé, et le compte qu’elle débite.',
+            text: 'relevés importés, opérations, soldes, taux des livrets, catégories, budgets, enveloppes, salaire et fiches de paie (montants, employeur verrouillé), placements, cryptos (la clé publique de ton portefeuille), bilans et notes. Aussi les paiements notés sur le téléphone : le nom de la carte, verrouillé, et le compte qu’elle débite.',
           },
           {
             lead: 'Tes partages :',

@@ -12,6 +12,7 @@ import {
 } from '@capi/shared/amounts'
 import { chosenDay } from '@capi/shared/panel-facts'
 import type { PanelFact } from '@capi/shared/panel-facts'
+import type { StepKeys } from '@capi/shared/step-keys'
 import { BigAmountField } from '#/components/amount'
 import { DayCalendar } from '#/components/dates'
 import { ChoiceList } from '#/components/shared'
@@ -37,6 +38,8 @@ interface AmountEntry {
   error?: string
   /** What the panel does with it, before the figure: added, taken. */
   before?: '+' | '−'
+  /** A rate (#2001): « % », its own limit, − and + against it. */
+  rate?: { maxCents: number; step: StepKeys }
   /**
    * « Prendre le maximum : 900 € » under the figure; past it, the card says
    * « Au plus sur Livret A 900 € ».
@@ -50,8 +53,10 @@ interface DayEntry {
   /** `YYYY-MM-DD`. */
   value: string
   onChange: (value: string) => void
-  /** Today in Europe/Paris: the latest day offered. */
+  /** Today in Europe/Paris: the latest day offered, without a `max`. */
   today: string
+  /** A later last day: a rate can be known before it applies. */
+  max?: string
 }
 
 /** One among a list: an account, an envelope, what paid a dividend. */
@@ -80,11 +85,18 @@ function AmountInput({
   onChange,
   error,
   before,
+  rate,
 }: Omit<AmountEntry, 'most' | 'error'> & {
   id: string
   error: string | boolean | undefined
 }) {
-  const shared = { id, label, error, before, maxCents: LARGE_AMOUNT_CENTS }
+  const shared = {
+    id,
+    label,
+    error,
+    before,
+    maxCents: rate?.maxCents ?? LARGE_AMOUNT_CENTS,
+  }
   if (kind === 'signed') {
     const { sign, text } = signOf(value)
     const turn = (typed: string, to: AmountSign) =>
@@ -104,6 +116,8 @@ function AmountInput({
       {...shared}
       // A price is not an amount (#326): its decimals are kept as typed.
       exact={kind === 'price'}
+      unit={rate ? '%' : '€'}
+      step={rate?.step}
       value={value}
       onValueChange={(typed) => onChange(typed)}
     />
@@ -113,7 +127,8 @@ function AmountInput({
 function dayError(day: DayEntry | undefined) {
   if (!day) return undefined
   if (day.value === '') return 'Indiquez une date'
-  if (day.value > day.today) return 'La date ne peut pas être dans le futur'
+  if (day.value > (day.max ?? day.today))
+    return 'La date ne peut pas être dans le futur'
   return undefined
 }
 
@@ -276,6 +291,7 @@ function choicePage(
         <DayCalendar
           value={day.value}
           today={day.today}
+          max={day.max}
           onChange={(value) => {
             day.onChange(value)
             onBack()

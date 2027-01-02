@@ -14,6 +14,7 @@ import {
   positionsControllerRemoveLine,
   positionsControllerRemoveStatement,
   positionsControllerSetCash,
+  positionsControllerTrade,
   positionsControllerUpsertLine,
   securitiesControllerSetPrice,
   securitiesSearchControllerSearch,
@@ -22,6 +23,7 @@ import {
 import type {
   InvestedBaseDto,
   SaveDividendDto,
+  TradeDto,
   UpsertLineDto,
 } from '#/api/types.gen'
 import { dataOf, queryClient, refreshAll } from '#/lib/queries'
@@ -93,7 +95,13 @@ export const saveLine = (
     }),
   )
 
-/** A line sold: it no longer counts from today. */
+/** More of a title held bought, or some sold, as of today (#1956). */
+export const tradeLine = (accountId: string, isin: string, body: TradeDto) =>
+  dataOf(
+    positionsControllerTrade<true>({ path: { id: accountId, isin }, body }),
+  )
+
+/** A line taken off: it no longer counts from today. */
 export const removeLine = (accountId: string, isin: string) =>
   positionsControllerRemoveLine<true>({ path: { id: accountId, isin } })
 

@@ -30,8 +30,10 @@ interface DayEntry {
   /** `YYYY-MM-DD`. */
   value: string
   onChange: (day: string) => void
-  /** Today in Europe/Paris: the latest day offered. */
+  /** Today in Europe/Paris: the latest day offered, without a `max`. */
   today: string
+  /** A later last day: a rate can be known before it applies. */
+  max?: string
 }
 
 /** The page beside the form: the day's, or a list's by its place. */
@@ -114,6 +116,7 @@ export function MoneyForm({
             day && {
               title: day.label ?? DAY,
               today: day.today,
+              max: day.max,
               picked,
               onPick: setPicked,
             }
