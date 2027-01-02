@@ -25,11 +25,7 @@ function show(on: 'buy' | 'sell') {
   const onClose = vi.fn()
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <TradeSheet
-        accountId="pea"
-        panel={{ on, line: LINE }}
-        onClose={onClose}
-      />
+      <TradeSheet accountId="pea" side={on} line={LINE} onClose={onClose} />
     </QueryClientProvider>,
   )
   return onClose

@@ -1,4 +1,3 @@
-import type { TradeSide } from '@capi/shared/trades'
 import { router } from 'expo-router'
 import { haptic } from '#/lib/haptics'
 
@@ -9,23 +8,14 @@ export function openInvested(accountId: string) {
 }
 
 /**
- * A line of a PEA or a compte-titres, a half panel: a new one, or with
- * `isin` that one, on its figures or straight on its price, on what is
- * bought of it or on what is sold (#1956).
+ * A title of a PEA or a compte-titres, a half panel: a new one, or with
+ * `isin` that one, its value and what can be done with it (#1956).
  */
-export function openLine(
-  accountId: string,
-  isin?: string,
-  on?: 'price' | TradeSide,
-) {
+export function openLine(accountId: string, isin?: string) {
   haptic.open()
   router.push({
     pathname: '/ligne',
-    params: {
-      account: accountId,
-      ...(isin ? { isin } : {}),
-      ...(on ? { on } : {}),
-    },
+    params: isin ? { account: accountId, isin } : { account: accountId },
   })
 }
 

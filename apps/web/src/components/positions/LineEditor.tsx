@@ -6,6 +6,7 @@ import {
   handTitleStart,
   titleBody,
   titleCode,
+  titleCodes,
   titleDraft,
   titleFigures,
 } from '@capi/shared/titles'
@@ -128,8 +129,8 @@ export function LineEditor({
   open: boolean
   onOpenChange: (open: boolean) => void
   accountId: string
-  /** « Ajouter au PEA » */
-  addLabel: string
+  /** « Ajouter au PEA », on a new one. */
+  addLabel?: string
   /** The title to correct, or undefined to add one. */
   line?: PositionLineDto
 }) {
@@ -209,18 +210,12 @@ export function LineEditor({
         onSubmit={() => draft && save.mutate(draft)}
       >
         {draft && (
-          <HoldingCard
-            badge={titleBadge(draft.title)}
-            name={shortName(draft.title.name)}
-            detail={titleCode(draft.title)}
-            worthCents={titleFigures(draft).totalCents}
-            gain={titleFigures(draft).gain}
-            value={draft.quantity}
-            onChange={(quantity) => setDraft({ ...draft, quantity })}
-            failure={save.isError ? 'Pas enregistré, réessaie' : null}
-          >
-            <TitleRows draft={draft} onChange={setDraft} withPaid />
-          </HoldingCard>
+          <TitleAmount
+            draft={draft}
+            held={held}
+            failed={save.isError}
+            onChange={setDraft}
+          />
         )}
       </HalfFormSheet>
       {draft && held && (
@@ -233,6 +228,38 @@ export function LineEditor({
         />
       )}
     </>
+  )
+}
+
+/** How many of it, the price of one, what was paid, and all of them. */
+function TitleAmount({
+  draft,
+  held,
+  failed,
+  onChange,
+}: {
+  draft: TitleDraft
+  /** Corrected: its ISIN is said, and no field takes the cursor. */
+  held: boolean
+  /** The save did not go through. */
+  failed: boolean
+  onChange: (draft: TitleDraft) => void
+}) {
+  const { totalCents, gain } = titleFigures(draft)
+  return (
+    <HoldingCard
+      badge={titleBadge(draft.title)}
+      name={shortName(draft.title.name)}
+      detail={held ? titleCodes(draft.title) : titleCode(draft.title)}
+      worthCents={totalCents}
+      gain={gain}
+      value={draft.quantity}
+      onChange={(quantity) => onChange({ ...draft, quantity })}
+      autoFocus={!held}
+      failure={failed ? 'Pas enregistré, réessaie' : null}
+    >
+      <TitleRows draft={draft} onChange={onChange} withPaid />
+    </HoldingCard>
   )
 }
 

@@ -29,13 +29,16 @@ export function TradeForm({
   accountId,
   line,
   side,
+  onBack,
 }: {
   accountId: string
   line: PositionLineDto
   side: TradeSide
+  /** Back to the title, by ‹ or once saved. */
+  onBack: () => void
 }) {
   const [draft, setDraft] = useState(() => tradeDraft(side, line))
-  const { busy, refusal, run } = useSave()
+  const { busy, refusal, run } = useSave(onBack)
   const words = TRADE_WORDS[side]
   const name = shortName(line.name)
   const figures = tradeFigures(draft, line.quantity)
@@ -46,6 +49,7 @@ export function TradeForm({
         <HoldingCard
           badge={titleBadge(line)}
           name={name}
+          onBack={onBack}
           detail={words.name}
           worthLabel="En tout"
           worthCents={figures.totalCents}

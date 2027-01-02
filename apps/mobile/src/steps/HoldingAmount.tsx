@@ -54,7 +54,7 @@ interface HoldingCardProps {
  */
 export function HoldingCard({
   detail,
-  worthLabel = 'Valeur',
+  worthLabel,
   worthCents,
   gain,
   note,
@@ -85,19 +85,24 @@ export function HoldingCard({
         </View>
       }
     >
-      <Worth label={worthLabel} cents={worthCents} gain={gain} note={note} />
+      <HoldingWorth
+        label={worthLabel}
+        cents={worthCents}
+        gain={gain}
+        note={note}
+      />
     </MoneyCard>
   )
 }
 
-/** The one big figure, « Valeur », and what goes under it. */
-function Worth({
-  label,
+/** The one big figure of a holding, « Valeur », and what goes under it. */
+export function HoldingWorth({
+  label = 'Valeur',
   cents,
   gain,
   note,
 }: {
-  label: string
+  label?: string
   cents: number | null
   gain?: { cents: number; text: string } | null
   note?: string

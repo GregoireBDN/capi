@@ -5,68 +5,35 @@ import {
   tradeDraft,
   tradeFigures,
 } from '@capi/shared/trades'
-import type { TradeDraft } from '@capi/shared/trades'
+import type { TradeSide } from '@capi/shared/trades'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import type { PositionLineDto } from '#/api/types.gen'
 import { HalfFormSheet } from '#/components/sheets'
 import { HoldingCard, HoldingField } from '#/components/steps'
 import { toast } from '#/lib/toast'
-import type { TradePanel } from './panel'
 import { afterPositionsChanged, tradeLine } from './queries'
 import { titleBadge } from './TitleBadge'
 
 /**
- * « Acheté » and « Vendu » (#1956): how many, the price of one, and what
- * there is after. The quantity, the average cost and the money not invested
- * follow on the API's side, as of today.
+ * « Acheté » and « Vendu » (#1956), a page of the title's panel: how many,
+ * the price of one, and what there is after. The quantity, the average cost
+ * and the money not invested follow on the API's side, as of today.
  */
 export function TradeSheet({
   accountId,
-  panel,
-  onClose,
-}: {
-  accountId: string
-  panel: TradePanel | null
-  onClose: () => void
-}) {
-  // What is asked stays drawn while the panel closes.
-  const [shown, setShown] = useState(panel)
-  const [draft, setDraft] = useState<TradeDraft>()
-  if (panel && panel !== shown) {
-    setShown(panel)
-    setDraft(undefined)
-  }
-  if (!shown) return null
-  return (
-    <TradeForm
-      open={panel !== null}
-      accountId={accountId}
-      line={shown.line}
-      draft={draft ?? tradeDraft(shown.on, shown.line)}
-      onChange={setDraft}
-      onClose={onClose}
-    />
-  )
-}
-
-function TradeForm({
-  open,
-  accountId,
   line,
-  draft,
-  onChange,
+  side,
   onClose,
 }: {
-  open: boolean
   accountId: string
   line: PositionLineDto
-  draft: TradeDraft
-  onChange: (draft: TradeDraft) => void
+  side: TradeSide
   onClose: () => void
 }) {
   const queryClient = useQueryClient()
-  const words = TRADE_WORDS[draft.side]
+  const [draft, setDraft] = useState(() => tradeDraft(side, line))
+  const words = TRADE_WORDS[side]
   const name = shortName(line.name)
   const figures = tradeFigures(draft, line.quantity)
   const save = useMutation({
@@ -80,11 +47,8 @@ function TradeForm({
   })
   return (
     <HalfFormSheet
-      open={open}
-      onClose={() => {
-        save.reset()
-        onClose()
-      }}
+      open
+      onClose={onClose}
       title={words.name}
       card
       description="Compté à partir d’aujourd’hui."
@@ -100,7 +64,7 @@ function TradeForm({
         worthCents={figures.totalCents}
         note={figures.after}
         value={draft.quantity}
-        onChange={(quantity) => onChange({ ...draft, quantity })}
+        onChange={(quantity) => setDraft({ ...draft, quantity })}
         failure={
           figures.refusal ?? (save.isError ? 'Pas enregistré, réessaie' : null)
         }
@@ -110,7 +74,7 @@ function TradeForm({
           unit="€"
           placeholder="0,00"
           value={draft.price}
-          onChange={(price) => onChange({ ...draft, price })}
+          onChange={(price) => setDraft({ ...draft, price })}
         />
       </HoldingCard>
     </HalfFormSheet>

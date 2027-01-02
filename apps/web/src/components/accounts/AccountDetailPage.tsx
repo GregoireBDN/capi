@@ -33,12 +33,10 @@ import { MealVoucherAccount } from './MealVoucherAccount'
 import { SnapshotEditor } from './SnapshotEditor'
 import {
   DividendSheet,
-  LinesCard,
-  PositionSheets,
+  TitlesSection,
   usePositions,
   useStatementNotes,
 } from '#/components/positions'
-import type { PositionPanel } from '#/components/positions'
 import { LoadError } from '#/components/errors'
 import { InvestmentTop } from './InvestmentTop'
 import { mainAction } from './main-action'
@@ -86,8 +84,6 @@ export function AccountDetailPage({
   const [exportMounted, setExportMounted] = useState(false)
   const [adding, setAdding] = useState(false)
   const [investedOpen, setInvestedOpen] = useState(false)
-  // What is open on the titles of a PEA or a compte-titres (#413, #414).
-  const [positionPanel, setPositionPanel] = useState<PositionPanel | null>(null)
   // A compte-titres' dividends (#414).
   const [addingDividend, setAddingDividend] = useState(false)
   const securities = account.data?.type === 'securities'
@@ -273,14 +269,8 @@ export function AccountDetailPage({
         />
       )}
 
-      {/* The lines of a PEA (#413, the owner's « A. Comme le Crypto ») or a
-          compte-titres (#414), alike. */}
       {withPositions && (
-        <LinesCard
-          accountId={current.id}
-          writable={writable}
-          onOpen={setPositionPanel}
-        />
+        <TitlesSection account={current} writable={writable} today={today} />
       )}
 
       {/* Coins from or to somewhere the app can't see (#373). */}
@@ -375,15 +365,6 @@ export function AccountDetailPage({
               onOpenChange={setAddingDividend}
               account={current}
               today={today}
-            />
-          )}
-          {withPositions && (
-            <PositionSheets
-              account={current}
-              positions={positions.data}
-              today={today}
-              panel={positionPanel}
-              onClose={() => setPositionPanel(null)}
             />
           )}
           {/* A crypto account's cost follows its coins (#373). */}

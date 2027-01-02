@@ -327,7 +327,6 @@
       "apps/api/src/crypto/cost-basis.ts": 565,
       "apps/api/src/spending/spending.service.ts": 583,
       "apps/api/src/positions/positions.service.ts": 501,
-      "apps/web/src/components/accounts/AccountDetailPage.tsx": 409,
       "apps/api/src/accounts/accounts.service.ts": 540,
       "apps/web/src/components/owed/ReceivableSheet.tsx": 504,
       "apps/api/src/month-close/month-close.service.ts": 507,
@@ -523,7 +522,7 @@
         "apps/mcp/src/tools/transaction-writes.ts editManualTransaction": [150],
         "apps/mcp/src/tools/transaction-writes.ts run": [103],
         "apps/web/src/components/accounts/AccountDetailPage.tsx AccountDetailPage": [
-          340
+          323
         ],
         "apps/web/src/components/auth/use-reauthentication.ts useReauthentication": [
           87
@@ -859,7 +858,7 @@
       }
     },
     "complex": {
-      "count": 86,
+      "count": 85,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -977,7 +976,7 @@
         "apps/mcp/src/tools/transaction-writes.ts run": [28],
         "apps/mcp/src/tools/transactions.ts run": [25],
         "apps/web/src/components/accounts/AccountDetailPage.tsx AccountDetailPage": [
-          50
+          49
         ],
         "apps/web/src/components/crypto/CryptoSourceFields.tsx CryptoSourceFields": [
           17
@@ -1004,7 +1003,6 @@
         "apps/web/src/components/payslips/PayslipEditor.tsx PayslipEditor": [
           20
         ],
-        "apps/web/src/components/positions/LineEditor.tsx LineEditor": [16],
         "apps/web/src/components/subscriptions/SubscriptionsPage.tsx SubscriptionsPage": [
           16
         ],

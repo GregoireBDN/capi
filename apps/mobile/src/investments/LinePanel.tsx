@@ -8,6 +8,7 @@ import {
   handTitleStart,
   titleBody,
   titleCode,
+  titleCodes,
   titleDraft,
   titleFigures,
 } from '@capi/shared/titles'
@@ -48,6 +49,7 @@ export function LineForm({
   kind,
   line,
   lines,
+  onBack,
 }: {
   accountId: string
   kind: keyof typeof ADD_TITLE
@@ -55,6 +57,8 @@ export function LineForm({
   line?: PositionLineDto
   /** What the account holds: one of them found again is corrected. */
   lines: readonly PositionLineDto[]
+  /** From the title's own page: back to it, by ‹ or once saved. */
+  onBack?: () => void
 }) {
   const [byHand, setByHand] = useState(false)
   const [draft, setDraft] = useState(() => line && titleDraft(line, line))
@@ -78,7 +82,8 @@ export function LineForm({
           draft={draft}
           held={lines.some(({ isin }) => isin === draft.title.isin)}
           onChange={setDraft}
-          onBack={line ? undefined : () => setDraft(undefined)}
+          onBack={onBack ?? (() => setDraft(undefined))}
+          onDone={onBack}
         />
       ) : byHand ? (
         <HandTitlePage
@@ -118,6 +123,7 @@ function AmountPage({
   held,
   onChange,
   onBack,
+  onDone,
 }: {
   accountId: string
   addLabel: string
@@ -125,9 +131,11 @@ function AmountPage({
   /** The account has it already: corrected, or taken off. */
   held: boolean
   onChange: (draft: TitleDraft) => void
-  onBack?: () => void
+  onBack: () => void
+  /** Once saved; the panel closes without it. */
+  onDone?: () => void
 }) {
-  const { busy, refusal, run } = useSave()
+  const { busy, refusal, run } = useSave(onDone)
   const { title, quantity } = draft
   const figures = titleFigures(draft)
   const name = shortName(title.name)
@@ -146,7 +154,7 @@ function AmountPage({
         <HoldingCard
           badge={titleBadge(title)}
           name={name}
-          detail={titleCode(title)}
+          detail={held ? titleCodes(title) : titleCode(title)}
           worthCents={figures.totalCents}
           gain={figures.gain}
           value={quantity}

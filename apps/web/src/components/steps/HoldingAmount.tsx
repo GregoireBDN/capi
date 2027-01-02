@@ -2,7 +2,7 @@ import { typedQuantity } from '@capi/shared/holding'
 import { formatCents } from '@capi/shared/money'
 import { AnswerFigure, Button, FieldError } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
-import { useId } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { MoneyCard } from '#/components/sheets'
 import type { MoneyBadge } from '#/components/sheets'
@@ -31,6 +31,8 @@ interface HoldingCardProps {
   onChange: (value: string) => void
   /** What went wrong, in a few words. */
   failure?: string | null
+  /** The cursor is in the quantity at once; not while correcting one. */
+  autoFocus?: boolean
   /** On a screen of its own: no ‹ nor ✕ of a panel over it. */
   onPage?: boolean
   /** The fields after the quantity (`HoldingField`): what one is worth. */
@@ -48,7 +50,7 @@ export function HoldingCard({
   badge,
   name,
   detail,
-  worthLabel = 'Valeur',
+  worthLabel,
   worthCents,
   gain,
   note,
@@ -56,6 +58,7 @@ export function HoldingCard({
   value,
   onChange,
   failure,
+  autoFocus = true,
   onPage,
   children,
 }: HoldingCardProps) {
@@ -78,6 +81,7 @@ export function HoldingCard({
             unit={unit}
             placeholder="0"
             strong
+            autoFocus={autoFocus}
             describedBy={failure ? failureId : undefined}
           />
           {children}
@@ -90,11 +94,36 @@ export function HoldingCard({
         </div>
       }
     >
-      <AnswerFigure
-        className={cn('text-center', worthCents === null && 'opacity-35')}
+      <HoldingWorth
         label={worthLabel}
-        value={formatCents(worthCents ?? 0)}
-        exact={worthCents !== null && worthCents < SMALL_CENTS}
+        cents={worthCents}
+        gain={gain}
+        note={note}
+      />
+    </MoneyCard>
+  )
+}
+
+/** The one big figure of a holding, « Valeur », and what goes under it. */
+export function HoldingWorth({
+  label = 'Valeur',
+  cents,
+  gain,
+  note,
+}: {
+  label?: string
+  /** Null while it is not known. */
+  cents: number | null
+  gain?: { cents: number; text: string } | null
+  note?: string
+}) {
+  return (
+    <>
+      <AnswerFigure
+        className={cn('text-center', cents === null && 'opacity-35')}
+        label={label}
+        value={formatCents(cents ?? 0)}
+        exact={cents !== null && cents < SMALL_CENTS}
         pill={
           gain && (
             <span
@@ -115,7 +144,7 @@ export function HoldingCard({
           {note}
         </p>
       )}
-    </MoneyCard>
+    </>
   )
 }
 
@@ -130,6 +159,7 @@ export function HoldingField({
   unit,
   placeholder,
   strong = false,
+  autoFocus = false,
   describedBy,
 }: {
   label: string
@@ -138,11 +168,17 @@ export function HoldingField({
   /** « € », « BTC », after what is typed. */
   unit?: string
   placeholder: string
-  /** The one thing asked on the page: larger, and typed at once. */
+  /** The one thing asked on the page: larger. */
   strong?: boolean
+  autoFocus?: boolean
   /** What went wrong, when something did. */
   describedBy?: string
 }) {
+  const input = useRef<HTMLInputElement>(null)
+  // A page of a panel already open gives the focus to the panel on a phone.
+  useEffect(() => {
+    if (autoFocus) input.current?.focus()
+  }, [autoFocus])
   return (
     <label className="group focus-within:bg-primary/10 flex min-h-[56px] cursor-text items-center gap-3 rounded-[18px] px-3.5 text-[17px] transition-colors duration-150">
       <span className="text-muted-foreground group-focus-within:text-primary shrink-0 leading-tight transition-colors duration-150">
@@ -151,7 +187,8 @@ export function HoldingField({
       <input
         // Without the unit, which the line holds too.
         aria-label={label}
-        autoFocus={strong}
+        ref={input}
+        autoFocus={autoFocus}
         inputMode="decimal"
         autoComplete="off"
         placeholder={placeholder}
