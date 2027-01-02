@@ -4,6 +4,7 @@
  * soldes ». Amounts are integer cents.
  */
 
+import { walkSaves } from './badge-walk'
 import { holdsTitles, isInvestmentType } from './accounts'
 import { parseAmountToCents } from './amounts'
 import type { AccountKind } from './dashboard'
@@ -212,7 +213,9 @@ export function savesBalancesAt<TAccount extends { id: string }>(
   typed: Readonly<Record<string, string | undefined>>,
   index: number,
 ): boolean {
-  if (index >= accounts.length - 1) return true
-  const done = new Set(typedBalances(accounts, typed).map((e) => e.account.id))
-  return accounts.every(({ id }, at) => at === index || done.has(id))
+  return walkSaves(
+    accounts.map(({ id }) => id),
+    new Set(typedBalances(accounts, typed).map((e) => e.account.id)),
+    index,
+  )
 }

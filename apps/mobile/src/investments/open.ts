@@ -19,6 +19,12 @@ export function openLine(accountId: string, isin?: string) {
   })
 }
 
+/** Today's price of every title typed by hand, a half panel (#1990). */
+export function openPrices(accountId: string) {
+  haptic.open()
+  router.push({ pathname: '/prix', params: { account: accountId } })
+}
+
 /** « Liquidités », the money of the account not invested, a half panel. */
 export function openCash(accountId: string) {
   haptic.open()

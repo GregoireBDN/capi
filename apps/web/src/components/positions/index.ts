@@ -3,6 +3,7 @@
 export { DividendSheet, SecuritiesFacts, useDividendsDetail } from './Dividends'
 export { RemoveStatementDialog, useStatementNotes } from './Statements'
 export { PeaFacts } from './PeaFacts'
+export { PricesSheet, usePricedByHand } from './PricesSheet'
 export { usePositions } from './queries'
 export { TitlesSection } from './TitlesSection'
 export { TitleBadge, titleBadge } from './TitleBadge'

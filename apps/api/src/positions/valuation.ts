@@ -1,11 +1,22 @@
 import { valueInCents } from '#/common/decimal'
-import type { SecurityPriceSource } from '#/database/schema/domain-enums'
+import {
+  type AccountType,
+  POSITION_ACCOUNT_TYPES,
+  type SecurityPriceSource,
+} from '#/database/schema/domain-enums'
 
 /**
  * The valuation of an account from its position statements (ADR 0006),
  * exact: quantities and prices are decimal strings, values integer cents
  * (round half to even, `valueInCents`). Pure functions, no database.
  */
+
+/** Whether an account of this type holds positions (ADR 0006). */
+export function takesPositions(account: { type: AccountType }): boolean {
+  return (POSITION_ACCOUNT_TYPES as readonly AccountType[]).includes(
+    account.type,
+  )
+}
 
 export interface StatementLine {
   securityId: string

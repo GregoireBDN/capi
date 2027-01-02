@@ -27,6 +27,7 @@ import {
 import { asSpecOwner } from '#/database/testing/spec-owner'
 import { acceptedTerms, usersTable } from '#/user/user.schema'
 import { PositionsService } from '../positions.service'
+import { ManualPricesService } from './manual-prices.service'
 import {
   type ClosingPrice,
   SecurityPriceError,
@@ -66,6 +67,7 @@ describe.skipIf(!process.env.DATABASE_URL)('SecurityPricesJob', () => {
     prices: () => Promise<{ day: string; priceEur: string; source: string }[]>
     values: (accountId: string) => Promise<Record<string, number>>
     positions: PositionsService
+    byHand: ManualPricesService
     as: (who: 'owner' | 'friend') => Promise<void>
   }
 
@@ -86,10 +88,9 @@ describe.skipIf(!process.env.DATABASE_URL)('SecurityPricesJob', () => {
           })
           .returning({ id: usersTable.id })
         const database = DatabaseService.within(tx as DatabaseTransaction)
-        const positions = new PositionsService(
-          database,
-          new AccountsService(database),
-        )
+        const accounts = new AccountsService(database)
+        const positions = new PositionsService(database, accounts)
+        const byHand = new ManualPricesService(database, accounts)
         const asked: string[] = []
         const job = new SecurityPricesJob(database, {
           onlyFor: 'Spec-Owner@capi.test',
@@ -105,6 +106,7 @@ describe.skipIf(!process.env.DATABASE_URL)('SecurityPricesJob', () => {
           job,
           asked,
           positions,
+          byHand,
           as: (who) => setOwner(tx, who === 'owner' ? owner : friend.id),
           hold: async (day, ...isins) => {
             const [account] = await tx
@@ -185,9 +187,12 @@ describe.skipIf(!process.env.DATABASE_URL)('SecurityPricesJob', () => {
   it('keeps a price typed on the day of the close', () =>
     inRollback(
       () => ({ day: '2026-11-03', priceEur: '1' }),
-      async ({ job, hold, positions, prices, as }) => {
+      async ({ job, hold, byHand, prices, as }) => {
         await hold('2026-10-31', WORLD)
-        await positions.setPrice(WORLD, '2026-11-03', '105', NOW)
+        await byHand.setPrice(
+          { isin: WORLD, day: '2026-11-03', priceEur: '105' },
+          NOW,
+        )
         expect(await job.run(NOW)).toBe(0)
         await as('owner')
         expect((await prices()).at(-1)).toMatchObject({

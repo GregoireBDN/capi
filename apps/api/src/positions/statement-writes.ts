@@ -24,7 +24,6 @@ export interface ResolvedLine {
 
 interface ManualPrice {
   securityId: string
-  day: string
   priceEur: string
 }
 
@@ -110,29 +109,36 @@ export async function writeStatementPrices(
 }
 
 /**
- * A price the user typed for a day, over any other source of that day:
- * every account of theirs holding the security is valued again from it.
+ * Prices the user typed for a day, over any other source of that day: every
+ * account of theirs holding one of the securities is valued again from it,
+ * once however many it holds.
  */
-export async function priceByHand(
+export async function pricesByHand(
   tx: Executor,
-  { securityId, day, priceEur }: ManualPrice,
-  today: string,
+  prices: readonly ManualPrice[],
+  { day, today }: { day: string; today: string },
 ) {
+  if (prices.length === 0) return
   const p = securityPricesTable
-  const price = {
-    priceEur: normalizeDecimal(priceEur),
-    source: 'manual' as const,
-  }
   await tx
     .insert(p)
-    .values({ securityId, day, ...price })
+    .values(
+      prices.map(({ securityId, priceEur }) => ({
+        securityId,
+        day,
+        priceEur: normalizeDecimal(priceEur),
+        source: 'manual' as const,
+      })),
+    )
     .onConflictDoUpdate({
       target: [p.userId, p.securityId, p.day],
-      set: price,
+      set: { priceEur: sql`excluded.price_eur`, source: 'manual' },
     })
-  for (const accountId of await accountsHolding(tx, securityId)) {
-    await revalue(tx, accountId, day, today)
-  }
+  const holding = await accountsHolding(
+    tx,
+    prices.map(({ securityId }) => securityId),
+  )
+  for (const accountId of holding) await revalue(tx, accountId, day, today)
 }
 
 export function assertNotFuture(day: string, today: string) {

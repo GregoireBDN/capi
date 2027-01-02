@@ -3,6 +3,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Transform, Type } from 'class-transformer'
 import {
   ArrayMaxSize,
+  ArrayMinSize,
   IsArray,
   IsIn,
   IsInt,
@@ -223,6 +224,27 @@ export class SetSecurityPriceDto {
   @ApiProperty({ type: String, example: '498.32' })
   @Validate(PositiveEurPriceConstraint)
   priceEur!: string
+}
+
+export class TitlePriceDto extends SetSecurityPriceDto {
+  @ApiProperty({ type: String, example: 'ZZ00MSCIWD03' })
+  @Isin()
+  isin!: string
+}
+
+/** Today's prices of titles the account holds, saved together (#1990). */
+export class SetPricesDto {
+  @ApiProperty({
+    type: [TitlePriceDto],
+    minItems: 1,
+    maxItems: STATEMENT_LINES_MAX,
+  })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(STATEMENT_LINES_MAX)
+  @ValidateNested({ each: true })
+  @Type(() => TitlePriceDto)
+  prices!: TitlePriceDto[]
 }
 
 export class SecurityDto {

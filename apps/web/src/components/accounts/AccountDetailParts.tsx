@@ -12,17 +12,20 @@ import {
   PlusIcon,
   LineChartIcon,
 } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import type {
   AccountDto,
   AccountPerformanceDto,
   AccountType,
 } from '#/api/types.gen'
-import { AccountLogo, PageHeader } from '#/components/app-shell'
+import { AccountLogo, PageBack, PageHeader } from '#/components/app-shell'
 import type { PageAction, PageBackLink, PageMain } from '#/components/app-shell'
 import { ExchangeImportSheet, useCryptoSourceDetail } from '#/components/crypto'
 import { useMovementsDetail, AccountDetails } from '#/components/account-core'
 import type { AccountDetail } from '#/components/account-core'
+import { LoadError } from '#/components/errors'
+import { ROUTES } from '#/lib/routes'
 import { AccountEditor } from './AccountEditor'
 import { valueAgeText } from './labels'
 import { useLinkedTransfersDetail } from './LinkedTransfers'
@@ -89,6 +92,33 @@ const STALE_ADVICE: Partial<Record<AccountType, string>> = {
     'Mettez à jour vos avoirs ou les cours pour garder votre patrimoine à jour.',
   brokerage: STALE_TITLES,
   securities: STALE_TITLES,
+}
+
+/** The account could not be read, or is no longer there. */
+export function AccountFailed({
+  back,
+  error,
+  onRetry,
+}: {
+  back: PageBackLink
+  error: unknown
+  onRetry: () => Promise<unknown>
+}) {
+  return (
+    <div>
+      <PageBack back={back} className="mb-3" />
+      <LoadError
+        error={error}
+        onRetry={onRetry}
+        goneTitle="Compte introuvable"
+        fallback={
+          <Button asChild size="lg">
+            <Link to={ROUTES.accounts}>Mes comptes</Link>
+          </Button>
+        }
+      />
+    </div>
+  )
 }
 
 /** An investment whose latest value is old: a nudge to update it. */

@@ -10,6 +10,7 @@ import {
 import { PositionsService } from './positions.service'
 import { SecuritiesSearchController } from './securities-search.controller'
 import { SecuritiesSearchService } from './securities-search.service'
+import { ManualPricesService } from './prices/manual-prices.service'
 import { securityPriceSourceFrom } from './prices/prices.config'
 import { SecurityPricesJob } from './prices/security-prices.job'
 import { SECURITY_PRICE_SOURCE } from './prices/security-price-provider'
@@ -32,6 +33,7 @@ import { SECURITY_PRICE_SOURCE } from './prices/security-price-provider'
     PositionsService,
     SecuritiesSearchService,
     DividendsService,
+    ManualPricesService,
     SecurityPricesJob,
     // Null without a key (ADR 0016): nothing is called.
     {

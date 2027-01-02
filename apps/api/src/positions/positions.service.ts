@@ -1,10 +1,4 @@
-import {
-  BadRequestException,
-  Inject,
-  Injectable,
-  Logger,
-  NotFoundException,
-} from '@nestjs/common'
+import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common'
 import { and, eq } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { AccountsService } from '#/accounts/accounts.service'
@@ -13,15 +7,10 @@ import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
 import {
   balanceSnapshotsTable,
-  POSITION_ACCOUNT_TYPES,
   positionLinesTable,
   positionStatementsTable,
-  securitiesTable,
 } from '#/database/schema'
-import type {
-  AccountType,
-  PositionStatementSource,
-} from '#/database/schema/domain-enums'
+import type { PositionStatementSource } from '#/database/schema/domain-enums'
 import type {
   PositionsDto,
   PutStatementDto,
@@ -53,12 +42,16 @@ import {
   removedLines,
   valueAfterCents,
 } from './statement-preview'
+import {
+  assertPositionAccount,
+  writablePositionAccount,
+} from './position-account'
 import { afterTrade, type Held } from './trades'
 import { toPositionsDto } from './positions-dto'
 import {
   assertNoDuplicate,
   assertNotFuture,
-  priceByHand,
+  pricesByHand,
   resolveLines,
   type ResolvedLine,
   securitiesByIsin,
@@ -66,16 +59,6 @@ import {
 } from './statement-writes'
 
 type Db = PostgresJsDatabase<typeof schema>
-
-const POSITIONS_ONLY_MESSAGE =
-  'Only a PEA or a compte-titres holds security positions'
-
-/** Whether an account of this type holds positions (ADR 0006). */
-export function takesPositions(account: { type: AccountType }): boolean {
-  return (POSITION_ACCOUNT_TYPES as readonly AccountType[]).includes(
-    account.type,
-  )
-}
 
 /**
  * A PEA's lines (ADR 0006): dated statements of what it holds, the
@@ -99,9 +82,7 @@ export class PositionsService {
   /** The lines as of today, their prices, values and results. */
   async get(accountId: string, now: Date = new Date()): Promise<PositionsDto> {
     const account = await this.accounts.findOne(accountId, this.db)
-    if (!takesPositions(account)) {
-      throw new BadRequestException(POSITIONS_ONLY_MESSAGE)
-    }
+    assertPositionAccount(account)
     return this.read(this.db, accountId, parisToday(now))
   }
 
@@ -226,7 +207,7 @@ export class PositionsService {
     assertNotFuture(asOf, today)
     assertNoDuplicate(dto.lines)
     return this.db.transaction(async (tx) => {
-      await this.writableAccount(tx, accountId)
+      await writablePositionAccount(this.accounts, tx, accountId)
       const resolved = await resolveLines(tx, dto.lines)
       await this.writeStatement(
         tx,
@@ -278,7 +259,10 @@ export class PositionsService {
         const { securityId } = resolved
         const { priceEur } = dto
         if (priceEur)
-          await priceByHand(tx, { securityId, day: today, priceEur }, today)
+          await pricesByHand(tx, [{ securityId, priceEur }], {
+            day: today,
+            today,
+          })
         const line = {
           ...resolved,
           // An omitted PRU keeps the one known.
@@ -310,7 +294,8 @@ export class PositionsService {
       const prices = await loadPrices(tx, [securityId])
       if (!priceOn(prices, securityId, today)) {
         const priceEur = dto.unitPriceEur
-        await priceByHand(tx, { securityId, day: today, priceEur }, today)
+        const on = { day: today, today }
+        await pricesByHand(tx, [{ securityId, priceEur }], on)
       }
       return after
     })
@@ -357,7 +342,7 @@ export class PositionsService {
   ): Promise<PositionsDto> {
     const today = parisToday(now)
     return this.db.transaction(async (tx) => {
-      await this.writableAccount(tx, accountId)
+      await writablePositionAccount(this.accounts, tx, accountId)
       const deleted = await tx
         .delete(positionStatementsTable)
         .where(
@@ -374,29 +359,6 @@ export class PositionsService {
     })
   }
 
-  /**
-   * A manual price of a day for a known security, the user's own (#821):
-   * every account of theirs holding it gets its values computed again from
-   * that day; nobody else's figures change.
-   */
-  async setPrice(
-    isin: string,
-    day: string,
-    priceEur: string,
-    now: Date = new Date(),
-  ): Promise<void> {
-    const today = parisToday(now)
-    assertNotFuture(day, today)
-    await this.db.transaction(async (tx) => {
-      const [security] = await tx
-        .select({ id: securitiesTable.id })
-        .from(securitiesTable)
-        .where(eq(securitiesTable.isin, isin))
-      if (!security) throw new NotFoundException('Unknown security')
-      await priceByHand(tx, { securityId: security.id, day, priceEur }, today)
-    })
-  }
-
   /* ------------------------------------------------------------------ */
 
   /**
@@ -410,7 +372,7 @@ export class PositionsService {
     edit: (tx: Executor, held: Held) => Promise<Held>,
   ): Promise<PositionsDto> {
     return this.db.transaction(async (tx) => {
-      await this.writableAccount(tx, accountId)
+      await writablePositionAccount(this.accounts, tx, accountId)
       const statements =
         (await loadStatements(tx, [accountId])).get(accountId) ?? []
       const latest = statementOn(statements, today)
@@ -426,15 +388,6 @@ export class PositionsService {
       await revalue(tx, accountId, today, today)
       return this.read(tx, accountId, today)
     })
-  }
-
-  private async writableAccount(tx: Executor, accountId: string) {
-    const account = await this.accounts.findOne(accountId, tx)
-    if (account.archivedAt) {
-      throw new BadRequestException('Cannot change an archived account')
-    }
-    assertPositionAccount(account)
-    return account
   }
 
   private async writeStatement(
@@ -491,11 +444,5 @@ export class PositionsService {
       securities,
       prices,
     })
-  }
-}
-
-function assertPositionAccount(account: { type: AccountType }) {
-  if (!takesPositions(account)) {
-    throw new BadRequestException(POSITIONS_ONLY_MESSAGE)
   }
 }

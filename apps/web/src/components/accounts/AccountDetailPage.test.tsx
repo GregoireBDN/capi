@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { PageActionsSlotProvider, PageEndSlot } from '#/components/app-shell'
 import type { ReactNode } from 'react'
@@ -576,6 +582,32 @@ describe('AccountDetailPage', () => {
     expect(text(screen.getByRole('dialog').textContent)).toContain(
       'ZZ00MSCIWD03',
     )
+  })
+
+  it('types every price at once, unless they all come by themselves (#1990)', async () => {
+    api.positionsControllerGet.mockImplementation(() => ok(positions))
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(
+      await screen.findByRole('button', { name: 'Mettre à jour les prix' }),
+    )
+    expect(
+      await screen.findByRole('dialog', { name: 'Mettre à jour les prix' }),
+    ).toBeInTheDocument()
+    cleanup()
+
+    const lines = positions.lines.map((line) => ({
+      ...line,
+      priceSource: 'provider' as const,
+    }))
+    api.positionsControllerGet.mockImplementation(() =>
+      ok({ ...positions, lines }),
+    )
+    renderPage()
+    await screen.findByRole('button', { name: /^ETF Monde \(test\)/ })
+    expect(
+      screen.queryByRole('button', { name: 'Mettre à jour les prix' }),
+    ).toBeNull()
   })
 
   it('shows a compte-titres’ lines, dividends and tax note, no PEA rule (#414)', async () => {

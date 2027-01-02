@@ -1,6 +1,5 @@
-import { Button } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { useNavigate } from '@tanstack/react-router'
 import { CoinsIcon, FileUpIcon } from 'lucide-react'
 import { useState } from 'react'
 import { PageBack } from '#/components/app-shell'
@@ -37,7 +36,6 @@ import {
   usePositions,
   useStatementNotes,
 } from '#/components/positions'
-import { LoadError } from '#/components/errors'
 import { InvestmentTop } from './InvestmentTop'
 import { mainAction } from './main-action'
 import { ValueChart } from './ValueChart'
@@ -45,6 +43,7 @@ import { accountValueHistory } from './account-value-history'
 import { valueEditing } from './value-editing'
 import { PageSkeleton } from './PageSkeleton'
 import {
+  AccountFailed,
   AccountHeader,
   CryptoDetails,
   InvestmentDetails,
@@ -76,6 +75,7 @@ export function AccountDetailPage({
   const back = accountBackLink(origin)
   const account = useQuery(accountQuery(accountId))
   const performance = useQuery(performanceQuery(accountId))
+  // A value typed, or the prices of its titles (#1990).
   const [addingValue, setAddingValue] = useState(false)
   // An exchange's export, from the page's round key (#447).
   const [exportOpen, setExportOpen] = useState(false)
@@ -105,23 +105,9 @@ export function AccountDetailPage({
 
   const error = account.error ?? performance.error
   if (error || !account.data || !performance.data) {
-    return (
-      <div>
-        <PageBack back={back} className="mb-3" />
-        <LoadError
-          error={error}
-          onRetry={() =>
-            Promise.all([account.refetch(), performance.refetch()])
-          }
-          goneTitle="Compte introuvable"
-          fallback={
-            <Button asChild size="lg">
-              <Link to={ROUTES.accounts}>Mes comptes</Link>
-            </Button>
-          }
-        />
-      </div>
-    )
+    const onRetry = () =>
+      Promise.all([account.refetch(), performance.refetch()])
+    return <AccountFailed back={back} error={error} onRetry={onRetry} />
   }
 
   const data = performance.data
@@ -174,6 +160,7 @@ export function AccountDetailPage({
   const main = mainAction({
     account: current,
     valued,
+    positions: positions.data,
     refresh: walletRefresh,
     onExport: () => setExportOpen(true),
     onValue: openAdd,
@@ -270,7 +257,13 @@ export function AccountDetailPage({
       )}
 
       {withPositions && (
-        <TitlesSection account={current} writable={writable} today={today} />
+        <TitlesSection
+          account={current}
+          writable={writable}
+          today={today}
+          pricing={addingValue}
+          onPricingChange={setAddingValue}
+        />
       )}
 
       {/* Coins from or to somewhere the app can't see (#373). */}

@@ -14,12 +14,18 @@ import {
   positionsControllerRemoveLine,
   positionsControllerRemoveStatement,
   positionsControllerSetCash,
+  positionsControllerSetPrices,
   positionsControllerTrade,
   positionsControllerUpsertLine,
   securitiesControllerSetPrice,
   securitiesSearchControllerSearch,
 } from '#/api'
-import type { SaveDividendDto, TradeDto, UpsertLineDto } from '#/api/types.gen'
+import type {
+  SaveDividendDto,
+  SetPricesDto,
+  TradeDto,
+  UpsertLineDto,
+} from '#/api/types.gen'
 import { afterSnapshotsChanged } from '#/components/account-core'
 import { referenceKeys, unwrap } from '#/lib/queries'
 
@@ -102,6 +108,17 @@ export function setCash(accountId: string, cashCents: number) {
     positionsControllerSetCash({
       path: { id: accountId },
       body: { cashCents },
+      throwOnError: false,
+    }),
+  )
+}
+
+/** Today's prices of several titles held, all or none (#1990). */
+export function setPrices(accountId: string, body: SetPricesDto) {
+  return unwrap(
+    positionsControllerSetPrices({
+      path: { id: accountId },
+      body,
       throwOnError: false,
     }),
   )

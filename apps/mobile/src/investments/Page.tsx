@@ -1,11 +1,16 @@
 import { holdsTitles } from '@capi/shared/accounts'
+import { pricedByHand, PRICES } from '@capi/shared/title-prices'
 import { useQuery } from '@tanstack/react-query'
 import { Coins, LineChart, Pencil, Plus } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import { openValue } from '#/accounts/open'
 import { performanceQuery } from '#/accounts/queries'
-import type { AccountDto, AccountPerformanceDto } from '#/api/types.gen'
+import type {
+  AccountDto,
+  AccountPerformanceDto,
+  PositionsDto,
+} from '#/api/types.gen'
 import { useTheme } from '#/lib/theme'
 import { HeadMain } from '#/nav/HeadMain'
 import { PageEnd } from '#/nav/PageEnd'
@@ -16,7 +21,7 @@ import { History } from './History'
 import { PeaFacts, SecuritiesFacts } from './Facts'
 import { Lines } from './Lines'
 import { MoreInformation } from './More'
-import { openDividends } from './open'
+import { openDividends, openPrices } from './open'
 import { positionsQuery } from './queries'
 import { InvestmentResult, InvestmentValue } from './Summary'
 import { radii } from '#/lib/tokens'
@@ -37,6 +42,24 @@ function Loading() {
         />
       ))}
     </View>
+  )
+}
+
+/** The round key of a PEA or a compte-titres with prices typed by hand. */
+function PricesKey({
+  accountId,
+  data,
+}: {
+  accountId: string
+  data: PositionsDto
+}) {
+  if (pricedByHand(data.lines).length === 0) return null
+  return (
+    <HeadMain
+      icon={Pencil}
+      label={PRICES.open}
+      onPress={() => openPrices(accountId)}
+    />
   )
 }
 
@@ -66,8 +89,8 @@ function Summary({
     )
   return (
     <View style={{ gap: 14 }}>
-      {/* A PEA or a compte-titres has no value to type (#1955): its titles
-          are added where they are listed. */}
+      {/* A PEA or a compte-titres has no value to type (#1955): its titles'
+          prices are, those that do not come by themselves (`PricesKey`). */}
       {writable && !holdsTitles(account.type) && (
         <HeadMain
           icon={Pencil}
@@ -141,6 +164,7 @@ export function InvestmentPage({
           writable={writable}
         />
       )}
+      {writable && lines && <PricesKey accountId={account.id} data={lines} />}
       {lines && (
         <Lines accountId={account.id} data={lines} writable={writable} />
       )}
