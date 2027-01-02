@@ -49,8 +49,8 @@ export interface UndoImpact {
  * A row edited by hand: something on it that re-importing the file would
  * not give back.
  *
- * - filed by hand (a category without a rule: chosen in the preview or
- *   later), a kind changed without a category, the one-off flag. Left out
+ * - filed by hand (a category from no rule nor Capi's list: chosen in the
+ *   preview or later), a kind changed without a category, the one-off flag. Left out
  *   of a spreadsheet history import, whose rows come with the sheet's own
  *   category and flag (`byHand` false);
  * - a note, a split, a correction of the amount or the date, a prepaid
@@ -63,7 +63,7 @@ export interface UndoImpact {
  */
 function editedByHand(byHand: boolean): SQL {
   const filedByHand = byHand
-    ? sql`(${t.categoryId} is not null and ${t.ruleId} is null)
+    ? sql`(${t.categoryId} is not null and ${t.ruleId} is null and not ${t.autoFiled})
         or (${t.categoryId} is null and ${t.kind} <> (case when ${t.bankAmountCents} > 0 then 'income' else 'expense' end)::transaction_kind)
         or ${t.isOneOff}
         or ${t.sharingByHand}

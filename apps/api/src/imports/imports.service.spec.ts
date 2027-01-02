@@ -291,6 +291,60 @@ describe.skipIf(!process.env.DATABASE_URL)('ImportsService (database)', () => {
     })
   })
 
+  describe('a first statement, without any rule (#1567)', () => {
+    it('is filed by Capi’s list, and undone as if untouched', async () => {
+      await withFixture(async ({ tx, service, preview, accountId }) => {
+        await tx.delete(categorizationRulesTable)
+        await tx
+          .insert(categoriesTable)
+          .values(
+            ['groceries', 'restaurants_cafes', 'insurance', 'rent'].map(
+              (slug) => ({ slug, name: slug, kind: 'expense' as const }),
+            ),
+          )
+          .onConflictDoNothing()
+        const names = new Map(
+          (await tx.select().from(categoriesTable)).map((c) => [c.id, c.slug]),
+        )
+        const spent = (label: string, date: string) => ({
+          date,
+          amountCents: -1_000,
+          label,
+        })
+        const detail = await preview(
+          cicCsv(
+            withBalances(OPENING, [
+              spent('VIR SEPA LOYER AGENCE IMAGINAIRE', '2026-10-01'),
+              spent('CB SUPERMARCHE DU CENTRE 02/10', '2026-10-02'),
+              spent(COFFEE, '2026-10-03'),
+              spent(INSURANCE, '2026-10-04'),
+              spent('CB MAISON LENOIR 05/10', '2026-10-05'),
+            ]),
+          ),
+        )
+        await service.commit(detail.id, {})
+
+        const stored = await storedTransactions(tx, accountId)
+        expect(
+          stored.map((t) => [
+            t.categoryId && names.get(t.categoryId),
+            t.autoFiled,
+            t.needsReview,
+          ]),
+        ).toEqual([
+          ['rent', true, false],
+          ['groceries', true, false],
+          ['restaurants_cafes', true, false],
+          ['insurance', true, false],
+          [null, false, true],
+        ])
+        expect(await service.findOne(detail.id)).toMatchObject({
+          undo: { editedCount: 0 },
+        })
+      })
+    })
+  })
+
   describe('preview', () => {
     it('classifies, categorizes and checks a file without writing transactions', async () => {
       await withFixture(async ({ tx, preview, accountId }) => {

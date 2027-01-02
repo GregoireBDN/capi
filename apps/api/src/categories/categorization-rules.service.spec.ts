@@ -740,6 +740,111 @@ describe.skipIf(!process.env.DATABASE_URL)(
       })
     })
 
+    describe('Capi’s own list (#1567)', () => {
+      const LABEL = 'PAIEMENT CB 1501 TESTVILLE CARREFOUR CARTE 4XXX0000'
+
+      /** The default category the list files `LABEL` in. */
+      async function known(tx: Tx) {
+        await tx
+          .insert(categoriesTable)
+          .values({ slug: 'groceries', name: 'Courses', kind: 'expense' })
+          .onConflictDoNothing()
+        const [category] = await tx
+          .select()
+          .from(categoriesTable)
+          .where(eq(categoriesTable.slug, 'groceries'))
+        return category.id
+      }
+
+      const add = async (
+        tx: Tx,
+        accountId: string,
+        values: Partial<InsertTransaction>,
+      ) => {
+        const [row] = await tx
+          .insert(transactionsTable)
+          .values(
+            await bankRows(
+              tx,
+              transaction(accountId, { rawLabel: LABEL, ...values }),
+            ),
+          )
+          .returning()
+        return row.id
+      }
+
+      it('files what no rule matches, and gives way to a rule', async () => {
+        await withFixture(async ({ tx, service, accountId, groceries }) => {
+          const courses = await known(tx)
+          const id = await add(tx, accountId, { needsReview: true })
+          await service.apply()
+          expect(await reload(tx, id)).toMatchObject({
+            categoryId: courses,
+            ruleId: null,
+            autoFiled: true,
+            needsReview: false,
+          })
+
+          const rule = await service.create({
+            labelPattern: 'carrefour',
+            categoryId: groceries,
+          })
+          const preview = await service.preview({
+            ruleId: rule.id,
+            labelPattern: 'carrefour',
+            categoryId: groceries,
+          })
+          expect(preview).toMatchObject({ matched: 1, changed: 1 })
+          expect(await service.apply()).toMatchObject({ manualSkipped: 0 })
+          expect(await reload(tx, id)).toMatchObject({
+            categoryId: groceries,
+            ruleId: rule.id,
+            autoFiled: false,
+          })
+
+          // The rule gone, Capi's list files it again.
+          await service.remove(rule.id)
+          expect(await reload(tx, id)).toMatchObject({
+            categoryId: courses,
+            autoFiled: true,
+          })
+        })
+      })
+
+      it('never touches a category given by hand', async () => {
+        await withFixture(async ({ tx, service, accountId, groceries }) => {
+          await known(tx)
+          const id = await add(tx, accountId, { categoryId: groceries })
+          expect(await service.apply()).toMatchObject({
+            scanned: 0,
+            manualSkipped: 1,
+          })
+          expect(await reload(tx, id)).toMatchObject({
+            categoryId: groceries,
+            autoFiled: false,
+          })
+        })
+      })
+
+      it('uses no archived category, and keeps what it filed there', async () => {
+        await withFixture(async ({ tx, service, accountId }) => {
+          const courses = await known(tx)
+          const filed = await add(tx, accountId, {
+            categoryId: courses,
+            autoFiled: true,
+          })
+          const fresh = await add(tx, accountId, { needsReview: true })
+          await tx
+            .update(categoriesTable)
+            .set({ archivedAt: new Date() })
+            .where(eq(categoriesTable.id, courses))
+          await service.apply()
+          expect((await reload(tx, filed)).categoryId).toBe(courses)
+          expect((await reload(tx, fresh)).categoryId).toBeNull()
+        })
+      })
+    })
+
     describe('remove', () => {
       it('re-runs the remaining rules on the transactions the rule categorized', async () => {
         await withFixture(

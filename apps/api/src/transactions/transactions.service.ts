@@ -78,9 +78,8 @@ function sumWhere(condition: SQL) {
  * review queue counter, and manual changes (category, kind, one-off flag,
  * note, review flag), one at a time or in bulk.
  *
- * Manual categorization rules (see `CLAUDE.md`): a category set here is a
- * manual one (`ruleId` = null), which `POST /categorization-rules/apply` never
- * overwrites.
+ * A category set here is a manual one (`ruleId` = null, not `autoFiled`),
+ * which `POST /categorization-rules/apply` never overwrites.
  */
 @Injectable()
 export class TransactionsService {
@@ -270,6 +269,7 @@ export class TransactionsService {
         .set({
           categoryId: largest.categoryId,
           ruleId: null,
+          autoFiled: false,
           needsReview: false,
         })
         .where(eq(transactionsTable.id, id))

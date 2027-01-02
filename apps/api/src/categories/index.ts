@@ -6,4 +6,5 @@ export {
   type RuleSet,
 } from './categorization-rules.service'
 export { CATEGORY_ICON_DOC, type CategoryIcon } from './category-icons'
-export { categorize, defaultKind } from './rules/categorize'
+export { defaultKind } from './rules/categorize'
+export { fileTransaction } from './rules/file-transaction'

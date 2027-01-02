@@ -64,9 +64,11 @@ export interface PreviewRow {
   /** Why the row was flagged as a probable duplicate (no private data). */
   conflictReason: string | null
   existing: ExistingTransactionSummary | null
-  /** Proposed by the rules; null when no rule matched. */
+  /** Proposed by the rules or Capi's list; null when neither knows it. */
   categoryId: string | null
   ruleId: string | null
+  /** Proposed by Capi's list (#1567); absent from older previews. */
+  autoFiled?: boolean
   kind: TransactionKind
   needsReview: boolean
   /** The file says it is a move to the investments (#1654, `ParsedRow`). */

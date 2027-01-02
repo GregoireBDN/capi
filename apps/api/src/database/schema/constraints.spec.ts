@@ -200,6 +200,36 @@ describe.skipIf(!process.env.DATABASE_URL)('database rules (#367)', () => {
       })
     })
 
+    it('has a category and no rule when Capi’s list filed it (#1567)', async () => {
+      await inRollback(async (tx) => {
+        const { id: accountId } = await account(tx)
+        const [category] = await tx
+          .insert(categoriesTable)
+          .values({ slug: 'auto_filed', name: 'Fictive', kind: 'expense' })
+          .returning()
+        await refused(tx, 'transactions_auto_filed_without_rule', (nested) =>
+          nested
+            .insert(transactionsTable)
+            .values(manualRow(accountId, { autoFiled: true })),
+        )
+        const [filed] = await tx
+          .insert(transactionsTable)
+          .values(
+            manualRow(accountId, { autoFiled: true, categoryId: category.id }),
+          )
+          .returning()
+        // Its category deleted, it is filed by nobody.
+        await tx
+          .delete(categoriesTable)
+          .where(eq(categoriesTable.id, category.id))
+        const [left] = await tx
+          .select()
+          .from(transactionsTable)
+          .where(eq(transactionsTable.id, filed.id))
+        expect(left).toMatchObject({ categoryId: null, autoFiled: false })
+      })
+    })
+
     it('refuses a link to another account on a row that is not a transfer', async () => {
       await inRollback(async (tx) => {
         const checking = await account(tx)

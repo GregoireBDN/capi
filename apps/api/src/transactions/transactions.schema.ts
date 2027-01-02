@@ -145,10 +145,16 @@ export const transactionsTable = pgTable(
     categoryId: uuid('category_id').references(() => categoriesTable.id, {
       onDelete: 'set null',
     }),
-    /** Rule that set the category; null when set by hand or by the history import. */
+    /** Rule that set the category; null when set by hand, by the history import or by Capi's list (`autoFiled`). */
     ruleId: uuid('rule_id').references(() => categorizationRulesTable.id, {
       onDelete: 'set null',
     }),
+    /**
+     * Filed by Capi's own list of known names (#1567), not by hand: a rule
+     * may still take it over. Only with a category and without a rule; a
+     * trigger clears it when either changes that.
+     */
+    autoFiled: boolean('auto_filed').notNull().default(false),
     needsReview: boolean('needs_review').notNull().default(false),
     /** Exceptional expense or income, excluded from monthly averages. */
     isOneOff: boolean('is_one_off').notNull().default(false),
@@ -291,6 +297,10 @@ export const transactionsTable = pgTable(
     index('transactions_needs_review_idx')
       .on(t.bookingDate)
       .where(sql`${t.needsReview}`),
+    check(
+      'transactions_auto_filed_without_rule',
+      sql`not ${t.autoFiled} or (${t.categoryId} is not null and ${t.ruleId} is null)`,
+    ),
     check(
       'transactions_counterpart_not_own_account',
       sql`${t.counterpartAccountId} <> ${t.accountId}`,

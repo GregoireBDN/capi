@@ -1100,6 +1100,13 @@
       "when": 1798874308944,
       "tag": "0156_announced_dividends",
       "breakpoints": true
+    },
+    {
+      "idx": 157,
+      "version": "7",
+      "when": 1798876710337,
+      "tag": "0157_auto_filed",
+      "breakpoints": true
     }
   ]
 }

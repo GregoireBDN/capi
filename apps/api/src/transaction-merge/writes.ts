@@ -73,6 +73,7 @@ export async function writeMerge(
             categoryId: expected.categoryId,
             kind: expected.kind,
             ruleId: null,
+            autoFiled: false,
             needsReview: expected.categoryId === null,
           }
         : {}),

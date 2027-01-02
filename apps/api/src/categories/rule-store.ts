@@ -58,16 +58,17 @@ export interface ScannedTransaction {
   amountCents: number
   categoryId: string | null
   ruleId: string | null
+  autoFiled: boolean
   kind: TransactionKind
   needsReview: boolean
   counterpartAccountId: string | null
 }
 
-/** Rows `apply` may change: uncategorized, or categorized by a rule. */
+/** Rows `apply` may change: uncategorized, or filed by a rule or by Capi. */
 export function inApplyScope(
-  row: Pick<ScannedTransaction, 'categoryId' | 'ruleId'>,
+  row: Pick<ScannedTransaction, 'categoryId' | 'ruleId' | 'autoFiled'>,
 ) {
-  return row.categoryId === null || row.ruleId !== null
+  return row.categoryId === null || row.ruleId !== null || row.autoFiled
 }
 
 /** First day of the match window: `MATCH_WINDOW_MONTHS` months back. */
@@ -138,6 +139,7 @@ export interface CategorizationChange {
   id: string
   categoryId: string | null
   ruleId: string | null
+  autoFiled: boolean
   kind: TransactionKind
   merchant: string | null
   needsReview: boolean
@@ -162,11 +164,16 @@ export function nullIfBlank(
 export const PREVIEW_RULE_ID = '00000000-0000-0000-0000-000000000000'
 
 /**
- * Transactions `apply` re-evaluates: uncategorized, or categorized by a rule.
+ * Transactions `apply` re-evaluates: uncategorized, or filed by a rule or by
+ * Capi's list (#1567).
  * Manual categorizations (category, no rule) are never overwritten.
  */
 export const APPLY_SCOPE = () =>
-  or(isNull(transactionsTable.categoryId), isNotNull(transactionsTable.ruleId))!
+  or(
+    isNull(transactionsTable.categoryId),
+    isNotNull(transactionsTable.ruleId),
+    transactionsTable.autoFiled,
+  )!
 
 /** Column values of a new rule, before its position is known. */
 export function newRuleValues(dto: CreateCategorizationRuleDto) {
@@ -202,6 +209,7 @@ export async function* chunks(
         amountCents: transactionsTable.amountCents,
         categoryId: transactionsTable.categoryId,
         ruleId: transactionsTable.ruleId,
+        autoFiled: transactionsTable.autoFiled,
         kind: transactionsTable.kind,
         needsReview: transactionsTable.needsReview,
         counterpartAccountId: transactionsTable.counterpartAccountId,
@@ -243,7 +251,7 @@ export async function writeChanges(
   const values = sql.join(
     changes.map(
       (c) =>
-        sql`(${c.id}::uuid, ${c.categoryId}::uuid, ${c.ruleId}::uuid, ${c.kind}::transaction_kind, ${sql.param(c.merchant, transactionsTable.merchant)}::text, ${c.needsReview}::boolean, ${c.counterpartAccountId}::uuid)`,
+        sql`(${c.id}::uuid, ${c.categoryId}::uuid, ${c.ruleId}::uuid, ${c.autoFiled}::boolean, ${c.kind}::transaction_kind, ${sql.param(c.merchant, transactionsTable.merchant)}::text, ${c.needsReview}::boolean, ${c.counterpartAccountId}::uuid)`,
     ),
     sql`, `,
   )
@@ -251,6 +259,7 @@ export async function writeChanges(
     update ${transactionsTable} as t
     set category_id = v.category_id,
         rule_id = v.rule_id,
+        auto_filed = v.auto_filed,
         kind = v.kind,
         merchant = v.merchant,
         needs_review = v.needs_review,
@@ -258,7 +267,7 @@ export async function writeChanges(
         -- Only an expense pays a prepaid subscription (#314).
         prepaid_item_id = case when v.kind = 'expense' then t.prepaid_item_id end,
         updated_at = now()
-    from (values ${values}) as v(id, category_id, rule_id, kind, merchant, needs_review, counterpart_account_id)
+    from (values ${values}) as v(id, category_id, rule_id, auto_filed, kind, merchant, needs_review, counterpart_account_id)
     where t.id = v.id
   `)
 }
