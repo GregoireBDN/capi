@@ -286,9 +286,9 @@ describe('CryptoPage', () => {
     // period gained since the first month end shown, the date; the curve
     // has no figure of its own.
     await waitFor(() =>
-      // Then the coins' logos (₿, €), the gain and the split's shares.
+      // No label nor rate (the owner, 2027-01-02, #2006).
       expect(text(summary.textContent)).toBe(
-        'Valeur7 691 €€Depuis l’achat : +2 686 €· +86,1 %BTC 78 %ETH 10 %€ 12 %',
+        '7 691 €Le reste5 005 €Gagné2 686 €',
       ),
     )
     expect(
@@ -444,7 +444,6 @@ describe('CryptoPage', () => {
       const loading = screen.getByRole('status', {
         name: 'Chargement de vos cryptos',
       })
-      expect(within(loading).getByText('Valeur de vos cryptos')).toBeVisible()
       expect(within(loading).getByText('Actifs')).toBeVisible()
       expect(within(loading).getByText('Où sont mes cryptos')).toBeVisible()
       expect(screen.getByRole('heading', { name: 'Crypto' })).toBeVisible()

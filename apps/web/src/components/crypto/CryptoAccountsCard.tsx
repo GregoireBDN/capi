@@ -47,7 +47,7 @@ function AccountLine({
         leading={
           // Left out on the narrowest cards.
           <IconDisc
-            color="var(--chart-4)"
+            color="var(--primary)"
             tone="tint"
             className="hidden @[12rem]:grid"
           >

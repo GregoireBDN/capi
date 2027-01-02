@@ -40,9 +40,9 @@ export const gainColor = (cents: number, theme: Theme) =>
   cents > 0 ? theme.good : cents < 0 ? theme.bad : theme.muted
 
 /**
- * A card filled with its coin's colour as far as its share of the whole
- * (the owner's « H · Rangées vives », #1095): the coin's logo, a name over
- * a short line, a figure over a note.
+ * A card filled in pale blue as far as its share of the whole, the coin's
+ * logo alone in its colours (the owner, 2027-01-02, #2006): a name over a
+ * short line, a figure over a note.
  */
 function VividCard({
   share,
@@ -89,7 +89,7 @@ function VividCard({
         }}
       >
         {share !== null && (
-          <MeterBackdrop radius={RADIUS} value={share} max={1} color={color} />
+          <MeterBackdrop radius={RADIUS} value={share} max={1} flat />
         )}
         <CoinLogo
           symbol={symbol}
@@ -225,7 +225,6 @@ export function AssetCard({
                 key={place.accountId}
                 asset={asset}
                 place={place}
-                color={color}
                 onPress={() => onPlace(place.accountId)}
               />
             ))}
@@ -270,12 +269,10 @@ export function FiatCard({
 function PlaceLine({
   asset,
   place,
-  color,
   onPress,
 }: {
   asset: PortfolioAssetDto
   place: PortfolioAssetDto['places'][number]
-  color: string
   onPress: () => void
 }) {
   const theme = useTheme()
@@ -314,7 +311,7 @@ function PlaceLine({
         </T>
       </View>
       {share !== null && (
-        <Meter value={Math.max(0.02, share)} max={1} color={color} height={7} />
+        <Meter value={Math.max(0.02, share)} max={1} height={7} />
       )}
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <T

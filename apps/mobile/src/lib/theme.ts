@@ -196,6 +196,9 @@ export function deep(color: string): string {
   return mix(color, '#000000', 0.7)
 }
 
+/** A colour at night, what was lost (#2006): the web's `night`. */
+export const night = (color: string) => mix(color, '#000000', 0.45)
+
 const linear = (channel: number) =>
   channel <= 10 ? channel / 3295 : ((channel / 255 + 0.055) / 1.055) ** 2.4
 

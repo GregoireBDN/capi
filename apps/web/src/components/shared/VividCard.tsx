@@ -13,6 +13,7 @@ export function VividCard({
   color,
   label,
   valueText,
+  tint,
   className,
   children,
 }: {
@@ -22,6 +23,8 @@ export function VividCard({
   /** What the fill measures, for screen readers. */
   label: string
   valueText?: string
+  /** `flat`: a paler fill, on a page kept calm (Crypto, #2006). */
+  tint?: 'vivid' | 'flat'
   className?: string
   children: ReactNode
 }) {
@@ -35,6 +38,7 @@ export function VividCard({
           color={color}
           label={label}
           valueText={valueText}
+          tint={tint}
         />
       )}
       {children}

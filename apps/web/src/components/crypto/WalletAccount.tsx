@@ -411,7 +411,7 @@ export function WalletAccount({
         aria-busy="true"
         aria-label="Chargement du wallet"
       >
-        <ValueCardSkeleton label="Valeur du wallet" bar={false} />
+        <ValueCardSkeleton label="Valeur du wallet" />
         <RowsCardSkeleton title="Avoirs" rows={3} />
       </div>
     )

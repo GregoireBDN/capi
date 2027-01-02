@@ -107,11 +107,18 @@ const LEAST = 0.14
 /** The same bar behind a whole row, which gives it its rounding. */
 export function MeterBackdrop({
   radius,
+  flat = false,
   ...props
-}: MeterProps & { radius: number }) {
+}: MeterProps & {
+  radius: number
+  /** A paler fill, on a page kept calm (Crypto, #2006): the web's `flat`. */
+  flat?: boolean
+}) {
   const theme = useTheme()
   const { value, max } = props
   const fill = useGlide(shareOf(value, max), LEAST)
+  const vivid = theme.dark ? 0.5 : 0.55
+  const pale = theme.dark ? 0.28 : 0.22
   return (
     <View
       {...accessible(props)}
@@ -134,7 +141,7 @@ export function MeterBackdrop({
             backgroundColor: mix(
               props.color ?? theme.primary,
               theme.card,
-              theme.dark ? 0.5 : 0.55,
+              flat ? pale : vivid,
             ),
           },
           fill,

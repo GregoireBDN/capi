@@ -48,14 +48,8 @@ export function RowsCardSkeleton({
   )
 }
 
-/** A value card: its label, the figure, a line under it, a status, a bar. */
-export function ValueCardSkeleton({
-  label,
-  bar = true,
-}: {
-  label: string
-  bar?: boolean
-}) {
+/** A value card: its label, the figure, a line under it, a status. */
+export function ValueCardSkeleton({ label }: { label: string }) {
   return (
     <Card className="min-w-0" aria-hidden>
       <CardContent className="space-y-4 pt-5">
@@ -65,12 +59,6 @@ export function ValueCardSkeleton({
           <Skeleton className="h-4 w-28" />
         </div>
         <Skeleton className="h-4 w-44 max-w-full" />
-        {bar && (
-          <div className="space-y-2">
-            <Skeleton className="h-3 w-full rounded-full" />
-            <Skeleton className="h-4 w-3/5" />
-          </div>
-        )}
       </CardContent>
     </Card>
   )
@@ -85,7 +73,12 @@ export function PortfolioSkeleton() {
       aria-busy="true"
       aria-label="Chargement de vos cryptos"
     >
-      <ValueCardSkeleton label="Valeur de vos cryptos" />
+      {/* The figure and its bar on the page, the curve in its card (#2006). */}
+      <div aria-hidden className="space-y-3">
+        <Skeleton className="mx-1 h-[56px] w-48 max-w-full" />
+        <Skeleton className="h-[68px] w-full rounded-[22px]" />
+        <Skeleton className="h-[120px] w-full rounded-2xl md:h-[268px]" />
+      </div>
       <RowsCardSkeleton title="Actifs" rows={3} />
       <RowsCardSkeleton title="Où sont mes cryptos" rows={2} action />
     </div>
