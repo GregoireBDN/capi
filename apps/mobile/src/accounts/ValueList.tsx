@@ -1,4 +1,4 @@
-import { VALUE_HISTORY_WORDS } from '@capi/shared/account-values'
+import { VALUE_HISTORY_WORDS, valueRemoval } from '@capi/shared/account-values'
 import type { ValueHistoryKind } from '@capi/shared/account-values'
 import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import { FileText, History, Plus } from 'lucide-react-native'
@@ -24,6 +24,7 @@ export function ValueList({
   snapshots,
   statements,
   onEdit,
+  titles = false,
 }: {
   kind: ValueHistoryKind
   /** Oldest first, as the server gives them. */
@@ -32,17 +33,25 @@ export function ValueList({
   statements?: ReadonlyMap<string, string>
   /** Absent when the account can't be changed (archived). */
   onEdit?: (snapshot?: SnapshotDto) => void
+  /**
+   * A PEA's or a compte-titres' values (#1955): none is typed there, and only
+   * one that can be deleted opens.
+   */
+  titles?: boolean
 }) {
   const words = VALUE_HISTORY_WORDS[kind]
-  const open = (snapshot?: SnapshotDto) =>
-    onEdit &&
-    (() => {
-      haptic.open()
-      onEdit(snapshot)
-    })
+  const fixed = ({ source, date }: SnapshotDto) =>
+    titles && valueRemoval(source, statements?.has(date) ?? false) === null
+  const open = (snapshot: SnapshotDto) =>
+    onEdit && !fixed(snapshot)
+      ? () => {
+          haptic.open()
+          onEdit(snapshot)
+        }
+      : undefined
   return (
     <PanelPage title={words.label} about={words.about}>
-      {onEdit && (
+      {onEdit && !titles && (
         <Button
           icon={Plus}
           label="Ajouter"

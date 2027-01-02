@@ -18,6 +18,7 @@ import {
   valuationDays,
   valueOn,
 } from './valuation'
+import { withTicker } from './catalogue/catalogue'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -165,7 +166,19 @@ export async function loadSecurities(
     executor,
     inArray(securitiesTable.id, [...ids]),
   )
-  return new Map(rows.map((row) => [row.id, row]))
+  return new Map(rows.map((row) => [row.id, withTicker(row)]))
+}
+
+/** The securities the user named, on a line or a dividend, by their name. */
+export async function namedSecurities(executor: Executor) {
+  const s = securitiesTable
+  const l = securityLabelsTable
+  const rows = await executor
+    .select({ id: s.id, isin: s.isin, name: l.name, ticker: s.ticker })
+    .from(l)
+    .innerJoin(s, eq(s.id, l.securityId))
+    .orderBy(asc(l.name), asc(s.isin))
+  return rows.map(withTicker)
 }
 
 /**

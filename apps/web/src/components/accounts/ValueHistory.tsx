@@ -10,6 +10,16 @@ import type { ValueHistoryKind } from '@capi/shared/account-values'
 import type { AccountDetail } from '#/components/account-core'
 import { SnapshotRows } from './SnapshotList'
 
+/** What a value of the list opens, and whether another can be typed. */
+export interface ValueEditing {
+  /** The panel's page for a value, or for a new one without it. */
+  editor: (back: () => void, snapshot?: SnapshotDto) => ReactNode
+  /** False in a PEA or a compte-titres (#1955): no value is typed there. */
+  adds: boolean
+  /** The values with something behind them; all of them without it. */
+  opens?: (snapshot: SnapshotDto) => boolean
+}
+
 /**
  * An account's recorded values (#420): one row of « Plus d’informations »
  * (#447), whose panel lists them newest first, a tap opening one in
@@ -23,16 +33,16 @@ export function valueHistoryDetail({
   kind,
   snapshots,
   statements,
-  editor,
+  editing,
 }: {
   kind: ValueHistoryKind
   snapshots: SnapshotDto[]
   /** The statement of the lines a day's value comes from, in words (#1281). */
   statements?: ReadonlyMap<string, string>
   /** Absent when the account can't be changed (archived). */
-  editor?: (back: () => void, snapshot?: SnapshotDto) => ReactNode
+  editing?: ValueEditing
 }): AccountDetail | null {
-  if (snapshots.length === 0 && !editor) return null
+  if (snapshots.length === 0 && !editing?.adds) return null
   const words = VALUE_HISTORY_WORDS[kind]
   return {
     id: `value-history-${kind}`,
@@ -42,12 +52,12 @@ export function valueHistoryDetail({
     description: words.about,
     content: (panel) => (
       <>
-        {editor && (
+        {editing?.adds && (
           <Button
             className="w-full"
             iconStart={<PlusIcon />}
             aria-label={words.add}
-            onClick={() => panel.edit((back) => editor(back))}
+            onClick={() => panel.edit((back) => editing.editor(back))}
           >
             Ajouter
           </Button>
@@ -57,11 +67,13 @@ export function valueHistoryDetail({
             snapshots={snapshots}
             statements={statements}
             onEdit={
-              editor &&
-              ((snapshot) => panel.edit((back) => editor(back, snapshot)))
+              editing &&
+              ((snapshot) =>
+                panel.edit((back) => editing.editor(back, snapshot)))
             }
+            opens={editing?.opens}
             label={words.label}
-            editLabel={words.editLabel}
+            editLabel={editing?.adds ? words.editLabel : 'Valeur du'}
           />
         )}
       </>

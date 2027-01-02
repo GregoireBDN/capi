@@ -41,16 +41,8 @@ beforeEach(() => {
 describe('PriceSheet', () => {
   it('keeps every decimal of the price, as exact text', async () => {
     const user = userEvent.setup()
-    show(
-      <PriceSheet
-        open
-        onOpenChange={vi.fn()}
-        line={LINE}
-        color="var(--chart-1)"
-        today={TODAY}
-      />,
-    )
-    const price = screen.getByLabelText('Cours d’une part')
+    show(<PriceSheet open onOpenChange={vi.fn()} line={LINE} today={TODAY} />)
+    const price = screen.getByLabelText('Prix d’un titre')
     expect(price).toHaveValue('498,321234')
     expect(
       screen.getByRole('button', { name: 'Jour Aujourd’hui' }),
@@ -74,19 +66,11 @@ describe('PriceSheet', () => {
 
   it.each(['0', 'abc', '1,2,3'])('refuses « %s »', async (typed) => {
     const user = userEvent.setup()
-    show(
-      <PriceSheet
-        open
-        onOpenChange={vi.fn()}
-        line={LINE}
-        color="var(--chart-1)"
-        today={TODAY}
-      />,
-    )
-    const price = screen.getByLabelText('Cours d’une part')
+    show(<PriceSheet open onOpenChange={vi.fn()} line={LINE} today={TODAY} />)
+    const price = screen.getByLabelText('Prix d’un titre')
     await user.clear(price)
     await user.type(price, typed)
-    expect(screen.getByText('Cours invalide (ex. 498,32)')).toBeInTheDocument()
+    expect(screen.getByText('Prix invalide (ex. 498,32)')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled()
   })
 })

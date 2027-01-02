@@ -28,7 +28,7 @@ import { BalanceOnlyAccount } from './BalanceOnlyAccount'
 import { CashAccount } from './CashAccount'
 import { currentDay } from '@capi/shared/calendar'
 import { InvestedSheet } from './InvestedSheet'
-import { isInvestmentType } from '@capi/shared/accounts'
+import { holdsTitles, isInvestmentType } from '@capi/shared/accounts'
 import { GiftCardAccount } from './GiftCardAccount'
 import { MealVoucherAccount } from './MealVoucherAccount'
 import { SnapshotEditor } from './SnapshotEditor'
@@ -44,6 +44,7 @@ import { InvestmentTop } from './InvestmentTop'
 import { mainAction } from './main-action'
 import { ValueChart } from './ValueChart'
 import { accountValueHistory } from './account-value-history'
+import { valueEditing } from './value-editing'
 import { PageSkeleton } from './PageSkeleton'
 import {
   AccountHeader,
@@ -95,9 +96,8 @@ export function AccountDetailPage({
   const [cashOpen, setCashOpen] = useState(false)
   // A compte-titres' dividends (#414).
   const [addingDividend, setAddingDividend] = useState(false)
-  const pea = account.data?.type === 'brokerage'
   const securities = account.data?.type === 'securities'
-  const withPositions = pea || securities
+  const withPositions = holdsTitles(account.data?.type)
   const positions = usePositions(accountId, withPositions)
   const statements = useStatementNotes(positions.data?.statements)
   const navigate = useNavigate()
@@ -139,6 +139,8 @@ export function AccountDetailPage({
   const investment = isInvestmentType(current.type)
   // Crypto accounts are valued from their holdings (one snapshot per day).
   const crypto = current.type === 'crypto'
+  // A crypto account's values are never typed (#366), nor a PEA's (#1955).
+  const typed = !crypto && !withPositions
   const writable = current.archivedAt === null
   // A wallet: one value, one refresh, its keys and tokens (#269).
   const wallet = crypto && current.cryptoSource === 'wallet'
@@ -148,7 +150,6 @@ export function AccountDetailPage({
   const balanceOnly = current.balanceOnly
   const openAdd = () => setAddingValue(true)
   const snapshotEditor = {
-    account: current,
     today,
     withContributions: investment,
     balance: balanceOnly,
@@ -174,15 +175,7 @@ export function AccountDetailPage({
     data,
     writable
       ? {
-          editor: (toList, snapshot) => (
-            <SnapshotEditor
-              {...snapshotEditor}
-              open
-              onOpenChange={(open) => !open && toList()}
-              snapshot={snapshot}
-              statement={snapshot && statements?.has(snapshot.date)}
-            />
-          ),
+          editing: valueEditing(current, snapshotEditor, statements),
           statements,
         }
       : {},
@@ -272,7 +265,7 @@ export function AccountDetailPage({
         actions={endActions}
       />
 
-      {investment && <StaleValueAlert performance={data} crypto={crypto} />}
+      {investment && <StaleValueAlert performance={data} type={current.type} />}
 
       {/* The same summary on every investment account (#360), then what
           it holds, its evolution and its values. */}
@@ -291,7 +284,6 @@ export function AccountDetailPage({
       {withPositions && (
         <LinesCard
           accountId={current.id}
-          accountType={pea ? 'brokerage' : 'securities'}
           writable={writable}
           onAddLine={() => setLineEditor({ open: true })}
           onEditLine={(line) => setLineEditor({ open: true, line })}
@@ -324,7 +316,7 @@ export function AccountDetailPage({
         </>
       ) : investment ? (
         !valued &&
-        !crypto && <NoValueYet onAdd={writable ? openAdd : undefined} />
+        typed && <NoValueYet onAdd={writable ? openAdd : undefined} />
       ) : balanceOnly ? (
         <BalanceOnlyAccount
           account={current}
@@ -354,7 +346,7 @@ export function AccountDetailPage({
         <ValueChart
           snapshots={chartSnapshots}
           withContributions
-          onAdd={writable ? openAdd : undefined}
+          onAdd={writable && typed ? openAdd : undefined}
         />
       )}
 
@@ -378,10 +370,10 @@ export function AccountDetailPage({
 
       {writable && (
         <>
-          {/* A crypto account's values are never typed (#366). */}
-          {!crypto && (
+          {typed && (
             <SnapshotEditor
               {...snapshotEditor}
+              account={current}
               open={addingValue}
               onOpenChange={setAddingValue}
             />

@@ -1,14 +1,18 @@
 import { Check, Trash2 } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import type { ReactNode } from 'react'
+import { View } from 'react-native'
 import Animated, { useAnimatedStyle } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useTheme } from '#/lib/theme'
 import { Button } from './Button'
 import { KeyPair, usePairFits } from './KeyPair'
 import { useKeyboardLift } from './use-keyboard-lift'
 
 const GAP = 8
 const FOOT = 14
+/** Far enough under the keys to reach the panel's edge, keyboard open. */
+const UNDER = 400
 /** A key's height. */
 const KEY_ROW = 52
 
@@ -21,12 +25,16 @@ export const useDockRoom = () => useRest() + KEY_ROW + FOOT
 /** Keys at the foot of a panel, riding on the keyboard when it opens. */
 export function KeyboardDock({
   sunk = 0,
+  solid = false,
   children,
 }: {
   /** Points at its foot that may stay under the keyboard. */
   sunk?: number
+  /** The panel's colour behind a white key, over a white list. */
+  solid?: boolean
   children: ReactNode
 }) {
+  const theme = useTheme()
   const lift = useKeyboardLift()
   const rest = useRest()
   const ride = useAnimatedStyle(() => ({
@@ -40,6 +48,19 @@ export function KeyboardDock({
         ride,
       ]}
     >
+      {solid && (
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            top: -12,
+            bottom: -UNDER,
+            left: -18,
+            right: -18,
+            backgroundColor: theme.panel,
+          }}
+        />
+      )}
       {children}
     </Animated.View>
   )

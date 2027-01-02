@@ -1,63 +1,192 @@
 import { typedQuantity } from '@capi/shared/holding'
-import { Button, FieldError } from '@capi/ui'
+import { formatCents } from '@capi/shared/money'
+import { AnswerFigure, Button, FieldError } from '@capi/ui'
+import { cn } from '@capi/ui/lib/utils'
 import { useId } from 'react'
 import type { ReactNode } from 'react'
-import { StepTitle } from './parts'
+import { MoneyCard } from '#/components/sheets'
+import type { MoneyBadge } from '#/components/sheets'
 
-/** The figure and its unit, as large as their line allows, in px. */
-const sizeOf = (shown: string) =>
-  `clamp(24px, ${Math.round(330 / shown.length)}px, 74px)`
+/** Under ten euros the cents are what one reads. */
+const SMALL_CENTS = 1000
+
+interface HoldingCardProps {
+  /** What is counted: its logo, on the card's top edge. */
+  badge: MoneyBadge
+  name: string
+  /** What it is, under its name: « AIR · Action ». */
+  detail?: string
+  /** What they are worth together; null while it is not known. */
+  worthCents: number | null
+  /** What was won or lost since it was bought. */
+  gain?: { cents: number; text: string } | null
+  /** « BTC », after the quantity; none for titles. */
+  unit?: string
+  /** The quantity as typed. */
+  value: string
+  onChange: (value: string) => void
+  /** What went wrong, in a few words. */
+  failure?: string | null
+  /** On a screen of its own: no ‹ nor ✕ of a panel over it. */
+  onPage?: boolean
+  /** The fields after the quantity (`HoldingField`): what one is worth. */
+  children?: ReactNode
+}
 
 /**
- * « Combien tu en as ? » (#1955, the owner's « Un par un », 2027-01-01):
- * one big figure on a white card, for a share, a fund or a coin chosen just
- * before. Its badge straddles the top of the card; `children` are the rows
- * under the figure (`HoldingRow`): what one is worth, and all of them.
+ * How many of a share, a fund or a coin one has (#1955), on the card of
+ * every panel (`MoneyCard`; the owner, 2027-01-01: « logo en haut au
+ * centre »): its logo in the middle of the top edge, its name, what they
+ * are worth as the one big figure, then what is typed, a field a line.
+ * Without keys, for a panel that has its own at its foot.
  */
-export function HoldingAmount({
-  title = 'Combien tu en as\u00a0?',
+export function HoldingCard({
   badge,
   name,
+  detail,
+  worthCents,
+  gain,
   unit,
   value,
   onChange,
+  failure,
+  onPage,
   children,
+}: HoldingCardProps) {
+  const failureId = useId()
+  return (
+    <MoneyCard
+      badge={badge}
+      name={name}
+      gesture={detail}
+      onPage={onPage}
+      rows={
+        <div className="-mx-1.5 -mb-1">
+          <HoldingField
+            label="Quantité"
+            value={value}
+            onChange={(text) => {
+              const next = typedQuantity(text)
+              if (next !== null) onChange(next)
+            }}
+            unit={unit}
+            placeholder="0"
+            strong
+            describedBy={failure ? failureId : undefined}
+          />
+          {children}
+          {/* On the card: its red cannot be read on the welcome's blue. */}
+          {failure && (
+            <FieldError id={failureId} className="justify-center px-3.5 py-2">
+              {failure}
+            </FieldError>
+          )}
+        </div>
+      }
+    >
+      <AnswerFigure
+        className={cn('text-center', worthCents === null && 'opacity-35')}
+        label="Valeur"
+        value={formatCents(worthCents ?? 0)}
+        exact={worthCents !== null && worthCents < SMALL_CENTS}
+        pill={
+          gain && (
+            <span
+              className={cn(
+                'inline-flex rounded-full px-3 py-1 text-[16px] font-semibold whitespace-nowrap tabular-nums',
+                gain.cents > 0
+                  ? 'bg-done/15 text-chart-delta-good'
+                  : 'bg-muted text-chart-delta-bad',
+              )}
+            >
+              {gain.text}
+            </span>
+          )
+        }
+      />
+    </MoneyCard>
+  )
+}
+
+/**
+ * One figure typed on a line of the card, its name on the left: the whole
+ * line is the field, pale blue while one types in it.
+ */
+export function HoldingField({
+  label,
+  value,
+  onChange,
+  unit,
+  placeholder,
+  strong = false,
+  describedBy,
+}: {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  /** « € », « BTC », after what is typed. */
+  unit?: string
+  placeholder: string
+  /** The one thing asked on the page: larger, and typed at once. */
+  strong?: boolean
+  /** What went wrong, when something did. */
+  describedBy?: string
+}) {
+  return (
+    <label className="group focus-within:bg-primary/10 flex min-h-[56px] cursor-text items-center gap-3 rounded-[18px] px-3.5 text-[17px] transition-colors duration-150">
+      <span className="text-muted-foreground group-focus-within:text-primary shrink-0 leading-tight transition-colors duration-150">
+        {label}
+      </span>
+      <input
+        // Without the unit, which the line holds too.
+        aria-label={label}
+        autoFocus={strong}
+        inputMode="decimal"
+        autoComplete="off"
+        placeholder={placeholder}
+        value={value}
+        aria-invalid={describedBy ? true : undefined}
+        aria-describedby={describedBy}
+        onChange={(event) => onChange(event.target.value)}
+        className={cn(
+          'placeholder:text-muted-foreground/60 caret-primary min-w-0 flex-1 self-stretch bg-transparent text-right font-semibold tabular-nums outline-none',
+          strong && 'text-[24px]',
+        )}
+      />
+      {unit && (
+        <span
+          aria-hidden
+          className="-ml-2 shrink-0 font-semibold whitespace-nowrap"
+        >
+          {unit}
+        </span>
+      )}
+    </label>
+  )
+}
+
+/**
+ * A whole screen for one `HoldingCard` (#1955, the owner's « Un par un »,
+ * 2027-01-01), its keys at its foot.
+ */
+export function HoldingAmount({
   addLabel = 'Ajouter',
   onAdd,
   onBack,
   onRemove,
   disabled = false,
   busy = false,
-  failure,
-  keys = true,
-}: {
-  /** Null in a panel, which names itself. */
-  title?: string | null
-  /** What is counted, in a disc of 76px. */
-  badge: ReactNode
-  name: string
-  /** « titres », « BTC ». */
-  unit: string
-  /** The quantity as typed. */
-  value: string
-  onChange: (value: string) => void
-  children?: ReactNode
+  ...card
+}: Omit<HoldingCardProps, 'onPage'> & {
   addLabel?: string
   onAdd: () => void
-  /** Left out in a panel, whose way back is at its top. */
   onBack?: () => void
   /** Takes it off the list; left out while it is not on it. */
   onRemove?: () => void
   /** Nothing to add yet. */
   disabled?: boolean
   busy?: boolean
-  /** What went wrong, in a few words. */
-  failure?: string | null
-  /** False in a panel, whose own foot has them. */
-  keys?: boolean
 }) {
-  const id = useId()
-  const shown = value || '0'
   return (
     <form
       className="contents"
@@ -67,139 +196,45 @@ export function HoldingAmount({
         if (!disabled && !busy) onAdd()
       }}
     >
-      {title && <StepTitle title={title} />}
-      <div className="card-surface rounded-card relative mt-[38px] px-5 pt-[52px] pb-4">
-        <div className="bg-card absolute -top-[43px] left-1/2 grid size-[86px] -translate-x-1/2 place-items-center rounded-full">
-          {badge}
-        </div>
-        <p className="text-center text-lg leading-tight font-semibold text-balance">
-          {name}
-        </p>
-        <label
-          htmlFor={id}
-          className="flex cursor-text items-baseline justify-center gap-[10px] py-4"
-        >
-          <input
-            id={id}
-            // The one thing asked on this page.
-            autoFocus
-            inputMode="decimal"
-            autoComplete="off"
-            aria-label={`Quantité, ${name}`}
-            aria-invalid={failure ? true : undefined}
-            aria-describedby={failure ? `${id}-failure` : undefined}
-            placeholder="0"
-            value={value}
-            onChange={(event) => {
-              const next = typedQuantity(event.target.value)
-              if (next !== null) onChange(next)
-            }}
-            style={{
-              width: `${shown.length + 0.3}ch`,
-              fontSize: sizeOf(shown),
-            }}
-            className="font-figure placeholder:text-foreground/25 caret-primary max-w-[72%] min-w-0 bg-transparent text-center leading-none outline-none"
-          />
-          <span className="text-muted-foreground font-semibold">{unit}</span>
-        </label>
-        {children && <dl>{children}</dl>}
-      </div>
-      {failure && (
-        <FieldError id={`${id}-failure`} className="text-center">
-          {failure}
-        </FieldError>
-      )}
-      {keys ? (
-        <AmountKeys
-          addLabel={addLabel}
-          onBack={onBack}
-          onRemove={onRemove}
-          disabled={disabled}
-          busy={busy}
-        />
-      ) : (
-        // « Entrée » still adds it.
-        <button type="submit" hidden />
-      )}
-    </form>
-  )
-}
-
-/** « Retirer » over « Retour » and « Ajouter », those the screen has. */
-function AmountKeys({
-  addLabel,
-  onBack,
-  onRemove,
-  disabled,
-  busy,
-}: {
-  addLabel: string
-  onBack?: () => void
-  onRemove?: () => void
-  disabled: boolean
-  busy: boolean
-}) {
-  return (
-    <div className="mt-auto space-y-2 sm:mt-0">
-      {onRemove && (
-        <Button
-          type="button"
-          variant="secondary"
-          ghost
-          size="lg"
-          fullWidth
-          disabled={busy}
-          onClick={onRemove}
-        >
-          Retirer
-        </Button>
-      )}
-      <div className="flex gap-2 *:flex-1">
-        {onBack && (
+      <HoldingCard {...card} onPage />
+      <div className="mt-auto space-y-2 sm:mt-0">
+        {onRemove && (
           <Button
             type="button"
             variant="secondary"
+            ghost
             size="lg"
             fullWidth
             disabled={busy}
-            onClick={onBack}
+            onClick={onRemove}
           >
-            Retour
+            Retirer
           </Button>
         )}
-        <Button
-          type="submit"
-          size="lg"
-          fullWidth
-          disabled={disabled}
-          loading={busy}
-        >
-          {addLabel}
-        </Button>
+        <div className="flex gap-2 *:flex-1">
+          {onBack && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="lg"
+              fullWidth
+              disabled={busy}
+              onClick={onBack}
+            >
+              Retour
+            </Button>
+          )}
+          <Button
+            type="submit"
+            size="lg"
+            fullWidth
+            disabled={disabled}
+            loading={busy}
+          >
+            {addLabel}
+          </Button>
+        </div>
       </div>
-    </div>
-  )
-}
-
-/** One row under the figure: « Prix d’un titre », « En tout ». */
-export function HoldingRow({
-  label,
-  htmlFor,
-  children,
-}: {
-  label: string
-  /** The field's id, when the row is typed. */
-  htmlFor?: string
-  children: ReactNode
-}) {
-  return (
-    <div className="flex min-h-[44px] items-center justify-between gap-3">
-      <dt className="text-muted-foreground min-w-0 leading-tight">
-        {htmlFor ? <label htmlFor={htmlFor}>{label}</label> : label}
-      </dt>
-      <dd className="shrink-0 text-right font-semibold tabular-nums">
-        {children}
-      </dd>
-    </div>
+    </form>
   )
 }

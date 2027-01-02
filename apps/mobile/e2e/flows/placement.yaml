@@ -1,5 +1,5 @@
 # The money panels (#1631) from a PEA: « Montant investi », its day, then a
-# new value over the keyboard. Nothing is saved.
+# title to add (#1955): its search, and how many. Nothing is saved.
 appId: ${APP_ID}
 ---
 - runFlow: sign-in.yaml
@@ -57,14 +57,21 @@ appId: ${APP_ID}
           start: 50%, 22%
           end: 50%, 95%
       - waitForAnimationToEnd
-# The round key of the page's title (#1541).
+# A title to add: the search, then how many of the one chosen.
 - scrollUntilVisible:
-    element: 'Mettre à jour la valeur'
-    direction: UP
+    element: 'Ajouter un titre'
+    direction: DOWN
+    centerElement: true
     timeout: 60000
-- tapOn: 'Mettre à jour la valeur'
+- tapOn: 'Ajouter un titre'
 - extendedWaitUntil:
-    visible: 'Nouvelle valeur'
+    visible: 'TotalEnergies.*'
     timeout: 30000
 - waitForAnimationToEnd
-- takeScreenshot: placement-3-nouvelle-valeur
+- takeScreenshot: placement-3-chercher-un-titre
+- tapOn: 'TotalEnergies.*'
+- extendedWaitUntil:
+    visible: 'Quantité'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: placement-4-combien

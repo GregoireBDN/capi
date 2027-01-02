@@ -1,6 +1,8 @@
 import {
   accountsDue,
   OVERDRAWN,
+  TITLES_DUE,
+  titlesDue,
   TODAY_BALANCE,
   typedBalances,
 } from '@capi/shared/account-values'
@@ -22,7 +24,7 @@ import { TaskCard, TaskKey, TaskKeys, TaskWaiting } from '../TaskCard'
 import { useTaskPlace } from '../task-place'
 import { useInSight } from '../use-in-sight'
 import { useRun } from '../use-run'
-import { LinkTask } from './LinkTask'
+import { LinkTask, OpenKey } from './LinkTask'
 
 /**
  * « Mes soldes » (#775) or « Mes placements »: the accounts whose balance or
@@ -31,12 +33,41 @@ import { LinkTask } from './LinkTask'
 export function AmountsTask({ what }: { what: AmountsAsked }) {
   const { run } = useTaskPlace()
   const overview = useQuery(overviewQuery)
-  const accounts = accountsDue(what, overview.data?.accounts ?? [])
+  const all = overview.data?.accounts ?? []
+  const accounts = accountsDue(what, all)
   const account = itemNow(run, accounts)
   if (account)
     return <OneAccount key={account.id} {...{ what, account, accounts }} />
   if (overview.isFetching) return <TaskWaiting />
+  const titles = what === 'valeur' ? titlesDue(all) : []
+  if (titles.length > 0)
+    return <TitlesTask account={titles[0]} count={titles.length} />
   return <LinkTask label="Ouvrir" to="/accounts" />
+}
+
+/** A PEA or a compte-titres (#1955): its titles' prices, on its page. */
+function TitlesTask({
+  account,
+  count,
+}: {
+  account: DashboardAccountDto
+  count: number
+}) {
+  const last = { valueCents: account.balanceCents }
+  return (
+    <TaskCard
+      icon={ACCOUNT_ICONS[account.type].icon}
+      name={account.name}
+      sub={TITLES_DUE.sub}
+      count={count}
+      facts={lastValueFacts(
+        { ...last, valueDate: account.balanceDate },
+        currentDay(),
+      )}
+    >
+      <OpenKey label={TITLES_DUE.open} to={`/accounts/${account.id}`} />
+    </TaskCard>
+  )
 }
 
 /** What is typed, « -12,50 » with its sign, as the big figure takes it. */

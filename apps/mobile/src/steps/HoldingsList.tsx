@@ -1,43 +1,45 @@
-import { Plus, Search, X } from 'lucide-react-native'
-import { useRef } from 'react'
+import { BY_HAND } from '@capi/shared/titles'
+import { ChevronRight, Pencil, Search, X } from 'lucide-react-native'
+import { memo, useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import type { TextInputInstance } from 'react-native'
 import { haptic } from '#/lib/haptics'
-import { pale, useTheme } from '#/lib/theme'
+import { useTheme } from '#/lib/theme'
 import { Card } from '#/ui/Card'
 import { TextInput } from '#/ui/covered'
+import { useNearEnd } from '#/ui/long-page'
 import { Press } from '#/ui/Press'
 import { face, LARGEST_TEXT, T } from '#/ui/T'
 import { useInk } from './ink'
-import { Foot, KeyPair, Rise } from './layout'
+import { KeyPair, PinnedFoot, Rise } from './layout'
 import { Key, Title } from './parts'
 
 /** One share, fund or coin of the list. */
 export interface Holding {
   id: string
-  /** What it is, in a disc of 40. */
+  /** Its logo, 44 wide. */
   badge: ReactNode
   name: string
-  /** How many, under its name: « 5 × 612,40 € ». */
+  /** Under its name: « AIR · Action », « 5 × 612,40 € ». */
   detail?: string
   /** What they are worth, at the end of the row. */
   amount?: string
 }
 
 export interface HoldingsSearch {
-  /** « Une action, un ETF… » */
+  /** « Nom, code ou ISIN » */
   placeholder: string
   typed: string
   onType: (typed: string) => void
-  /** What is typed finds, or the most common ones while nothing is. */
+  /** What is typed finds, or what is offered while nothing is. */
   found: readonly Holding[]
+  /** Asks for the rest; absent at the end, and while it is on its way. */
+  onMore?: () => void
   /** The answer to what is typed is on its way. */
   waiting: boolean
   failed: boolean
   onPick: (id: string) => void
-  /** The way out when it is not there: « L’ajouter à la main ». */
-  otherwise?: { label: string; onSelect: () => void }
 }
 
 interface HoldingsListProps {
@@ -48,8 +50,10 @@ interface HoldingsListProps {
   total?: { label: string; value: string } | null
   held: readonly Holding[]
   /** One already there, to correct it. */
-  onOpen: (id: string) => void
+  onOpen?: (id: string) => void
   search: HoldingsSearch
+  /** One the search does not know: « Ajouter à la main », always in sight. */
+  onByHand?: () => void
   /** Left out in a panel, whose way back is at its top. */
   onBack?: () => void
   /** « Continuer », once something is there; left out with nothing after. */
@@ -61,9 +65,9 @@ interface HoldingsListProps {
 /**
  * What is held, one after the other (#1955, the owner's « Un par un »,
  * 2027-01-01): the total, the search, and the ones already there, each
- * touched to correct it. While nothing is there, or while one types, what
- * the search finds takes their place. Knows nothing of shares or coins,
- * nor of the screen or the panel it is in.
+ * touched to correct it, then what can be added, on and on. While one
+ * types, what the search finds takes the place of both. Knows nothing of
+ * shares or coins, nor of the screen or the panel it is in.
  */
 export function HoldingsList({
   title,
@@ -72,11 +76,12 @@ export function HoldingsList({
   held,
   onOpen,
   search,
+  onByHand,
   onBack,
   onDone,
   busy = false,
 }: HoldingsListProps) {
-  const searching = search.typed.trim() !== '' || held.length === 0
+  const searching = search.typed.trim() !== ''
   return (
     <>
       {(total || title) && (
@@ -87,41 +92,52 @@ export function HoldingsList({
       <Rise at={1}>
         <View style={{ gap: 12 }}>
           <SearchBox search={search} />
-          {searching ? (
-            <Found search={search} />
-          ) : (
+          {!searching && held.length > 0 && (
             <Card style={{ padding: 6 }}>
               {held.map((one) => (
-                <HoldingLine key={one.id} one={one} onSelect={onOpen}>
-                  {one.amount && (
-                    <T weight={600} tabular>
-                      {one.amount}
-                    </T>
-                  )}
-                </HoldingLine>
+                <HoldingLine
+                  key={one.id}
+                  one={one}
+                  onSelect={(id) => onOpen?.(id)}
+                />
               ))}
             </Card>
           )}
+          <FoundHoldings
+            search={search}
+            besides={searching ? undefined : held}
+          />
         </View>
       </Rise>
       {onDone && (
-        <Foot>
-          <KeyPair
-            back={
-              onBack && (
-                <Key quiet label="Retour" disabled={busy} onPress={onBack} />
-              )
-            }
-            on={
+        <PinnedFoot>
+          <View style={{ gap: 8 }}>
+            {onByHand && (
               <Key
-                label="Continuer"
-                busy={busy}
-                disabled={held.length === 0}
-                onPress={onDone}
+                second
+                icon={Pencil}
+                label={BY_HAND}
+                disabled={busy}
+                onPress={onByHand}
               />
-            }
-          />
-        </Foot>
+            )}
+            <KeyPair
+              back={
+                onBack && (
+                  <Key quiet label="Retour" disabled={busy} onPress={onBack} />
+                )
+              }
+              on={
+                <Key
+                  label="Continuer"
+                  busy={busy}
+                  disabled={held.length === 0}
+                  onPress={onDone}
+                />
+              }
+            />
+          </View>
+        </PinnedFoot>
       )}
     </>
   )
@@ -213,30 +229,33 @@ export function SearchBox({
   )
 }
 
-/** What the search finds, then the way to do without it. */
-function Found({ search }: { search: HoldingsSearch }) {
-  const theme = useTheme()
+/** What the search finds, on and on. */
+export function FoundHoldings({
+  search,
+  besides = [],
+}: {
+  search: HoldingsSearch
+  /** On the page already: not offered again. */
+  besides?: readonly Holding[]
+}) {
   const ink = useInk()
-  const { found, waiting, failed, otherwise } = search
-  const typed = search.typed.trim() !== ''
+  const { waiting, failed } = search
+  const there = new Set(besides.map(({ id }) => id))
+  const found = search.found.filter(({ id }) => !there.has(id))
+  useNearEnd(search.onMore, found.length)
+  const pick = useRef(search.onPick)
+  useEffect(() => {
+    pick.current = search.onPick
+  })
+  // The same one each time: a row is drawn once, however long the list.
+  const onSelect = useRef((id: string) => pick.current(id))
   const said = failed
     ? 'Recherche impossible, réessaie'
-    : found.length === 0 && !waiting
+    : search.found.length === 0 && !waiting
       ? 'Rien à ce nom'
       : null
   return (
-    <View style={{ gap: 8 }}>
-      {!typed && found.length > 0 && (
-        <T
-          size={16}
-          weight={500}
-          color={ink.soft}
-          accessibilityRole="header"
-          style={{ marginLeft: 6 }}
-        >
-          Les plus courants
-        </T>
-      )}
+    <View style={{ gap: 10 }}>
       {said && (
         <T
           weight={500}
@@ -250,51 +269,21 @@ function Found({ search }: { search: HoldingsSearch }) {
       {found.length > 0 && (
         <Card style={{ padding: 6, opacity: waiting ? 0.7 : 1 }}>
           {found.map((one) => (
-            <HoldingLine key={one.id} one={one} onSelect={search.onPick}>
-              <View
-                style={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: 16,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: pale(theme.primary, theme.card, theme),
-                }}
-              >
-                <Plus size={16} strokeWidth={2.5} color={theme.primary} />
-              </View>
-            </HoldingLine>
+            <HoldingLine key={one.id} one={one} onSelect={onSelect.current} />
           ))}
         </Card>
-      )}
-      {otherwise && (
-        <Press
-          accessibilityLabel={otherwise.label}
-          onPress={otherwise.onSelect}
-          style={{
-            minHeight: 44,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <T weight={600} color={ink.soft}>
-            {otherwise.label}
-          </T>
-        </Press>
       )}
     </View>
   )
 }
 
-function HoldingLine({
+/** One row: what it is worth at its end, or that it opens. */
+const HoldingLine = memo(function HoldingLine({
   one,
   onSelect,
-  children,
 }: {
   one: Holding
   onSelect: (id: string) => void
-  /** At the end of the row. */
-  children: ReactNode
 }) {
   const theme = useTheme()
   return (
@@ -308,7 +297,7 @@ function HoldingLine({
         onSelect(one.id)
       }}
       style={{
-        minHeight: 54,
+        minHeight: 64,
         borderRadius: 18,
         paddingVertical: 4,
         paddingHorizontal: 8,
@@ -328,7 +317,13 @@ function HoldingLine({
           </T>
         )}
       </View>
-      {children}
+      {one.amount ? (
+        <T weight={600} tabular>
+          {one.amount}
+        </T>
+      ) : (
+        <ChevronRight size={18} color={theme.muted} />
+      )}
     </Press>
   )
-}
+})

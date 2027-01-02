@@ -14,8 +14,8 @@ import { MoneySheet } from '#/components/sheets'
 import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import { formatShortDay } from '@capi/shared/period'
 import { dividendFacts } from '@capi/shared/panel-facts'
-import { dividendErrors, shortName, tickerOf } from '@capi/shared/positions'
-import { lineColor } from './lines'
+import { dividendErrors, shortName } from '@capi/shared/positions'
+import { TitleBadge, titleBadge } from './TitleBadge'
 import {
   createDividend,
   dividendsQuery,
@@ -86,7 +86,7 @@ export function useDividendsDetail({
       ? `${data.dividends.length} · dernier le ${formatShortDay(latest.paidOn, currentDay().slice(0, 4))}`
       : 'aucun',
     description:
-      'Ce que vos lignes vous ont versé, d’après les avis de votre courtier. Pour information : ils ne changent ni la valeur ni le montant investi.',
+      'Ce que vos titres vous ont versé, d’après les avis de votre courtier. Pour information : ils ne changent ni la valeur ni le montant investi.',
     content: (panel) => (
       <DividendList
         data={data}
@@ -237,18 +237,7 @@ export function DividendSheet({
         onClose={() => onOpenChange(false)}
         title={dividend ? 'Modifier le dividende' : 'Ajouter un dividende'}
         description="Le montant net reçu, d’après l’avis de votre courtier."
-        badge={
-          line
-            ? {
-                color: line.color,
-                children: (
-                  <span className="cap-trim tracking-tight">
-                    {tickerOf(line)}
-                  </span>
-                ),
-              }
-            : accountBadge(account.type)
-        }
+        badge={line ? titleBadge(line) : accountBadge(account.type)}
         name={line ? shortName(line.name) : account.name}
         gesture="Dividende reçu"
         facts={dividendFacts(
@@ -306,35 +295,24 @@ export function DividendSheet({
 interface DividendLine {
   isin: string
   name: string
-  ticker: string | null
-  color: string
 }
 
-/** « Sans préciser », then a row per line with its ticker. */
+/** « Sans préciser », then a row per title with its logo. */
 function lineChoices(lines: readonly DividendLine[]) {
   return [
     {
       id: NO_LINE,
       label: 'Sans préciser',
       icon: (
-        <IconDisc size="lg">
-          <Building2Icon />
+        <IconDisc shape="tile" className="size-[44px]">
+          <Building2Icon className="size-[20px]" />
         </IconDisc>
       ),
     },
     ...lines.map((line) => ({
       id: line.isin,
       label: shortName(line.name),
-      icon: (
-        <IconDisc
-          size="lg"
-          tone="tint"
-          color={line.color}
-          className="text-[11px] font-bold tracking-tighter"
-        >
-          {tickerOf(line)}
-        </IconDisc>
-      ),
+      icon: <TitleBadge title={line} />,
     })),
   ]
 }
@@ -346,25 +324,13 @@ function useDividendLines(
   dividend: DividendDto | undefined,
 ): DividendLine[] {
   const positions = useQuery({ ...positionsQuery(accountId), enabled })
-  const lines = (positions.data?.lines ?? []).map(
-    ({ isin, name, ticker }, index) => ({
-      isin,
-      name,
-      ticker,
-      color: lineColor(index),
-    }),
-  )
+  const lines: DividendLine[] = [...(positions.data?.lines ?? [])]
   if (
     dividend?.isin &&
     dividend.securityName &&
     !lines.some((line) => line.isin === dividend.isin)
   ) {
-    lines.push({
-      isin: dividend.isin,
-      name: dividend.securityName,
-      ticker: null,
-      color: lineColor(lines.length),
-    })
+    lines.push({ isin: dividend.isin, name: dividend.securityName })
   }
   return lines
 }

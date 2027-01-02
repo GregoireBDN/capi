@@ -53,7 +53,7 @@ const api = vi.hoisted(() => ({
   recurringControllerList: vi.fn(),
   positionsControllerGet: vi.fn(),
   positionsControllerUpsertLine: vi.fn(),
-  securitiesControllerList: vi.fn(),
+  securitiesSearchControllerSearch: vi.fn(),
   dividendsControllerList: vi.fn(),
   dividendsControllerCreate: vi.fn(),
   dividendsControllerUpdate: vi.fn(),
@@ -223,6 +223,7 @@ const positions: PositionsDto = {
       isin: 'ZZ00MSCIWD03',
       name: 'ETF Monde (test)',
       ticker: 'MOND',
+      kind: 'etf',
       quantity: '20',
       unitCostEur: '400',
       costCents: 800_000,
@@ -238,6 +239,7 @@ const positions: PositionsDto = {
       isin: 'ZZ00EMMKT008',
       name: 'ETF Émergents (test)',
       ticker: null,
+      kind: 'etf',
       quantity: '80',
       unitCostEur: null,
       costCents: null,
@@ -335,7 +337,9 @@ describe('AccountDetailPage', () => {
     navigate.mockReset()
     api.accountsControllerFindOne.mockImplementation(() => ok(account()))
     api.positionsControllerGet.mockImplementation(() => ok(emptyPositions))
-    api.securitiesControllerList.mockImplementation(() => ok([]))
+    api.securitiesSearchControllerSearch.mockImplementation(() =>
+      ok({ items: [], nextPage: null }),
+    )
     api.accountSnapshotsControllerPerformance.mockImplementation(() =>
       ok(performance()),
     )
@@ -424,9 +428,6 @@ describe('AccountDetailPage', () => {
     expect(text(rows[0].textContent)).toContain('30 sept. 2026')
     // A date and an amount, nothing under them (#1340).
     expect(text(rows[0].textContent)).toBe('30 sept. 202612 500,00 €')
-    expect(
-      within(history).getByRole('button', { name: 'Ajouter une valeur' }),
-    ).toBeInTheDocument()
     // « Coller un historique » is gone (#1278): the assistant enters them.
     expect(
       within(history).queryByRole('button', { name: /Coller/ }),
@@ -499,7 +500,7 @@ describe('AccountDetailPage', () => {
     )
     expect(screen.queryByText('VIR VERS PEA TEST')).not.toBeInTheDocument()
     expect(
-      within(screen.getByRole('region', { name: 'Lignes' })).queryByText(
+      within(screen.getByRole('region', { name: 'Titres' })).queryByText(
         /^Historique/,
       ),
     ).not.toBeInTheDocument()
@@ -522,28 +523,25 @@ describe('AccountDetailPage', () => {
     const user = userEvent.setup()
     renderPage()
 
-    const lines = await screen.findByRole('region', { name: 'Lignes' })
-    expect(text(lines.textContent)).toContain('2 lignes · au 30 sept.')
+    const lines = await screen.findByRole('region', { name: 'Titres' })
+    expect(text(lines.textContent)).toContain('2 titres · au 30 sept.')
     const row = within(lines).getByRole('button', {
       name: /^ETF Monde \(test\)/,
     })
-    // A name, an amount and the line's own bar, nothing else (#1340): no
-    // chart above the rows, the share and the result unfold.
-    expect(text(row.textContent)).toBe('MONDETF Monde10 000 €')
-    expect(
-      within(row).getByRole('meter', { name: 'Part de la valeur' }),
-    ).toHaveAttribute('aria-valuetext', '80 %')
+    // As a broker's list (#1955): a letter in place of a logo it has not,
+    // how many at what price, the value and what it gained.
+    expect(text(row.textContent)).toBe('METF Monde20 × 500,00 €10 000 €+25 %')
     expect(within(lines).queryByRole('img')).not.toBeInTheDocument()
     expect(text(row.getAttribute('aria-label'))).toBe(
-      'ETF Monde (test), 10 000,00 €, 20 parts, résultat +25 %',
+      'ETF Monde (test), 10 000,00 €, 20 titres, résultat +25 %',
     )
     await user.click(row)
     const details = text(lines.textContent)
     expect(details).toContain('ISIN ZZ00MSCIWD03')
     expect(details).toContain('Investi8 000,00 €')
     expect(details).toContain('Résultat+2 000,00 €+25 %')
-    expect(details).toContain('Cours500,00 €30 sept.')
-    expect(details).toContain('PRU400,00 €')
+    expect(details).toContain('Prix d’un titre500,00 €30 sept.')
+    expect(details).toContain('Payé par titre400,00 €')
     expect(details).toContain('Part80 %')
     expect(details).toContain('Quantité20')
     expect(details).toContain('Liquidités')
@@ -593,8 +591,8 @@ describe('AccountDetailPage', () => {
     renderPage()
 
     // The lines work like a PEA's.
-    const lines = await screen.findByRole('region', { name: 'Lignes' })
-    expect(text(lines.textContent)).toContain('2 lignes · au 30 sept.')
+    const lines = await screen.findByRole('region', { name: 'Titres' })
+    expect(text(lines.textContent)).toContain('2 titres · au 30 sept.')
 
     // Its own fact: dividends, never a ceiling or 5 years.
     const summary = screen.getByRole('region', { name: 'Valeur' })
@@ -654,47 +652,103 @@ describe('AccountDetailPage', () => {
     )
   })
 
-  it('adds a line, checking its ISIN (#413)', async () => {
+  it('adds a title found by its name, then how many (#1955)', async () => {
+    api.positionsControllerUpsertLine.mockImplementation(() => ok(positions))
+    api.securitiesSearchControllerSearch.mockImplementation(() =>
+      ok({
+        items: [
+          {
+            isin: 'ZZ00FICTIF15',
+            name: 'ETF Europe (test)',
+            ticker: 'EUR',
+            kind: 'etf',
+            priceEur: '50.5',
+            priceDay: '2026-11-05',
+          },
+        ],
+        nextPage: null,
+      }),
+    )
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Ajouter un titre' }),
+    )
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Ajouter un titre',
+    })
+    await user.type(within(dialog).getByRole('searchbox'), 'europe')
+    await waitFor(() =>
+      expect(api.securitiesSearchControllerSearch).toHaveBeenLastCalledWith(
+        expect.objectContaining({ query: { q: 'europe', page: 1 } }),
+      ),
+    )
+    await user.click(
+      await within(dialog).findByRole('button', { name: /EUR · ETF/ }),
+    )
+    // Then one big figure, its price already there.
+    await user.type(await within(dialog).findByLabelText('Quantité'), '12,5')
+    expect(within(dialog).getByLabelText('Prix d’un titre')).toHaveValue(
+      '50,50',
+    )
+    await user.type(within(dialog).getByLabelText('Payé par titre'), '40,125')
+    expect(text(dialog.textContent)).toContain('Valeur631 €+129,69 € · +25,9 %')
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Ajouter au PEA' }),
+    )
+    await waitFor(() =>
+      expect(api.positionsControllerUpsertLine).toHaveBeenCalledWith(
+        expect.objectContaining({
+          path: { id: ACCOUNT_ID, isin: 'ZZ00FICTIF15' },
+          // A price already known is not the user's own of the day.
+          body: {
+            name: 'ETF Europe (test)',
+            quantity: '12.5',
+            unitCostEur: '40.125',
+          },
+        }),
+      ),
+    )
+  })
+
+  it('adds a title that no list knows by its name and its code (#1955)', async () => {
     api.positionsControllerUpsertLine.mockImplementation(() => ok(positions))
     const user = userEvent.setup()
     renderPage()
 
     await user.click(
-      await screen.findByRole('button', { name: 'Ajouter une ligne' }),
+      await screen.findByRole('button', { name: 'Ajouter un titre' }),
     )
-    const dialog = await screen.findByRole('dialog', {
-      name: 'Ajouter une ligne',
-    })
-    // Which security first, alone on its page (#1280).
+    const dialog = await screen.findByRole('dialog')
+    await user.type(within(dialog).getByRole('searchbox'), 'Fonds fictif')
+    expect(await within(dialog).findByText('Rien à ce nom')).toBeVisible()
+    await user.click(within(dialog).getByRole('button', { name: /la main/ }))
+    // What was searched is its name already.
+    const code = within(dialog).getByLabelText('Son code (ISIN)')
     const next = within(dialog).getByRole('button', { name: 'Suivant' })
-    await user.type(within(dialog).getByLabelText('ISIN'), 'ZZ00MSCIWD04')
+    await user.type(code, 'ZZ00MSCIWD04')
     await user.click(next)
     expect(
-      within(dialog).getByText(
-        'ISIN invalide : 12 caractères, dont la clé à la fin',
-      ),
+      within(dialog).getByText('Ce code n’existe pas, vérifie-le'),
     ).toBeInTheDocument()
-    await user.clear(within(dialog).getByLabelText('ISIN'))
-    await user.type(within(dialog).getByLabelText('ISIN'), 'zz00 msciwd03')
+    await user.clear(code)
+    await user.type(code, 'zz00 msciwd03')
     await user.click(next)
-    // Then its figures.
-    await user.type(
-      await within(dialog).findByLabelText('Nom'),
-      'ETF Monde (test)',
-    )
-    await user.type(within(dialog).getByLabelText('Quantité'), '12,5')
-    await user.type(within(dialog).getByLabelText('PRU'), '401,125')
+    await user.type(await within(dialog).findByLabelText('Quantité'), '3')
+    await user.type(within(dialog).getByLabelText('Prix d’un titre'), '10')
     await user.click(
-      within(dialog).getByRole('button', { name: 'Enregistrer' }),
+      within(dialog).getByRole('button', { name: 'Ajouter au PEA' }),
     )
     await waitFor(() =>
       expect(api.positionsControllerUpsertLine).toHaveBeenCalledWith(
         expect.objectContaining({
           path: { id: ACCOUNT_ID, isin: 'ZZ00MSCIWD03' },
           body: {
-            name: 'ETF Monde (test)',
-            quantity: '12.5',
-            unitCostEur: '401.125',
+            name: 'Fonds fictif',
+            quantity: '3',
+            unitCostEur: null,
+            priceEur: '10',
           },
         }),
       ),
@@ -722,8 +776,80 @@ describe('AccountDetailPage', () => {
     )
   })
 
+  it.each(['brokerage', 'securities'] as const)(
+    'has no value to type on a %s, only its titles (#1955)',
+    async (type) => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+      api.accountsControllerFindOne.mockImplementation(() =>
+        ok(account({ type })),
+      )
+      // One value only: its chart offers no second one either.
+      const [kept, other] = [
+        snapshot('2026-06-30', 1_200_000, 1_000_000, 'Relevé T2'),
+        { ...snapshot('2026-09-30', 1_250_000, null), source: 'computed' },
+      ] as SnapshotDto[]
+      api.accountSnapshotsControllerPerformance.mockImplementation(() =>
+        ok(performance({ type, snapshots: [kept, other] })),
+      )
+      api.dividendsControllerList.mockImplementation(() =>
+        ok({ dividends: [], totalCents: 0, byYear: [] }),
+      )
+      renderPage()
+
+      const history = await openDetail('Historique des valeurs', user)
+      for (const name of [/la valeur$/, /^Ajouter$/, 'Ajouter une valeur'])
+        expect(
+          screen.queryByRole('button', { name, hidden: true }),
+        ).not.toBeInTheDocument()
+      // What Capi worked out is only read.
+      expect(text(history.textContent)).toContain('30 sept. 202612 500,00 €')
+      expect(
+        within(history).queryByRole('button', { name: /30 sept/ }),
+      ).not.toBeInTheDocument()
+
+      // A value typed before is read, and can only go.
+      await user.click(
+        within(history).getByRole('button', { name: 'Valeur du 30 juin 2026' }),
+      )
+      const past = await screen.findByRole('dialog', {
+        name: 'Valeur du 30 juin 2026',
+      })
+      expect(text(past.textContent)).toContain('12 000,00 €')
+      expect(text(past.textContent)).toContain('Investi10 000,00 €')
+      expect(past).toHaveTextContent('Relevé T2')
+      expect(within(past).queryByRole('textbox')).not.toBeInTheDocument()
+      await user.click(within(past).getByRole('button', { name: 'Supprimer' }))
+      const confirm = await screen.findByRole('dialog', {
+        name: 'Supprimer la valeur du 30 juin 2026\u00a0?',
+      })
+      await user.click(
+        within(confirm).getByRole('button', { name: 'Supprimer' }),
+      )
+      await waitFor(() =>
+        expect(api.accountSnapshotsControllerRemove).toHaveBeenCalledWith(
+          expect.objectContaining({
+            path: { id: ACCOUNT_ID, date: '2026-06-30' },
+          }),
+        ),
+      )
+      expect(api.accountSnapshotsControllerUpsert).not.toHaveBeenCalled()
+    },
+  )
+
+  /** A life insurance: its value is typed from each statement. */
+  function asInsurance() {
+    const type = 'life_insurance'
+    api.accountsControllerFindOne.mockImplementation(() =>
+      ok(account({ type, name: 'Assurance vie test' })),
+    )
+    api.accountSnapshotsControllerPerformance.mockImplementation(() =>
+      ok(performance({ type })),
+    )
+  }
+
   it('adds a value, offering no future date and refusing a bad amount', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    asInsurance()
     renderPage()
 
     await user.click(
@@ -790,6 +916,7 @@ describe('AccountDetailPage', () => {
 
   it('edits and deletes a value', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    asInsurance()
     renderPage()
 
     // From the values' own panel (#420, #447): the editor takes its place,

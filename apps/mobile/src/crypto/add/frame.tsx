@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react-native'
 import { createContext, useContext } from 'react'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
+import { MoneyPage } from '#/amount/MoneyPage'
 import { haptic } from '#/lib/haptics'
 import { BlueContext } from '#/steps/ink'
 import { Foot, KeyPair, Rise } from '#/steps/layout'
@@ -36,6 +37,8 @@ interface AddPageProps {
   onBack?: () => void
   /** At the end of a panel's top (« Ouvrir » the platform's site). */
   action?: ReactNode
+  /** A `MoneyCard` says it: in a panel, no title above it. */
+  card?: boolean
   children: ReactNode
 }
 
@@ -110,29 +113,35 @@ function AddPanelPage({
   mark,
   onBack,
   action,
+  card,
   next,
   other,
   children,
 }: AddPageProps & FootKeys) {
   const room = useDockRoom()
   const docked = next ?? other
+  const foot = docked ? room + 16 : undefined
   return (
     <>
-      <PanelPage
-        title={title}
-        about={note}
-        leading={mark}
-        end={action}
-        back={backTo(
-          onBack &&
-            (() => {
-              onBack()
-            }),
-        )}
-        foot={docked ? room + 16 : undefined}
-      >
-        {children}
-      </PanelPage>
+      {card ? (
+        <MoneyPage foot={foot ?? 60}>{children}</MoneyPage>
+      ) : (
+        <PanelPage
+          title={title}
+          about={note}
+          leading={mark}
+          end={action}
+          back={backTo(
+            onBack &&
+              (() => {
+                onBack()
+              }),
+          )}
+          foot={foot}
+        >
+          {children}
+        </PanelPage>
+      )}
       {docked && (
         <KeyboardDock>
           <KeyPair

@@ -862,6 +862,7 @@ describe.skipIf(!process.env.DATABASE_URL).each([
         ) => (await send(method, url, { cookie }, body)).statusCode
         for (const url of [
           '/api/securities',
+          '/api/securities/search',
           '/api/crypto/portfolio',
           '/api/crypto/summary',
         ]) {
