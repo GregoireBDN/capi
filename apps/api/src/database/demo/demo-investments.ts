@@ -8,6 +8,7 @@ import {
   DEMO_SECURITIES,
   PEA_STATEMENT_MONTHS,
   type Revalue,
+  seedAnnouncedDividends,
   seedDividends,
   seedPositions,
 } from './demo-positions'
@@ -92,6 +93,7 @@ export async function seedInvestments(
     accounts.securitiesAccount.id,
     ctoDays,
   )
+  await seedAnnouncedDividends(db, ctoDays)
   return {
     snapshots,
     statements: peaLines.statements + ctoLines.statements,

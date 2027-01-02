@@ -13,6 +13,7 @@ import { moduleOff } from '#/lib/pages'
 import { useModules } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import { radii } from '#/lib/tokens'
+import { TILE } from '#/nav/head-places'
 import { PageHeader } from '#/nav/PageHeader'
 import { Screen } from '#/nav/Screen'
 import { ToCome } from '#/nav/ToCome'
@@ -92,7 +93,7 @@ function Page() {
       <PageHeader
         title={contact.name}
         subtitle="Partage habituel"
-        picture={<PersonDisc name={contact.name} size={54} />}
+        picture={<PersonDisc name={contact.name} size={TILE} tile />}
         back={back}
       />
       <Categories contact={contact} shares={shares.data} />

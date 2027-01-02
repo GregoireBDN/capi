@@ -24,6 +24,12 @@ Read on EODHD's pages on 2027-01-01:
 7. **A failure stops the run** and keeps the last prices: never an error on a page.
 8. **Privacy**: a request carries an ISIN and the key. Never a quantity, an amount or a user. Prices are read from the JSON text into exact decimals. The key goes in the `Authorization` header, which EODHD accepts (tried on 2027-01-01 with its public demo key), never in the address; an error carries a closed reason only. Logs carry counts.
 
+## Dividends (#1658, 2027-01-02)
+
+The [dividends API](https://eodhd.com/financial-apis/api-splits-dividends) answers on the owner's free plan, one call for a year of one title, with the ex-dividend day, the payment day, the amount as paid and its currency. Same account, same 20 calls, same failures. Two differences: it takes the ticker, learnt from the search by ISIN and kept in memory only; and what it gives is **a proposal the owner confirms**, since it is before tax. Stored per user (`announced_dividends`), not as shared reference data: the licence covers one person.
+
+EODHD refused the testers on the free plan (2027-01-02): a licence starts at about $400 a month, and $100 more for the dividends. Decision 1 stands.
+
 ## Tried with the owner's key (2027-01-01)
 
 Four public ISINs a PEA commonly holds (three ETFs, one French share) were all found, each listed in Paris in euros, with the close of the last trading day (31 December 2026). For the share, that close is the one the end-of-day API gives as `close`, as traded. The same funds are also listed in Frankfurt, a day older: hence Paris first. No price is copied here: the plan does not allow publishing them.

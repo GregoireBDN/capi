@@ -12,21 +12,22 @@ import { useTheme } from '#/lib/theme'
 import { CountBadge } from './CountBadge'
 import { Press } from './Press'
 
-const HEIGHT = 56
+/** The capsule's height, the web's (« B · Compact », #1176). */
+export const BAR_HEIGHT = 52
 const WIDEST = 360
 /** Around the pill, inside the capsule. */
 const INSET = 4
-const PLUS = 44
+const PLUS = 40
 const SPRING = { mass: 0.7, stiffness: 260, damping: 22 }
 
 /** The capsule sits a little into the home indicator's room, as Apple's. */
-const below = (safeBottom: number) => Math.max(safeBottom - 12, 12)
+const below = (safeBottom: number) => Math.max(safeBottom - 12, 16)
 
 /** Where the bar's foot is: a bar that takes its place sits there too. */
 export const barFoot = below
 
 /** What the bar covers at the bottom of the screen: a page ends above it. */
-export const barRoom = (safeBottom: number) => below(safeBottom) + HEIGHT
+export const barRoom = (safeBottom: number) => below(safeBottom) + BAR_HEIGHT
 
 export interface Place {
   key: string
@@ -74,15 +75,15 @@ export function TabBar({
       pointerEvents="box-none"
       style={{
         position: 'absolute',
-        left: 22,
-        right: 22,
+        left: 11,
+        right: 11,
         bottom: below(safeBottom),
         alignItems: 'center',
       }}
     >
       <View
         accessibilityRole="tablist"
-        style={{ width: '100%', maxWidth: WIDEST, height: HEIGHT }}
+        style={{ width: '100%', maxWidth: WIDEST, height: BAR_HEIGHT }}
       >
         <Capsule />
         <View style={{ flex: 1, flexDirection: 'row', padding: INSET }}>
@@ -103,7 +104,7 @@ export function TabBar({
 
 function Capsule() {
   const theme = useTheme()
-  const round = [StyleSheet.absoluteFill, { borderRadius: HEIGHT / 2 }]
+  const round = [StyleSheet.absoluteFill, { borderRadius: BAR_HEIGHT / 2 }]
   if (Platform.OS === 'ios' && isLiquidGlassAvailable())
     return <GlassView style={round} />
   return (
@@ -145,7 +146,7 @@ function Pill({ slot, slots }: { slot: number; slots: number }) {
             {
               width: width / slots,
               height: '100%',
-              borderRadius: HEIGHT / 2,
+              borderRadius: BAR_HEIGHT / 2,
               backgroundColor: theme.band,
             },
             placed,
@@ -194,6 +195,7 @@ function AddKey({ onPress }: { onPress: () => void }) {
       <Press
         sink={0.9}
         accessibilityLabel="Ajouter une dépense"
+        hitSlop={2}
         onPress={onPress}
         style={{
           width: PLUS,

@@ -1,6 +1,5 @@
-import { Button } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { useNavigate } from '@tanstack/react-router'
 import { CoinsIcon, FileUpIcon } from 'lucide-react'
 import { useState } from 'react'
 import { PageBack } from '#/components/app-shell'
@@ -37,7 +36,6 @@ import {
   usePositions,
   useStatementNotes,
 } from '#/components/positions'
-import { LoadError } from '#/components/errors'
 import { InvestmentTop } from './InvestmentTop'
 import { mainAction } from './main-action'
 import { ValueChart } from './ValueChart'
@@ -45,12 +43,18 @@ import { accountValueHistory } from './account-value-history'
 import { valueEditing } from './value-editing'
 import { PageSkeleton } from './PageSkeleton'
 import {
+  AccountFailed,
   AccountHeader,
   CryptoDetails,
   InvestmentDetails,
   NoValueYet,
-  StaleValueAlert,
 } from './AccountDetailParts'
+
+/** « Ajouter un dividende », at the foot of a PEA or a compte-titres. */
+const dividendActions = (shown: boolean, onSelect: () => void): PageAction[] =>
+  shown
+    ? [{ label: 'Ajouter un dividende', icon: <CoinsIcon />, onSelect }]
+    : []
 
 /**
  * One account, under one header (name, institution, archived badge): what
@@ -76,6 +80,7 @@ export function AccountDetailPage({
   const back = accountBackLink(origin)
   const account = useQuery(accountQuery(accountId))
   const performance = useQuery(performanceQuery(accountId))
+  // A value typed, or the prices of its titles (#1990).
   const [addingValue, setAddingValue] = useState(false)
   // An exchange's export, from the page's round key (#447).
   const [exportOpen, setExportOpen] = useState(false)
@@ -84,9 +89,8 @@ export function AccountDetailPage({
   const [exportMounted, setExportMounted] = useState(false)
   const [adding, setAdding] = useState(false)
   const [investedOpen, setInvestedOpen] = useState(false)
-  // A compte-titres' dividends (#414).
+  // A PEA's or a compte-titres' dividends (#414, #1658).
   const [addingDividend, setAddingDividend] = useState(false)
-  const securities = account.data?.type === 'securities'
   const withPositions = holdsTitles(account.data?.type)
   const positions = usePositions(accountId, withPositions)
   const statements = useStatementNotes(positions.data?.statements)
@@ -105,23 +109,9 @@ export function AccountDetailPage({
 
   const error = account.error ?? performance.error
   if (error || !account.data || !performance.data) {
-    return (
-      <div>
-        <PageBack back={back} className="mb-3" />
-        <LoadError
-          error={error}
-          onRetry={() =>
-            Promise.all([account.refetch(), performance.refetch()])
-          }
-          goneTitle="Compte introuvable"
-          fallback={
-            <Button asChild size="lg">
-              <Link to={ROUTES.accounts}>Mes comptes</Link>
-            </Button>
-          }
-        />
-      </div>
-    )
+    const onRetry = () =>
+      Promise.all([account.refetch(), performance.refetch()])
+    return <AccountFailed back={back} error={error} onRetry={onRetry} />
   }
 
   const data = performance.data
@@ -174,22 +164,16 @@ export function AccountDetailPage({
   const main = mainAction({
     account: current,
     valued,
+    positions: positions.data,
     refresh: walletRefresh,
     onExport: () => setExportOpen(true),
     onValue: openAdd,
     onPayment: () => setAdding(true),
     onImport: openImport,
   })
-  const endActions: PageAction[] =
-    writable && securities
-      ? [
-          {
-            label: 'Ajouter un dividende',
-            icon: <CoinsIcon />,
-            onSelect: () => setAddingDividend(true),
-          },
-        ]
-      : []
+  const endActions = withPositions
+    ? dividendActions(writable && valued, () => setAddingDividend(true))
+    : []
 
   // A gift card (#941): what is left, its bar and last day, its purchases.
   if (current.type === 'gift_card') {
@@ -255,14 +239,13 @@ export function AccountDetailPage({
         actions={endActions}
       />
 
-      {investment && <StaleValueAlert performance={data} type={current.type} />}
-
       {/* The same summary on every investment account (#360), then what
           it holds, its evolution and its values. */}
       {investment && valued && (
         <InvestmentTop
           account={current}
           performance={data}
+          onUpdate={main?.onSelect}
           writable={writable}
           today={today}
           onEditInvested={() => setInvestedOpen(true)}
@@ -270,7 +253,13 @@ export function AccountDetailPage({
       )}
 
       {withPositions && (
-        <TitlesSection account={current} writable={writable} today={today} />
+        <TitlesSection
+          account={current}
+          writable={writable}
+          today={today}
+          pricing={addingValue}
+          onPricingChange={setAddingValue}
+        />
       )}
 
       {/* Coins from or to somewhere the app can't see (#373). */}
@@ -359,7 +348,7 @@ export function AccountDetailPage({
               onOpenChange={setAddingValue}
             />
           )}
-          {securities && (
+          {withPositions && (
             <DividendSheet
               open={addingDividend}
               onOpenChange={setAddingDividend}

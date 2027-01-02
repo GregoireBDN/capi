@@ -74,7 +74,7 @@ export function PayCheque({
         >
           {wholeEuros(formatWholeEuros(paid))}
         </p>
-        <p aria-hidden className="mt-1.5 text-[0.7rem] text-white/80 italic">
+        <p aria-hidden className="mt-1.5 text-[0.7rem] text-white/80">
           {eurosInWords(Math.round(paid / 100))}
         </p>
         <div className="mt-auto flex items-end justify-between gap-2 pt-3 text-[0.7rem]">

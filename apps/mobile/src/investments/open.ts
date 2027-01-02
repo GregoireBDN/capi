@@ -19,13 +19,31 @@ export function openLine(accountId: string, isin?: string) {
   })
 }
 
+/** Today's price of every title typed by hand, a half panel (#1990). */
+export function openPrices(accountId: string) {
+  haptic.open()
+  router.push({ pathname: '/prix', params: { account: accountId } })
+}
+
 /** « Liquidités », the money of the account not invested, a half panel. */
 export function openCash(accountId: string) {
   haptic.open()
   router.push({ pathname: '/liquidites', params: { account: accountId } })
 }
 
-/** A compte-titres' dividends, a half panel: their list, or a new one. */
+/** A dividend found on a title held (#1658), to confirm, a half panel. */
+export function openFoundDividend(found: {
+  accountId: string
+  announcedId: string
+}) {
+  haptic.open()
+  router.push({
+    pathname: '/dividendes',
+    params: { account: found.accountId, trouve: found.announcedId },
+  })
+}
+
+/** A PEA's or a compte-titres' dividends, a half panel: their list, or a new one. */
 export function openDividends(accountId: string, add = false) {
   haptic.open()
   router.push({

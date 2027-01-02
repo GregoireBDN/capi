@@ -12,6 +12,7 @@ const TODOS: Todo[] = [
   { kind: 'repayment', count: 1, contactName: 'Camille', amountCents: 1_500 },
   { kind: 'renewal', id: 'x', name: 'Antivirus', renewalDate: '2026-11-30' },
   { kind: 'subscriptions', count: 3 },
+  { kind: 'dividends', count: 1 },
   { kind: 'values', count: 1 },
   { kind: 'balances', count: 1 },
 ]
@@ -40,6 +41,7 @@ describe('todosShown', () => {
       'import',
       'close',
       'review',
+      'dividends',
       'values',
       'balances',
     ])

@@ -127,8 +127,9 @@ export function CryptoHero({
         <SplitLine parts={parts} />
       </div>
       {curve && (
-        // The shared curve in white: its colours are the theme's, set here.
-        <div className="-mx-4 [--card:transparent] [--primary:#fff] [--ring:#fff]">
+        // The shared curve in white: its colours are the theme’s, set here. It
+        // stops short of the edge, which would cut its last dot.
+        <div className="-mr-1.5 -ml-4 [--card:transparent] [--primary:#fff] [--ring:#fff]">
           {curve}
         </div>
       )}

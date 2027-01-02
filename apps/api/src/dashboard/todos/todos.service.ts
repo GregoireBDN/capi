@@ -9,6 +9,7 @@ import { ownModuleStates } from '#/database/request-scope/module-switches'
 import { transactionsTable } from '#/database/schema'
 import { keepRepaymentsToLink, repaymentsToLinkCount } from '#/owed'
 import { OwedService } from '#/owed/owed.service'
+import { DividendProposalsService } from '#/positions'
 import { RecurringService } from '#/recurring'
 import { inCaptureInbox } from '#/transactions'
 import { DashboardService } from '../dashboard.service'
@@ -35,6 +36,7 @@ export class TodosService {
     private readonly dashboard: DashboardService,
     private readonly owed: OwedService,
     private readonly recurring: RecurringService,
+    private readonly dividends: DividendProposalsService,
   ) {}
 
   async todos(now: Date = new Date()): Promise<TodosDto> {
@@ -44,13 +46,14 @@ export class TodosService {
   /** Everything to do, as the app shows it: reads the user's own text. */
   private async list(now: Date): Promise<TodoList> {
     const { modules, ...facts } = await this.facts(now)
-    const [repayments, recurring] = await Promise.all([
+    const [repayments, recurring, dividends] = await Promise.all([
       modules['shared-expenses']
         ? this.owed.repaymentSuggestions(now)
         : Promise.resolve([]),
       modules.subscriptions
         ? this.recurring.list(undefined, facts.today)
         : Promise.resolve([]),
+      modules.investments ? this.dividends.list(now) : Promise.resolve([]),
     ])
     // Kept for the reminder, whose job reads no label (#1374). A switch
     // hides (ADR 0013): with the module off, what was kept stays.
@@ -73,6 +76,7 @@ export class TodosService {
       suggestedSubscriptions: recurring.filter(
         (item) => item.status === 'suggested',
       ).length,
+      foundDividends: dividends.length,
     })
     return { today: facts.today, todos: todosShown(todos, modules) }
   }
@@ -80,7 +84,7 @@ export class TodosService {
   /**
    * The same list for the reminders (#724), which run in a job: without
    * what needs the user's own text, which a job never reads (#749, #1368).
-   * The subscriptions' to-dos have no reminder here. A repayment is found by
+   * The subscriptions' and the dividends' to-dos have no reminder here. A repayment is found by
    * its bank label: for a user whose text is encrypted, the job counts the
    * transfers their last reading of « À faire » kept and that are still to
    * link (#1374), so one that came since waits for their next visit.
@@ -94,6 +98,7 @@ export class TodosService {
         : [],
       renewals: [],
       suggestedSubscriptions: 0,
+      foundDividends: 0,
     })
     return { today: facts.today, todos: todosShown(todos, modules) }
   }

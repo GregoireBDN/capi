@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import { and, eq, inArray, max, sql } from 'drizzle-orm'
-import { addDays, parisToday } from '#/common/calendar'
+import { addDays, oneYearBefore, parisToday } from '#/common/calendar'
 import { HOUR_MS, MINUTE_MS } from '#/common/durations'
 import { TimerJob } from '#/common/jobs/timer-job'
 import { fitsNumeric } from '#/common/decimal'
@@ -18,6 +18,7 @@ import {
   securityIdsOf,
 } from '../positions.repository'
 import { statementOn } from '../valuation'
+import { heldSince, saveAnnounced } from './announced-dividends'
 import {
   type ClosingPrice,
   SECURITY_PRICE_SOURCE,
@@ -33,6 +34,11 @@ const FIRST_HOUR = 6
 const PRICE_INTEGER_DIGITS = 26
 const PRICE_SCALE = 12
 
+/** A security's dividends are read again after this many days. */
+const DIVIDENDS_EVERY_DAYS = 7
+/** Calls a day the prices leave to the dividends while some are due. */
+const DIVIDEND_CALLS = 4
+
 interface HeldSecurity {
   id: string
   isin: string
@@ -46,7 +52,9 @@ interface HeldSecurity {
  * whose price is older than the last weekday is asked for, the oldest price
  * first, once a day at most and within the source's daily calls: a security
  * just added gets its price within the hour. A failure stops the run and
- * keeps the last prices. Only an ISIN is sent; logs carry counts only.
+ * keeps the last prices. Then, with the calls left (`DIVIDEND_CALLS` kept for
+ * them), what each security held in the past year paid (#1658), once a week.
+ * Only an ISIN or its ticker is sent; logs carry counts only.
  */
 @Injectable()
 export class SecurityPricesJob extends TimerJob {
@@ -58,6 +66,8 @@ export class SecurityPricesJob extends TimerJob {
   /** Calls made on `callsOn` (UTC, when the source starts a new day). */
   private calls = 0
   private callsOn = ''
+  /** The day each security's dividends were last asked for (Paris). */
+  private readonly dividendsOn = new Map<string, string>()
 
   constructor(
     @Inject(DatabaseService) private readonly database: DatabaseService,
@@ -81,8 +91,18 @@ export class SecurityPricesJob extends TimerJob {
         .filter((s) => (s.pricedOn ?? '') < lastWeekday(today))
         .filter((s) => !this.asked.has(s.id))
         .sort((a, b) => ((a.pricedOn ?? '') < (b.pricedOn ?? '') ? -1 : 1))
-      const written = await this.priceAll(source, due, { userId, today })
+      const paying = await this.dividendsDue(userId, today)
+      const kept = Math.min(
+        DIVIDEND_CALLS,
+        paying.reduce((n, s) => n + source.provider.dividendCalls(s.isin), 0),
+      )
+      const { written, stopped } = await this.priceAll(source, due, {
+        userId,
+        today,
+        maxCalls: source.provider.dailyCalls - kept,
+      })
       if (written > 0) this.logger.log(`Security prices: ${written} written`)
+      if (!stopped) await this.readDividends(source, paying, { userId, today })
       return written
     })
   }
@@ -149,11 +169,15 @@ export class SecurityPricesJob extends TimerJob {
   private async priceAll(
     { provider }: SecurityPriceSource,
     due: readonly HeldSecurity[],
-    { userId, today }: { userId: string; today: string },
-  ): Promise<number> {
+    {
+      userId,
+      today,
+      maxCalls,
+    }: { userId: string; today: string; maxCalls: number },
+  ): Promise<{ written: number; stopped: boolean }> {
     let written = 0
     for (const security of due) {
-      if (this.calls >= provider.dailyCalls) break
+      if (this.calls >= maxCalls) break
       this.calls++
       this.asked.add(security.id)
       try {
@@ -166,15 +190,60 @@ export class SecurityPricesJob extends TimerJob {
       } catch (error) {
         if (!(error instanceof SecurityPriceError)) throw error
         // Out of reach for now: asked again at the next run.
-        if (error.reason === 'timeout' || error.reason === 'network')
-          this.asked.delete(security.id)
+        if (isPassing(error)) this.asked.delete(security.id)
         this.logger.warn(
           `Security prices stopped (${error.reason}); keeping the last known prices`,
         )
+        return { written, stopped: true }
+      }
+    }
+    return { written, stopped: false }
+  }
+
+  /** Whose dividends were not read this week, the longest ago first. */
+  private async dividendsDue(userId: string, today: string) {
+    const held = await this.database.asOwner(userId, () =>
+      heldSince(this.database.db, oneYearBefore(today)),
+    )
+    const before = addDays(today, 1 - DIVIDENDS_EVERY_DAYS)
+    const readOn = (id: string) => this.dividendsOn.get(id) ?? ''
+    return held
+      .filter(({ id }) => readOn(id) < before)
+      .sort((a, b) => readOn(a.id).localeCompare(readOn(b.id)))
+  }
+
+  private async readDividends(
+    { provider }: SecurityPriceSource,
+    due: readonly { id: string; isin: string }[],
+    { userId, today }: { userId: string; today: string },
+  ): Promise<void> {
+    let written = 0
+    for (const { id, isin } of due) {
+      const calls = provider.dividendCalls(isin)
+      if (this.calls + calls > provider.dailyCalls) break
+      this.calls += calls
+      try {
+        const paid = await provider.dividends(isin, oneYearBefore(today))
+        this.dividendsOn.set(id, today)
+        written += await this.database.asOwner(userId, () =>
+          saveAnnounced(this.database.db, {
+            securityId: id,
+            announced: paid,
+            today,
+          }),
+        )
+      } catch (error) {
+        if (!(error instanceof SecurityPriceError)) throw error
+        // One that answers badly does not hold the others back every hour;
+        // a refusal of the source ends the day.
+        if (error.reason === 'http' || error.reason === 'malformed')
+          this.dividendsOn.set(id, today)
+        else if (!isPassing(error)) this.calls = provider.dailyCalls
+        this.logger.warn(`Announced dividends stopped (${error.reason})`)
         break
       }
     }
-    return written
+    if (written > 0) this.logger.log(`Announced dividends: ${written} written`)
   }
 
   /** Writes a close, never over another price of its day (ADR 0006 § 1). */
@@ -191,13 +260,17 @@ export class SecurityPricesJob extends TimerJob {
         .onConflictDoNothing({ target: [p.userId, p.securityId, p.day] })
         .returning({ id: p.id })
       if (rows.length === 0) return false
-      for (const accountId of await accountsHolding(tx, securityId)) {
+      for (const accountId of await accountsHolding(tx, [securityId])) {
         await revalue(tx, accountId, close.day, today)
       }
       return true
     })
   }
 }
+
+/** Out of reach for a moment, not refused. */
+const isPassing = ({ reason }: SecurityPriceError) =>
+  reason === 'timeout' || reason === 'network'
 
 function writable({ day, priceEur }: ClosingPrice, today: string): boolean {
   return (

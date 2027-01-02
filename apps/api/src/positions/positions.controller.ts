@@ -36,6 +36,7 @@ import {
   PutStatementDto,
   SecurityDto,
   SetCashDto,
+  SetPricesDto,
   SetSecurityPriceDto,
   TradeDto,
   UpsertLineDto,
@@ -43,6 +44,7 @@ import {
 import { StatementPreviewDto } from './dto/statement-preview.dto'
 import { isValidIsin, normalizeIsin } from './isin'
 import { PositionsService } from './positions.service'
+import { ManualPricesService } from './prices/manual-prices.service'
 import { ThrottlePerAccount } from '#/common/throttle/throttle-per-account.decorator'
 import { ACCOUNT_LIMITS } from '#/throttle.config'
 
@@ -80,6 +82,7 @@ const ISIN_PARAM = {
 export class PositionsController {
   constructor(
     @Inject(PositionsService) private readonly positions: PositionsService,
+    @Inject(ManualPricesService) private readonly prices: ManualPricesService,
   ) {}
 
   @Get()
@@ -237,6 +240,26 @@ export class PositionsController {
   ): Promise<PositionsDto> {
     return this.positions.setCash(id, dto)
   }
+
+  @Put('prices')
+  @TokenAccess('none')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Set the manual prices of several lines, as of today',
+    description:
+      'In euros, exact; all of them or none. Every account holding one gets its values computed again. Session only.',
+  })
+  @ApiParam(ID_PARAM)
+  @ApiBody({ type: SetPricesDto })
+  @ApiNoContentResponse()
+  @ApiBadRequestResponse({ description: 'Invalid or repeated price.' })
+  @ApiNotFoundResponse({ description: 'Unknown account, or no such line.' })
+  async setPrices(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SetPricesDto,
+  ): Promise<void> {
+    await this.prices.setPrices(id, dto)
+  }
 }
 
 @ApiTags('Positions')
@@ -249,6 +272,7 @@ export class PositionsController {
 export class SecuritiesController {
   constructor(
     @Inject(PositionsService) private readonly positions: PositionsService,
+    @Inject(ManualPricesService) private readonly prices: ManualPricesService,
   ) {}
 
   @Get()
@@ -277,6 +301,6 @@ export class SecuritiesController {
     @Param('day', ParseCalendarDatePipe) day: string,
     @Body() dto: SetSecurityPriceDto,
   ): Promise<void> {
-    await this.positions.setPrice(isin, day, dto.priceEur)
+    await this.prices.setPrice({ isin, day, priceEur: dto.priceEur })
   }
 }

@@ -16,12 +16,13 @@ The owner's choice (2026-12-31, « fait sur place »): a white card per task tha
 
 | Task                              | On the card                                                            |
 | --------------------------------- | ---------------------------------------------------------------------- |
-| Mes soldes, Mes placements        | The amount is typed, « Enregistrer »                                   |
+| Mes soldes, Mes placements        | The amount is typed, « Enregistrer »; a PEA's prices in turn (#1990)   |
 | Relevé de la banque               | « Choisir le relevé » (on a computer a file can be dropped), the guide |
 | Opérations à classer              | The three likeliest categories, and « Autre » for all of them          |
 | Paiements notés                   | The same; a card seen for the first time is asked its account          |
 | Remboursement trouvé              | « C’est remboursé », undone from its toast                             |
 | Renouveler … ?, Abonnement trouvé | « Garder » / « Résilier », « Oui » / « Non »                           |
+| Dividende trouvé (#1658)          | « Reçu » opens its panel filled in, « Pas reçu »                       |
 | Renouveler (a bank)               | Off to the bank's page                                                 |
 | Clôturer novembre, Budget         | What the month left; the page opens, since it says what is missing     |
 

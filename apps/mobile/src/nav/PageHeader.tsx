@@ -30,6 +30,7 @@ import {
 export function PageHeader({
   title,
   subtitle,
+  words,
   main,
   group,
   icon,
@@ -41,6 +42,8 @@ export function PageHeader({
 }: {
   title: string
   subtitle?: string
+  /** Said folded too by a page with its own picture: a person's. */
+  words?: string
   /** Its main action: a round key at the title's end. */
   main?: PageMain
   /**
@@ -78,7 +81,7 @@ export function PageHeader({
       subtitle={subtitle}
       // A page with its own picture says it there (the home's calendar
       // leaf: the owner, 2026-12-27, « pas besoin du dimanche »).
-      words={picture ? undefined : subtitle}
+      words={picture ? words : subtitle}
       group={group}
       back={back}
       noFigure={noFigure}

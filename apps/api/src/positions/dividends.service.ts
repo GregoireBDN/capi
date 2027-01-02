@@ -10,11 +10,13 @@ import { AccountsService } from '#/accounts'
 import { DatabaseService } from '#/database/database.service'
 import type * as schema from '#/database/schema'
 import {
+  announcedDividendsTable,
   dividendsTable,
   securitiesTable,
   securityLabelsTable,
 } from '#/database/schema'
 import { nameSecurity } from './positions.repository'
+import { takesPositions } from './valuation'
 import type {
   DividendDto,
   DividendsDto,
@@ -26,11 +28,13 @@ type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 type Executor = Db | Tx
 
-const DIVIDENDS_ONLY_MESSAGE = 'Only a compte-titres records dividends'
+export const DIVIDENDS_ONLY_MESSAGE =
+  'Only a PEA or a compte-titres records dividends'
 
 /**
- * A compte-titres' dividends (#414): typed by the owner, shown on its page
- * as information. They change neither its value (the cash they brought is in
+ * The dividends of a compte-titres (#414) or a PEA (#1658): typed by the
+ * owner, or proposed by Capi and confirmed by them, shown on the account's
+ * page as information. They change neither its value (the cash they brought is in
  * its statements) nor what was invested, and no tax is computed. Never
  * logged: they are amounts.
  */
@@ -47,7 +51,7 @@ export class DividendsService {
 
   async list(accountId: string, now: Date = new Date()): Promise<DividendsDto> {
     const account = await this.accounts.findOne(accountId, this.db)
-    if (account.type !== 'securities') {
+    if (!takesPositions(account)) {
       throw new BadRequestException(DIVIDENDS_ONLY_MESSAGE)
     }
     return this.read(this.db, accountId, parisToday(now))
@@ -60,12 +64,23 @@ export class DividendsService {
   ): Promise<DividendsDto> {
     return this.db.transaction(async (tx) => {
       const today = await this.writable(tx, accountId, dto, now)
-      await tx.insert(dividendsTable).values({
-        accountId,
-        paidOn: dto.paidOn,
-        amountCents: dto.amountCents,
-        securityId: await securityId(tx, dto.isin),
-      })
+      const { announcedId } = dto
+      const d = dividendsTable
+      await tx
+        .insert(d)
+        .values({
+          accountId,
+          paidOn: dto.paidOn,
+          amountCents: dto.amountCents,
+          securityId: announcedId
+            ? await announcedSecurityId(tx, announcedId)
+            : await securityId(tx, dto.isin),
+          announcedId,
+        })
+        // Confirmed twice (a lost answer sent again): written once.
+        .onConflictDoNothing({
+          target: [d.userId, d.accountId, d.announcedId],
+        })
       return this.read(tx, accountId, today)
     })
   }
@@ -135,7 +150,7 @@ export class DividendsService {
 
   private async writableAccount(tx: Executor, accountId: string) {
     const account = await this.accounts.findOne(accountId, tx)
-    if (account.type !== 'securities') {
+    if (!takesPositions(account)) {
       throw new BadRequestException(DIVIDENDS_ONLY_MESSAGE)
     }
     if (account.archivedAt) {
@@ -183,6 +198,20 @@ export class DividendsService {
 
 function sum(dividends: readonly { amountCents: number }[]): number {
   return dividends.reduce((total, d) => total + d.amountCents, 0)
+}
+
+/** What paid a dividend Capi proposed (#1658): one of the user's own. */
+async function announcedSecurityId(
+  executor: Executor,
+  announcedId: string,
+): Promise<string> {
+  const a = announcedDividendsTable
+  const [announced] = await executor
+    .select({ securityId: a.securityId })
+    .from(a)
+    .where(eq(a.id, announcedId))
+  if (!announced) throw new NotFoundException('Announced dividend not found')
+  return announced.securityId
 }
 
 /**

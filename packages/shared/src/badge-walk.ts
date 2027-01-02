@@ -31,3 +31,15 @@ export function badgeSpot(places: number): BadgeSpot {
     seen: away === 1 ? 'always' : away === 2 ? 'wide' : 'never',
   }
 }
+
+/**
+ * Whether the key of a walk saves here (the last, or all the others typed) or
+ * goes on to the next one. One passed over is left as it was.
+ */
+export const walkSaves = (
+  ids: readonly string[],
+  done: ReadonlySet<string>,
+  current: number,
+): boolean =>
+  current >= ids.length - 1 ||
+  ids.every((id, at) => at === current || done.has(id))

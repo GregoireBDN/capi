@@ -46,7 +46,11 @@ function AccountLine({
         className="gap-2 @min-[400px]:gap-3"
         leading={
           // Left out on the narrowest cards.
-          <IconDisc className="hidden @[12rem]:grid">
+          <IconDisc
+            color="var(--chart-4)"
+            tone="tint"
+            className="hidden @[12rem]:grid"
+          >
             {SOURCE_ICONS[account.source ?? 'manual']}
           </IconDisc>
         }

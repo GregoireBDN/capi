@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { PageActionsSlotProvider, PageEndSlot } from '#/components/app-shell'
 import type { ReactNode } from 'react'
@@ -578,6 +584,32 @@ describe('AccountDetailPage', () => {
     )
   })
 
+  it('types every price at once, unless they all come by themselves (#1990)', async () => {
+    api.positionsControllerGet.mockImplementation(() => ok(positions))
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(
+      await screen.findByRole('button', { name: 'Mettre à jour les prix' }),
+    )
+    expect(
+      await screen.findByRole('dialog', { name: 'Mettre à jour les prix' }),
+    ).toBeInTheDocument()
+    cleanup()
+
+    const lines = positions.lines.map((line) => ({
+      ...line,
+      priceSource: 'provider' as const,
+    }))
+    api.positionsControllerGet.mockImplementation(() =>
+      ok({ ...positions, lines }),
+    )
+    renderPage()
+    await screen.findByRole('button', { name: /^ETF Monde \(test\)/ })
+    expect(
+      screen.queryByRole('button', { name: 'Mettre à jour les prix' }),
+    ).toBeNull()
+  })
+
   it('shows a compte-titres’ lines, dividends and tax note, no PEA rule (#414)', async () => {
     const dividends: DividendsDto = {
       accountId: ACCOUNT_ID,
@@ -777,7 +809,11 @@ describe('AccountDetailPage', () => {
     )
   })
 
-  it('warns about an old value and says where the contributions come from', async () => {
+  it('says an old value in a few words, which open its panel (#1990)', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    api.accountsControllerFindOne.mockImplementation(() =>
+      ok(account({ type: 'life_insurance' })),
+    )
     api.accountSnapshotsControllerPerformance.mockImplementation(() =>
       ok(
         performance({
@@ -792,10 +828,10 @@ describe('AccountDetailPage', () => {
     )
     renderPage()
 
-    const alert = await screen.findByRole('alert')
-    expect(text(alert.textContent)).toContain(
-      'Valeur du 6 août 2026, il y a 92 jours',
+    await user.click(
+      await screen.findByRole('button', { name: 'Valeur à mettre à jour' }),
     )
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
   })
 
   it.each(['brokerage', 'securities'] as const)(

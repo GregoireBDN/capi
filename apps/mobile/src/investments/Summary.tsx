@@ -2,12 +2,10 @@ import { formatSignedRate } from '@capi/shared/accounts'
 import { investedSourceText, takesInvestedBase } from '@capi/shared/invested'
 import { formatCents, formatWholeEuros } from '@capi/shared/money'
 import { formatShortDay } from '@capi/shared/period'
-import { valueAgeText } from '@capi/shared/positions'
 import { PiggyBank, TrendingUp } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import type { AccountDto, AccountPerformanceDto } from '#/api/types.gen'
-import { Warnings } from '#/crypto/AccountSummary'
 import { gainColor, Words } from '#/crypto/AssetCard'
 import { useTheme } from '#/lib/theme'
 import { BigFigure } from '#/ui/BigFigure'
@@ -71,11 +69,6 @@ export function InvestmentValue({
             de résultat
           </T>
         </View>
-      )}
-      {performance.stale && valueDate && (
-        <Warnings
-          lines={[valueAgeText(valueDate, performance.daysSinceLatest ?? 0)]}
-        />
       )}
     </BigFigure>
   )

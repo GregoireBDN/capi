@@ -13,6 +13,10 @@ const api = vi.hoisted(() => ({
   captureControllerConfirm: vi.fn(),
   categoriesControllerList: vi.fn(),
   dashboardControllerOverview: vi.fn(),
+  dividendProposalsControllerList: vi.fn(),
+  dividendProposalsControllerRefuse: vi.fn(),
+  dividendProposalsControllerTakeBack: vi.fn(),
+  dividendsControllerCreate: vi.fn(),
   monthCloseControllerGet: vi.fn(),
   recurringControllerConfirm: vi.fn(),
   recurringControllerList: vi.fn(),
@@ -101,6 +105,20 @@ const subscription = (id: string, name: string) => ({
   termMonths: null,
   nextExpectedDate: '2026-12-07',
   lastSeenDate: '2026-11-07',
+})
+
+const dividend = (announcedId: string, securityName: string) => ({
+  announcedId,
+  accountId: 'pea',
+  accountName: 'PEA',
+  isin: 'ZZ00MSCIWD03',
+  securityName,
+  exDay: '2026-12-01',
+  paidOn: '2026-12-03',
+  quantity: '3',
+  amountPerShare: '5.5',
+  currency: 'EUR',
+  amountCents: 1_650,
 })
 
 /** The API as it stands: what is done leaves its lists. */
@@ -250,6 +268,66 @@ describe('« À faire », step by step (#1868)', () => {
       expect(screen.getByText('Fini pour aujourd’hui')).toBeVisible()
       await user.click(step(/^Relevé de la banque/))
       expect(await card('Relevé de la banque')).toBeVisible()
+    })
+
+    it('confirms a dividend found in its filled panel, corrected after tax (#1658)', async () => {
+      let found = [dividend('d1', 'Titre Un'), dividend('d2', 'Titre Deux')]
+      todos = [{ kind: 'dividends', count: 2 }]
+      const answered = (id: string) => {
+        found = found.filter(({ announcedId }) => announcedId !== id)
+        return ok({ dividends: [] })()
+      }
+      api.dividendProposalsControllerList.mockImplementation(() => ok(found)())
+      api.dividendsControllerCreate.mockImplementation(
+        ({ body }: { body: { announcedId: string } }) =>
+          answered(body.announcedId),
+      )
+      api.dividendProposalsControllerRefuse.mockImplementation(
+        ({ path }: { path: { announcedId: string } }) =>
+          answered(path.announcedId),
+      )
+      const user = show('phone')
+      const shown = await card('Dividendes trouvés')
+      expect(await within(shown).findByText('Titre Un')).toBeInTheDocument()
+      expect(shown.textContent).toMatch(/Dividende du 3 déc\..*16,50\s€/u)
+      expect(shown.textContent).toMatch(/Avant impôt3 × 5,50\s€/u)
+      await user.click(within(shown).getByRole('button', { name: 'Reçu' }))
+      const panel = await screen.findByRole('dialog')
+      const amount = within(panel).getByLabelText('Montant net')
+      expect(amount).toHaveValue('16,50')
+      await user.clear(amount)
+      await user.type(amount, '11,55')
+      await user.click(
+        within(panel).getByRole('button', { name: 'Enregistrer' }),
+      )
+      await waitFor(() =>
+        expect(api.dividendsControllerCreate).toHaveBeenCalledWith(
+          expect.objectContaining({
+            path: { id: 'pea' },
+            body: {
+              paidOn: '2026-12-03',
+              amountCents: 1_155,
+              announcedId: 'd1',
+            },
+          }),
+        ),
+      )
+      const next = await screen.findByText('Titre Deux')
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+      )
+      await user.click(
+        within(next.closest('section')!).getByRole('button', {
+          name: 'Pas reçu',
+        }),
+      )
+      await waitFor(() =>
+        expect(api.dividendProposalsControllerRefuse).toHaveBeenCalledWith(
+          expect.objectContaining({
+            path: { id: 'pea', announcedId: 'd2' },
+          }),
+        ),
+      )
     })
 
     it('says when everything is up to date', async () => {

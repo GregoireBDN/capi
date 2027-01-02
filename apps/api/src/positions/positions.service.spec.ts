@@ -20,6 +20,7 @@ import { InvestmentsService } from '#/investments/investments.service'
 import { DividendsService } from './dividends.service'
 import type { PutStatementDto } from './dto/positions.dto'
 import { PositionsService } from './positions.service'
+import { ManualPricesService } from './prices/manual-prices.service'
 
 /**
  * A PEA's lines against the test database (ADR 0006, #413): the database
@@ -74,6 +75,7 @@ describe.skipIf(!process.env.DATABASE_URL)('positions (database)', () => {
   interface Fixture {
     tx: Tx
     positions: PositionsService
+    prices: ManualPricesService
     investments: InvestmentsService
     dividends: DividendsService
     account: (type?: AccountType) => Promise<string>
@@ -91,6 +93,7 @@ describe.skipIf(!process.env.DATABASE_URL)('positions (database)', () => {
         await fn({
           tx,
           positions: new PositionsService(database, accounts),
+          prices: new ManualPricesService(database, accounts),
           investments: new InvestmentsService(database, accounts),
           dividends: new DividendsService(database, accounts),
           account: async (type = 'brokerage') => {
@@ -342,7 +345,7 @@ describe.skipIf(!process.env.DATABASE_URL)('positions (database)', () => {
     })
 
     it('values a line without a price nowhere, then from its manual price', async () => {
-      await inRollback(async ({ positions, account, values }) => {
+      await inRollback(async ({ positions, prices, account, values }) => {
         const pea = await account()
         await positions.putStatement(
           pea,
@@ -362,7 +365,10 @@ describe.skipIf(!process.env.DATABASE_URL)('positions (database)', () => {
           NOW,
         )
         expect(await values(pea)).toEqual([])
-        await positions.setPrice(WORLD, '2026-11-03', '50.25', NOW)
+        await prices.setPrice(
+          { isin: WORLD, day: '2026-11-03', priceEur: '50.25' },
+          NOW,
+        )
         expect(await values(pea)).toEqual([
           { date: '2026-11-03', valueCents: 10_050, source: 'computed' },
         ])
@@ -409,6 +415,44 @@ describe.skipIf(!process.env.DATABASE_URL)('positions (database)', () => {
         const worth = { date: '2026-11-05', valueCents: 153_100 }
         expect(await values(pea)).toEqual([{ ...worth, source: 'computed' }])
         expect(await values(other)).toEqual([{ ...worth, source: 'computed' }])
+      })
+    })
+
+    it('types several prices at once, all of them or none (#1990)', async () => {
+      await inRollback(async ({ positions, prices, account, values }) => {
+        const pea = await account()
+        const other = await account('securities')
+        await positions.putStatement(pea, '2026-10-31', october, 'mcp', NOW)
+        const line = { name: 'ETF Monde fictif', quantity: '2' }
+        await positions.upsertLine(other, WORLD, line, NOW)
+        const before = [await values(pea), await values(other)]
+        const world = { isin: WORLD, priceEur: '120' }
+        const unheld = { isin: EMERGING, priceEur: '30' }
+
+        // The second is not held there: the first is not kept either.
+        await expect(
+          prices.setPrices(other, { prices: [world, unheld] }, NOW),
+        ).rejects.toThrow(NotFoundException)
+        await expect(
+          prices.setPrices(pea, { prices: [world, world] }, NOW),
+        ).rejects.toThrow(BadRequestException)
+        expect([await values(pea), await values(other)]).toEqual(before)
+
+        await prices.setPrices(pea, { prices: [world] }, NOW)
+        const saved = await positions.get(pea, NOW)
+        const today = { priceDay: '2026-11-05', priceSource: 'manual' }
+        expect(saved.lines).toMatchObject([
+          { isin: WORLD, priceEur: '120', ...today },
+          // Left alone: its price stays the statement's.
+          { isin: EMERGING, priceDay: '2026-10-31', priceSource: 'statement' },
+        ])
+        // 10 × 120 + 3.5 × 21.005 + 100 of cash, and the other account too.
+        expect((await values(pea)).at(-1)).toEqual({
+          date: '2026-11-05',
+          valueCents: 137_352,
+          source: 'computed',
+        })
+        expect((await values(other)).at(-1)?.valueCents).toBe(24_000)
       })
     })
 
@@ -574,9 +618,9 @@ describe.skipIf(!process.env.DATABASE_URL)('positions (database)', () => {
       )
     })
 
-    it('keeps dividends on a compte-titres only, amounts positive', async () => {
+    it('keeps dividends on a PEA and a compte-titres only, amounts positive', async () => {
       await inRollback(async ({ tx, account }) => {
-        const pea = await account()
+        const savings = await account('savings')
         const cto = await account('securities')
         const dividend = (accountId: string, amountCents = 1_234) => ({
           accountId,
@@ -584,7 +628,7 @@ describe.skipIf(!process.env.DATABASE_URL)('positions (database)', () => {
           amountCents,
         })
         await refused(tx, 'dividends_account_type', (nested) =>
-          nested.insert(dividendsTable).values(dividend(pea)),
+          nested.insert(dividendsTable).values(dividend(savings)),
         )
         await refused(tx, 'dividends_amount_positive', (nested) =>
           nested.insert(dividendsTable).values(dividend(cto, 0)),
@@ -596,7 +640,7 @@ describe.skipIf(!process.env.DATABASE_URL)('positions (database)', () => {
         await refused(tx, 'dividends_account_type', (nested) =>
           nested
             .update(dividendsTable)
-            .set({ accountId: pea })
+            .set({ accountId: savings })
             .where(eq(dividendsTable.id, kept.id)),
         )
       })
@@ -653,9 +697,9 @@ describe.skipIf(!process.env.DATABASE_URL)('positions (database)', () => {
       })
     })
 
-    it('refuses a dividend in the future, of an unknown security, or not on a compte-titres', async () => {
+    it('refuses a dividend in the future, of an unknown security, or not on an account with titles', async () => {
       await inRollback(async ({ tx, dividends, account }) => {
-        const pea = await account()
+        const savings = await account('savings')
         const cto = await account('securities')
         await expect(
           dividends.create(cto, { paidOn: '2026-11-06', amountCents: 1 }, NOW),
@@ -667,7 +711,7 @@ describe.skipIf(!process.env.DATABASE_URL)('positions (database)', () => {
             NOW,
           ),
         ).rejects.toThrow('Unknown security')
-        await expect(dividends.list(pea, NOW)).rejects.toThrow(
+        await expect(dividends.list(savings, NOW)).rejects.toThrow(
           BadRequestException,
         )
         await tx

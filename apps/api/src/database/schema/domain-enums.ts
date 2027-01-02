@@ -160,7 +160,7 @@ export const ESTIMATED_ACCOUNT_TYPES = [
  * Account types that hold security positions (ADR 0006, #413): their lines
  * by ISIN, their value computed from the priced lines. A PEA and a
  * compte-titres (#414), whose lines work alike; only a PEA has a ceiling and
- * a 5-year date, only a compte-titres records its dividends.
+ * a 5-year date. Both record their dividends (#1658).
  */
 export const POSITION_ACCOUNT_TYPES = [
   'brokerage',

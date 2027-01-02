@@ -1,6 +1,8 @@
 import type { AccountDto, AccountPerformanceDto } from '#/api/types.gen'
 import { InvestmentFacts, InvestmentSummary } from '#/components/account-core'
-import { PeaFacts, SecuritiesFacts } from '#/components/positions'
+import { PeaFacts, DividendsFact } from '#/components/positions'
+import { DueNote } from './DueNote'
+import { holdsTitles } from '@capi/shared/accounts'
 import { formatShortDay } from '@capi/shared/period'
 
 /**
@@ -13,21 +15,30 @@ export function InvestmentTop({
   performance,
   writable,
   today,
+  onUpdate,
   onEditInvested,
 }: {
   account: AccountDto
   performance: AccountPerformanceDto
   writable: boolean
   today: string
+  /** What the page's round key does: an old value opens it too. */
+  onUpdate?: () => void
   onEditInvested: () => void
 }) {
+  const due = performance.stale && (
+    <DueNote type={account.type} onUpdate={onUpdate} />
+  )
   if (account.type === 'crypto') {
     return (
-      <InvestmentSummary
-        account={account}
-        performance={performance}
-        writable={writable}
-      />
+      <>
+        {due}
+        <InvestmentSummary
+          account={account}
+          performance={performance}
+          writable={writable}
+        />
+      </>
     )
   }
   return (
@@ -36,12 +47,13 @@ export function InvestmentTop({
       performance={performance}
       writable={writable}
       // The day in the title, nothing under it (#413, the owner: less
-      // text); an old value has its own warning above.
+      // text); an old value has its own bubble.
       asOf={
         performance.valueDate
           ? `au ${formatShortDay(performance.valueDate, today.slice(0, 4))}`
           : undefined
       }
+      due={due}
       onEditInvested={onEditInvested}
     >
       {account.type === 'brokerage' && (
@@ -52,8 +64,11 @@ export function InvestmentTop({
           writable={writable}
         />
       )}
-      {account.type === 'securities' && (
-        <SecuritiesFacts accountId={account.id} />
+      {holdsTitles(account.type) && (
+        <DividendsFact
+          accountId={account.id}
+          quiet={account.type === 'brokerage'}
+        />
       )}
     </InvestmentFacts>
   )

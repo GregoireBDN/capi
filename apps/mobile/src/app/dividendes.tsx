@@ -8,21 +8,37 @@ import type { AccountDto, DividendDto, DividendsDto } from '#/api/types.gen'
 import { DividendForm } from '#/investments/DividendForm'
 import type { DividendLine } from '#/investments/DividendForm'
 import { DividendList } from '#/investments/DividendsPanel'
+import { FoundDividend } from '#/investments/FoundDividend'
 import { dividendsQuery, positionsQuery } from '#/investments/queries'
 import { LoadError } from '#/ui/LoadError'
 import { PanelPages } from '#/ui/PanelPages'
 import { Sheet } from '#/ui/Sheet'
 
 /**
- * A compte-titres' dividends (#414), one half panel on `?account=`: their
+ * A PEA's or a compte-titres' dividends (#414), one half panel on `?account=`: their
  * list, whose rows and « Ajouter » turn to the form, a page of the same
- * panel; `&ajout=1` opens a new one straight away.
+ * panel; `&ajout=1` opens a new one straight away,
+ * `&trouve=` one Capi found (#1658).
  */
 export default function Dividends() {
-  const params = useLocalSearchParams<{ account: string; ajout?: string }>()
-  const account = useQuery(accountQuery(params.account))
-  const dividends = useQuery(dividendsQuery(params.account))
-  const positions = useQuery(positionsQuery(params.account))
+  const params = useLocalSearchParams<{
+    account: string
+    ajout?: string
+    trouve?: string
+  }>()
+  if (params.trouve)
+    return (
+      <Sheet>
+        <FoundDividend accountId={params.account} announcedId={params.trouve} />
+      </Sheet>
+    )
+  return <Typed accountId={params.account} add={params.ajout === '1'} />
+}
+
+function Typed({ accountId, add }: { accountId: string; add: boolean }) {
+  const account = useQuery(accountQuery(accountId))
+  const dividends = useQuery(dividendsQuery(accountId))
+  const positions = useQuery(positionsQuery(accountId))
   const failed = account.isError
     ? account
     : dividends.isError
@@ -35,7 +51,7 @@ export default function Dividends() {
           account={account.data}
           data={dividends.data}
           lines={positions.data?.lines ?? []}
-          add={params.ajout === '1'}
+          add={add}
         />
       ) : (
         failed && (

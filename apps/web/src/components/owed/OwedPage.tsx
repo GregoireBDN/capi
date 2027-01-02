@@ -1,12 +1,19 @@
 import { Button, EmptyState, Skeleton } from '@capi/ui'
 import { personLines } from '@capi/shared/owed'
 import { useQuery } from '@tanstack/react-query'
-import { CheckIcon, ReceiptTextIcon, UsersRoundIcon } from 'lucide-react'
+import { useNavigate } from '@tanstack/react-router'
+import {
+  CheckIcon,
+  ReceiptTextIcon,
+  UsersIcon,
+  UsersRoundIcon,
+} from 'lucide-react'
 import { useState } from 'react'
 import type { OwedSummaryDto } from '#/api/types.gen'
-import { PageHeader, PageTile } from '#/components/app-shell'
+import { menuPageLead, PageHeader } from '#/components/app-shell'
 import { SectionTitle } from '#/components/shared'
 import { LoadError } from '#/components/errors'
+import { ROUTES } from '#/lib/routes'
 import { LinkRequestCard } from './LinkSheets'
 import { PersonCard } from './PersonCard'
 import { PaidForMeEditor } from './paid-for-me-slot'
@@ -23,17 +30,24 @@ import { owedSummaryQuery } from './queries'
 export function OwedPage() {
   const summary = useQuery(owedSummaryQuery)
   const [adding, setAdding] = useState(false)
+  const navigate = useNavigate()
 
   return (
     <div className="@container space-y-6">
       <PageHeader
         title="Remboursements"
-        // E (#1096): the Menu tile's icon on a primary tile, like Budget.
-        leading={<PageTile icon={<UsersRoundIcon />} />}
+        {...menuPageLead(<UsersRoundIcon />)}
         main={{
           label: 'Quelqu’un a payé pour moi',
           onSelect: () => setAdding(true),
         }}
+        actions={[
+          {
+            label: 'Contacts',
+            icon: <UsersIcon />,
+            onSelect: () => void navigate({ to: ROUTES.settingsContacts }),
+          },
+        ]}
       />
       {(summary.data?.linkRequests ?? []).map((request) => (
         <LinkRequestCard key={request.id} request={request} />

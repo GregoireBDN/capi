@@ -20,6 +20,7 @@ import { asSpecOwner } from '#/database/testing/spec-owner'
 import { acceptedTerms, usersTable } from '#/user/user.schema'
 import { DividendsService } from './dividends.service'
 import { PositionsService } from './positions.service'
+import { ManualPricesService } from './prices/manual-prices.service'
 
 /**
  * #821, #822 (API pentest #573): the reference data every user reads
@@ -59,6 +60,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
       positions: PositionsService
       dividends: DividendsService
       prices: CryptoPricesService
+      byHand: ManualPricesService
       account: (type?: 'brokerage' | 'securities') => Promise<string>
     }
 
@@ -82,6 +84,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
             b: other.id,
             as: (user) => setOwner(tx, user),
             positions: new PositionsService(database, accounts),
+            byHand: new ManualPricesService(database, accounts),
             dividends: new DividendsService(database, accounts),
             prices: new CryptoPricesService(database, {
               provider: null,
@@ -123,50 +126,55 @@ describe.skipIf(!process.env.DATABASE_URL)(
     })
 
     it("keeps a user's security name and prices when another user types others", async () => {
-      await inRollback(async ({ a, b, as, positions, dividends, account }) => {
-        const pea = await account()
-        await positions.putStatement(
-          pea,
-          '2026-11-01',
-          statement('ETF Monde fictif', '110'),
-          'typed',
-          NOW,
-        )
-        const cto = await account('securities')
-        await dividends.create(
-          cto,
-          { paidOn: '2026-11-02', amountCents: 500, isin: WORLD },
-          NOW,
-        )
+      await inRollback(
+        async ({ a, b, as, positions, byHand, dividends, account }) => {
+          const pea = await account()
+          await positions.putStatement(
+            pea,
+            '2026-11-01',
+            statement('ETF Monde fictif', '110'),
+            'typed',
+            NOW,
+          )
+          const cto = await account('securities')
+          await dividends.create(
+            cto,
+            { paidOn: '2026-11-02', amountCents: 500, isin: WORLD },
+            NOW,
+          )
 
-        await as(b)
-        const theirs = await account()
-        await positions.putStatement(
-          theirs,
-          '2026-11-01',
-          statement('ZZB renamed', '999999'),
-          'typed',
-          NOW,
-        )
-        await positions.setPrice(WORLD, '2026-11-03', '888888', NOW)
-        const seenByB = await positions.get(theirs, NOW)
-        expect(seenByB.lines[0]).toMatchObject({
-          name: 'ZZB renamed',
-          priceEur: '888888',
-        })
+          await as(b)
+          const theirs = await account()
+          await positions.putStatement(
+            theirs,
+            '2026-11-01',
+            statement('ZZB renamed', '999999'),
+            'typed',
+            NOW,
+          )
+          await byHand.setPrice(
+            { isin: WORLD, day: '2026-11-03', priceEur: '888888' },
+            NOW,
+          )
+          const seenByB = await positions.get(theirs, NOW)
+          expect(seenByB.lines[0]).toMatchObject({
+            name: 'ZZB renamed',
+            priceEur: '888888',
+          })
 
-        await as(a)
-        const seenByA = await positions.get(pea, NOW)
-        expect(seenByA.lines[0]).toMatchObject({
-          name: 'ETF Monde fictif',
-          priceEur: '110',
-          valueCents: 110_000,
-        })
-        const theirDividends = await dividends.list(cto, NOW)
-        expect(theirDividends.dividends[0].securityName).toBe(
-          'ETF Monde fictif',
-        )
-      })
+          await as(a)
+          const seenByA = await positions.get(pea, NOW)
+          expect(seenByA.lines[0]).toMatchObject({
+            name: 'ETF Monde fictif',
+            priceEur: '110',
+            valueCents: 110_000,
+          })
+          const theirDividends = await dividends.list(cto, NOW)
+          expect(theirDividends.dividends[0].securityName).toBe(
+            'ETF Monde fictif',
+          )
+        },
+      )
     })
 
     it('lists only the securities a user named (#822)', async () => {

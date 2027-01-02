@@ -227,13 +227,13 @@ export async function revalue(
 /** Every account holding one of these securities on or after `day`. */
 export async function accountsHolding(
   executor: Executor,
-  securityId: string,
+  securityIds: readonly string[],
 ): Promise<string[]> {
   const rows = await executor
     .selectDistinct({ accountId: st.accountId })
     .from(st)
     .innerJoin(pl, eq(pl.statementId, st.id))
-    .where(eq(pl.securityId, securityId))
+    .where(inArray(pl.securityId, [...securityIds]))
   return rows.map((row) => row.accountId)
 }
 
