@@ -3,6 +3,8 @@ import { previousDay } from '@capi/shared/days'
 import { EMPTY_CHOICES, buildCommitPayload } from '@capi/shared/import-preview'
 import { isUnrecognisedFormat } from '@capi/shared/import-errors'
 import { moduleOfAccountType } from '@capi/shared/modules'
+import { titleBody } from '@capi/shared/titles'
+import type { TitleDraft } from '@capi/shared/titles'
 import { anotherAccountName, kindTakesStatement } from '@capi/shared/welcome'
 import { isEmptyBankAccount } from '@capi/shared/welcome-worth'
 import type { WelcomeAccountKind } from '@capi/shared/welcome'
@@ -10,6 +12,7 @@ import { queryOptions } from '@tanstack/react-query'
 import { welcomeControllerSummary } from '#/api'
 import type { ImportDetailDto } from '#/api/types.gen'
 import { createAccount, saveSnapshot, updateAccount } from '#/accounts/queries'
+import { saveLine } from '#/investments/queries'
 import type { PickedFile } from '#/lib/pick-files'
 import { accountsQuery, dataOf, queryClient, refreshAll } from '#/lib/queries'
 import { refusal } from '#/lib/refusal'
@@ -133,6 +136,25 @@ export async function anotherAccount(
   )
   await refreshAll()
   return created
+}
+
+/**
+ * A PEA or a compte-titres, empty for now (#1955): no value is typed, it
+ * follows its titles. Made with its first one, never before.
+ */
+export async function titlesAccount(kind: 'brokerage' | 'securities') {
+  await moduleOnFor(kind)
+  const { id } = await createAccount({
+    name: await nextNameOf(kind),
+    type: kind,
+  })
+  return id
+}
+
+/** A share or a fund kept in it. */
+export async function keepTitle(accountId: string, draft: TitleDraft) {
+  await saveLine(accountId, draft.title.isin, titleBody(draft))
+  await refreshAll()
 }
 
 /** What reading a statement gave; `unknown`: no format Capi knows. */

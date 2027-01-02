@@ -269,6 +269,8 @@ img[data-broken] {
 }
 .welcome-blue {
   color: var(--w-on);
+  /* Around a badge on a card's top edge. */
+  --page-ring: var(--w-blue);
   --primary: var(--w-on);
   --primary-foreground: var(--w-blue);
   --foreground: var(--w-on);

@@ -1,14 +1,15 @@
 import { UploadIcon, PencilIcon, PlusIcon, RefreshCwIcon } from 'lucide-react'
 import type { AccountDto } from '#/api/types.gen'
 import type { PageMain } from '#/components/app-shell'
-import { isInvestmentType } from '@capi/shared/accounts'
+import { holdsTitles, isInvestmentType } from '@capi/shared/accounts'
 
 /**
  * An account's main action, its title's round key (the owner, 2027-01-01,
  * #1541): what updates its figure. A bank statement, an exchange's export
  * (#447), a wallet read again, a payment by meal voucher (#298), else the
  * value or the balance typed by hand. None while the empty page has its own
- * button, nor on a crypto account typed by hand, which follows its coins.
+ * button, nor on what follows what it holds: a crypto account typed by hand, a
+ * PEA or a compte-titres (#1955), whose titles are added where they are listed.
  */
 export function mainAction({
   account,
@@ -55,6 +56,7 @@ export function mainAction({
       icon: <PlusIcon aria-hidden />,
       onSelect: onPayment,
     }
+  if (holdsTitles(account.type)) return undefined
   const investment = isInvestmentType(account.type)
   if (investment ? !valued : account.balanceCents === null) return undefined
   if (investment || account.balanceOnly)

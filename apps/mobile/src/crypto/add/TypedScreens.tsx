@@ -24,7 +24,6 @@ export function TypedScreens({ flow }: { flow: AddCryptoFlow }) {
     <AmountStep
       key={coin.id}
       coin={coin}
-      place={place}
       line={lines.find(({ assetId }) => assetId === coin.id)}
       account={() => flow.account({ cryptoSource: 'manual' })}
       onDone={back}

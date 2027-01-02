@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { LegalPage } from '#/components/legal/LegalPage'
-import { TERMS } from '#/components/legal'
+import { TERMS, TERMS_CARDS } from '#/components/legal'
+import { PosterRow } from '#/components/posters'
 
 /** `/conditions` (#571): terms of use and legal notice, public. */
 export const Route = createFileRoute('/conditions')({
@@ -9,5 +10,11 @@ export const Route = createFileRoute('/conditions')({
 })
 
 function TermsPage() {
-  return <LegalPage title="Conditions" sections={TERMS} other="privacy" />
+  return (
+    <LegalPage
+      page="terms"
+      posters={<PosterRow label="L’essentiel" cards={TERMS_CARDS} />}
+      sections={TERMS}
+    />
+  )
 }

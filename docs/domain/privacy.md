@@ -28,7 +28,7 @@ Each user has a data key the server never stores in clear (ADR 0011 B1): wrapped
 
 ## GDPR (#571)
 
-The register, processors, impact assessment, breach procedure and users' rights are in [`docs/gdpr/`](../gdpr/README.md). The users read the public pages `/confidentialite` (privacy policy) and `/conditions` (terms and legal notice), linked from sign-in, sign-up and Réglages › Confidentialité; their text is in `apps/web/src/components/legal/` and changes in the same PR as the behaviour it describes (bump `LEGAL_UPDATED_ON`).
+The register, processors, impact assessment, breach procedure and users' rights are in [`docs/gdpr/`](../gdpr/README.md). The users read the public pages `/confidentialite` (privacy policy) and `/conditions` (terms and legal notice), linked from sign-in, sign-up and Réglages › Confidentialité; their text is in `apps/web/src/components/legal/` and changes in the same PR as the behaviour it describes (bump `LEGAL_UPDATED_ON`). Both pages are one design (`LegalPage`, the owner, 2027-01-01: « il faut revoir complètement cette page »): the name in small, a switch between the two, posters that slide (`components/posters`; `PRIVACY_CARDS` of Réglages on one, `terms-cards.ts` on the other), then « Tout le détail », one folded row per question with its icon. They say « tu » (a test refuses « vous »), « verrouillé » for encrypted, and « je » for the person who runs Capi; a poster never says what the whole text does not.
 
 ## The operator's database accesses (#743)
 

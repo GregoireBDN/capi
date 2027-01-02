@@ -1,7 +1,9 @@
-import { Button, SheetBar } from '@capi/ui'
+import { Button, PANEL_FIRST_ROW, SheetBar, SheetHiddenBar } from '@capi/ui'
+import { cn } from '@capi/ui/lib/utils'
 import { createContext, useContext } from 'react'
 import type { ReactNode } from 'react'
 import {
+  CardBackContext,
   FORM_SHEET_KEY,
   FormSheetBody,
   FormSheetFooter,
@@ -29,6 +31,8 @@ interface AddPageProps {
   onBack?: () => void
   /** At the end of a panel's bar (« Ouvrir » the platform's site). */
   action?: ReactNode
+  /** A `MoneyCard` says it: in a panel, no title above it. */
+  card?: boolean
   children: ReactNode
 }
 
@@ -57,6 +61,7 @@ export function AddPage({
   mark,
   onBack,
   action,
+  card,
   next,
   other,
   children,
@@ -83,9 +88,15 @@ export function AddPage({
   }
   return (
     <>
-      <PanelPage title={title} mark={mark} onBack={onBack} action={action}>
-        {children}
-      </PanelPage>
+      {card ? (
+        <PanelCard title={title} onBack={onBack}>
+          {children}
+        </PanelCard>
+      ) : (
+        <PanelPage title={title} mark={mark} onBack={onBack} action={action}>
+          {children}
+        </PanelPage>
+      )}
       {(next || other) && (
         <FormSheetFooter>
           <div className="flex gap-2 *:flex-1">{keys}</div>
@@ -113,6 +124,22 @@ function PanelPage({ title, mark, onBack, action, children }: AddPageProps) {
       />
       <FormSheetBody className="flex flex-col gap-4 space-y-0 pt-2">
         {children}
+      </FormSheetBody>
+    </>
+  )
+}
+
+/** A page that is one card, ‹ and ✕ beside its badge. */
+function PanelCard({
+  title,
+  onBack,
+  children,
+}: Pick<AddPageProps, 'title' | 'onBack' | 'children'>) {
+  return (
+    <>
+      <SheetHiddenBar title={title} />
+      <FormSheetBody className={cn(PANEL_FIRST_ROW, 'pb-2')}>
+        <CardBackContext value={{ onBack }}>{children}</CardBackContext>
       </FormSheetBody>
     </>
   )

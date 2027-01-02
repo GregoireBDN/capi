@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { coinLine, readCoinAmount } from './crypto-amount'
+import { coinDetail, coinLine, readCoinAmount } from './crypto-amount'
 
 const typed = { quantity: '', price: '', paid: '' }
 
@@ -45,4 +45,9 @@ it('keeps the note and the place a line already had', () => {
       note: 'à garder',
     }),
   ).toMatchObject({ symbol: 'BTC', location: 'Coffre', note: 'à garder' })
+})
+
+it('says what one coin is worth once it is known', () => {
+  expect(coinDetail('btc', null)).toBe('BTC')
+  expect(coinDetail('btc', '82500')).toMatch(/^1\sBTC = 82.500,00\s€$/)
 })

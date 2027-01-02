@@ -10,7 +10,6 @@ import {
   FactList,
   IconDisc,
   ItemRow,
-  Meter,
 } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { BanknoteIcon, ListPlusIcon, PencilIcon, TagIcon } from 'lucide-react'
@@ -18,10 +17,17 @@ import { useId, useState } from 'react'
 import type { PositionLineDto } from '#/api/types.gen'
 import { formatPrice, formatQuantity } from '#/components/crypto'
 import { AddPill, SectionTitle } from '#/components/shared'
+import { heldText } from '@capi/shared/holding'
 import { formatCents, formatWholeEuros } from '@capi/shared/money'
 import { formatShortDay } from '@capi/shared/period'
 import { positionsQuery } from './queries'
-import { lineColor, lineShare, linesStatus, shortName, tickerOf } from './lines'
+import {
+  lineRate,
+  lineShare,
+  linesStatus,
+  shortName,
+} from '@capi/shared/positions'
+import { TitleBadge } from './TitleBadge'
 
 function tone(cents: number) {
   return cn(
@@ -30,24 +36,10 @@ function tone(cents: number) {
   )
 }
 
-const signed = (cents: number) => `${cents > 0 ? '+' : ''}${formatCents(cents)}`
+/** Only a 320px phone leaves it out, for the name to stay whole. */
+const NARROW = '@max-[14rem]:hidden'
 
-/**
- * The ticker in the line's colour on its pale disc, as in the app (#1548);
- * only a 320px phone leaves it out, for the name to stay whole.
- */
-function LineBadge({ line, index }: { line: PositionLineDto; index: number }) {
-  return (
-    <IconDisc
-      color={lineColor(index)}
-      tone="tint"
-      size="lg"
-      className="text-[0.5rem] font-bold tracking-tighter @max-[14rem]:hidden"
-    >
-      {tickerOf(line)}
-    </IconDisc>
-  )
-}
+const signed = (cents: number) => `${cents > 0 ? '+' : ''}${formatCents(cents)}`
 
 /** More figures once unfolded (#413, the owner). */
 function LineFacts({
@@ -84,13 +76,13 @@ function LineFacts({
         {gain === null ? '—' : signed(gain)}
       </Fact>
       <Fact
-        label="Cours"
+        label="Prix d’un titre"
         // Its day only; « manuel » when typed by hand.
         note={priceNote}
       >
         {line.priceEur ? formatPrice(line.priceEur) : '—'}
       </Fact>
-      <Fact label="PRU">
+      <Fact label="Payé par titre">
         {line.unitCostEur ? formatPrice(line.unitCostEur) : '—'}
       </Fact>
       <Fact label="Part">{share ?? '—'}</Fact>
@@ -99,10 +91,9 @@ function LineFacts({
   )
 }
 
-/** One ETF; tapping it unfolds its ISIN, cost, result and price (#413, A). */
+/** One title; tapping it unfolds its ISIN, cost, result and price (#413, A). */
 function PositionLine({
   line,
-  index,
   totalCents,
   asOf,
   writable,
@@ -110,7 +101,6 @@ function PositionLine({
   onPrice,
 }: {
   line: PositionLineDto
-  index: number
   totalCents: number
   asOf: string
   writable: boolean
@@ -120,56 +110,53 @@ function PositionLine({
   const [open, setOpen] = useState(false)
   const id = useId()
   const year = asOf.slice(0, 4)
-  const rate =
-    line.gainCents !== null && line.costCents
-      ? line.gainCents / line.costCents
-      : null
+  const rate = lineRate(line)
   const share =
     line.valueCents !== null ? lineShare(line.valueCents, totalCents) : null
   // Whole euros: one figure a row; the cents are in what unfolds.
   const value =
     line.valueCents === null ? (
       <Badge variant="warning" outline>
-        Sans cours
+        Sans prix
       </Badge>
     ) : (
       formatWholeEuros(line.valueCents)
     )
   const label = [
     line.name,
-    line.valueCents === null ? 'sans cours' : formatCents(line.valueCents),
-    `${formatQuantity(line.quantity)} parts`,
+    line.valueCents === null ? 'sans prix' : formatCents(line.valueCents),
+    heldText(line.quantity, null),
     rate !== null && `résultat ${formatSignedPercent(rate)}`,
   ]
     .filter(Boolean)
     .join(', ')
   return (
     <li>
-      {/* Two lines on every width (#413, the owner): the name and the
-          value, then the parts and the result; the rest unfolds. */}
+      {/* As a broker's own list (#1955, after his « pas très pro »):
+          its logo, how many at what price, its value and what it gained;
+          the rest unfolds. */}
       <ItemRow
         aria-label={label}
         aria-controls={id}
         open={open}
         onClick={() => setOpen(!open)}
-        className="gap-2 @min-[400px]:gap-3"
-        leading={<LineBadge line={line} index={index} />}
+        chevron="none"
+        leading={<TitleBadge title={line} className={NARROW} />}
         title={shortName(line.name)}
-        // A name, an amount, its own bar (#1340, the owner's « Nom,
-        // montant, barre »): the share, the result and the parts unfold.
+        subtitle={heldText(line.quantity, line.priceEur)}
         amount={value}
-        meter={
-          <ShareBar
-            cents={line.valueCents}
-            totalCents={totalCents}
-            color={lineColor(index)}
-          />
+        amountNote={
+          rate !== null && (
+            <span className={tone(line.gainCents ?? 0)}>
+              {formatSignedPercent(rate)}
+            </span>
+          )
         }
       />
       <div
         id={id}
         hidden={!open}
-        className="mb-3 space-y-3 px-2 pt-1 text-xs @[14rem]:pl-[52px]"
+        className="mb-3 space-y-3 px-2 pt-1 text-xs @[14rem]:pl-[56px]"
       >
         <p className="text-muted-foreground">
           ISIN <span className="text-foreground font-mono">{line.isin}</span>
@@ -177,7 +164,7 @@ function PositionLine({
         <LineFacts line={line} rate={rate} share={share} year={year} />
         {line.priceOlderThanStatement && (
           <p className="text-muted-foreground">
-            Cours plus ancien que le relevé du {formatShortDay(asOf, year)}.
+            Prix plus ancien que le relevé du {formatShortDay(asOf, year)}
           </p>
         )}
         {writable && (
@@ -189,7 +176,7 @@ function PositionLine({
               iconStart={<PencilIcon />}
               onClick={onEdit}
             >
-              Modifier la ligne
+              Modifier
             </Button>
             <Button
               size="sm"
@@ -198,7 +185,7 @@ function PositionLine({
               iconStart={<TagIcon />}
               onClick={onPrice}
             >
-              {line.priceEur ? 'Nouveau cours' : 'Saisir le cours'}
+              {line.priceEur ? 'Nouveau prix' : 'Taper son prix'}
             </Button>
           </div>
         )}
@@ -207,39 +194,14 @@ function PositionLine({
   )
 }
 
-/** A row's own bar, as long as its share of the value (#1340). */
-function ShareBar({
-  cents,
-  totalCents,
-  color,
-}: {
-  cents: number | null
-  totalCents: number
-  color: string
-}) {
-  if (cents === null || totalCents <= 0) return null
-  return (
-    <Meter
-      value={cents}
-      max={totalCents}
-      size="sm"
-      color={color}
-      label="Part de la valeur"
-      valueText={lineShare(cents, totalCents)}
-    />
-  )
-}
-
 /**
- * « Lignes » (#413, the owner's « A. Comme le Crypto »): one row per ETF
- * like the Crypto page's « Actifs », each with its own bar as long as its
- * share (#1340, « Une barre par ligne »: no chart and no legend on top),
- * the cash last. A row is a name, an amount in whole euros and its bar
- * (« Nom, montant, barre »); everything else unfolds. Its statements are in « Plus d’informations » (#447).
+ * « Titres » (#413; as a broker's list, #1955): one row per
+ * title, largest first, the cash last. A row has its logo, how many at what
+ * price, its value in whole euros and what it gained; everything else
+ * unfolds. Its statements are in « Plus d’informations » (#447).
  */
 export function LinesCard({
   accountId,
-  accountType,
   writable,
   onAddLine,
   onEditLine,
@@ -247,8 +209,6 @@ export function LinesCard({
   onEditCash,
 }: {
   accountId: string
-  /** Names the account in the empty state (#414). */
-  accountType: 'brokerage' | 'securities'
   writable: boolean
   onAddLine: () => void
   onEditLine: (line: PositionLineDto) => void
@@ -267,11 +227,11 @@ export function LinesCard({
     >
       <SectionTitle
         id="account-lines-title"
-        title="Lignes"
+        title="Titres"
         note={linesStatus(data)}
         end={
           writable &&
-          !empty && <AddPill label="Ajouter une ligne" onClick={onAddLine} />
+          !empty && <AddPill label="Ajouter un titre" onClick={onAddLine} />
         }
       />
       {/* On a phone the rows reach the card's edges, as in the app (#1548):
@@ -282,27 +242,22 @@ export function LinesCard({
             <EmptyState
               variant="inline"
               icon={<ListPlusIcon />}
-              title={
-                accountType === 'securities'
-                  ? 'Ce que contient votre compte-titres'
-                  : 'Ce que contient votre PEA'
-              }
+              title="Pas encore de titre"
               actions={
                 writable && (
                   <Button iconStart={<ListPlusIcon />} onClick={onAddLine}>
-                    Ajouter une ligne
+                    Ajouter un titre
                   </Button>
                 )
               }
             />
           ) : (
             <>
-              <ul aria-label="Lignes" className="space-y-0.5">
-                {data.lines.map((line, index) => (
+              <ul aria-label="Titres" className="space-y-0.5">
+                {data.lines.map((line) => (
                   <PositionLine
                     key={line.isin}
                     line={line}
-                    index={index}
                     totalCents={total}
                     asOf={data.asOf ?? ''}
                     writable={writable}
@@ -315,22 +270,18 @@ export function LinesCard({
                     aria-label={`Liquidités, ${formatCents(data.cashCents)}`}
                     disabled={!writable}
                     onClick={onEditCash}
-                    className="gap-2 @min-[400px]:gap-3"
                     leading={
-                      <IconDisc size="lg" className="@max-[14rem]:hidden">
-                        <BanknoteIcon />
+                      <IconDisc
+                        shape="tile"
+                        className={cn('size-[44px]', NARROW)}
+                      >
+                        <BanknoteIcon className="size-[20px]" />
                       </IconDisc>
                     }
                     title="Liquidités"
+                    subtitle="Pas encore placé"
                     amount={formatWholeEuros(data.cashCents)}
-                    meter={
-                      <ShareBar
-                        cents={data.cashCents}
-                        totalCents={total}
-                        color="var(--chart-other)"
-                      />
-                    }
-                    chevron={writable ? 'right' : 'none'}
+                    chevron="none"
                   />
                 </li>
               </ul>

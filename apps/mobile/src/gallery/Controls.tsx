@@ -149,7 +149,7 @@ export function Buttons() {
         <Button
           kind="quiet"
           icon={Plus}
-          label="Ajouter une ligne"
+          label="Ajouter un titre"
           onPress={nothing}
         />
         <Button kind="card" label="Suivant" onPress={nothing} />

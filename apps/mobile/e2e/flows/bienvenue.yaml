@@ -191,7 +191,7 @@ appId: ${APP_ID}
 
 - tapOn: 'Continuer'
 
-# « Tu as »: what is there, and the rest to add, an investment by its value.
+# « Tu as »: what is there, and the rest to add, a PEA by its titles (#1955).
 - extendedWaitUntil:
     visible: 'Tu as aussi.*'
     timeout: 30000
@@ -199,14 +199,28 @@ appId: ${APP_ID}
 - takeScreenshot: bienvenue-4-tu-as
 - tapOn: 'PEA'
 - extendedWaitUntil:
-    visible: 'Valeur, PEA'
+    visible: 'Air Liquide.*'
     timeout: 30000
-- inputText: '8000'
 - waitForAnimationToEnd
-- takeScreenshot: bienvenue-4-valeur
+- takeScreenshot: bienvenue-5-chercher-un-titre
+- tapOn: 'Air Liquide.*'
+- extendedWaitUntil:
+    visible: 'Quantité'
+    timeout: 30000
+- inputText: '12'
+- tapOn: 'Prix d’un titre'
+- inputText: '100'
+- waitForAnimationToEnd
+- takeScreenshot: bienvenue-5-combien
+- tapOn: 'Ajouter'
+- extendedWaitUntil:
+    visible: 'Ton PEA, 1.200.*'
+    timeout: 90000
+- waitForAnimationToEnd
+- takeScreenshot: bienvenue-5-titres
 - tapOn: 'Continuer'
 - extendedWaitUntil:
-    visible: 'PEA, 8.000.*'
+    visible: 'PEA, 1.200.*'
     timeout: 90000
 - waitForAnimationToEnd
 # An account already there, touched: its name.

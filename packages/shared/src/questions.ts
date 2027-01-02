@@ -149,7 +149,7 @@ export const QUESTIONS = {
     remove('statement', `le relevé du ${day}`, 'Les valeurs saisies restent'),
   dividend: () => remove('dividend', 'ce dividende'),
   line: (name: string) =>
-    takeOff('line', name, 'Les relevés passés la gardent'),
+    takeOff('line', name, 'Les relevés passés le gardent'),
   holding: (name: string) =>
     remove('crypto', name, 'Les valeurs passées restent'),
   /** Typed by hand in a wallet read on the chain since. */

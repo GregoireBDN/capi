@@ -37,9 +37,9 @@ import {
   SecurityDto,
   SetCashDto,
   SetSecurityPriceDto,
-  StatementPreviewDto,
   UpsertLineDto,
 } from './dto/positions.dto'
+import { StatementPreviewDto } from './dto/statement-preview.dto'
 import { isValidIsin, normalizeIsin } from './isin'
 import { PositionsService } from './positions.service'
 import { ThrottlePerAccount } from '#/common/throttle/throttle-per-account.decorator'

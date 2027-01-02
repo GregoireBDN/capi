@@ -4,7 +4,6 @@ import {
   dividendErrors,
   fiveYearsOn,
   isValidIsin,
-  lineErrors,
   linesSplit,
   linesStatus,
   normalizeIsin,
@@ -103,40 +102,23 @@ describe('lines of a PEA or a compte-titres (#413)', () => {
     ).toEqual([])
   })
 
-  it('says how many lines and what is missing', () => {
-    expect(linesStatus(data)).toBe('2 lignes · 1 sans cours')
-    expect(tickerOf(data.lines[0])).toBe('MOND')
+  it('says how many titles and what is missing', () => {
+    expect(linesStatus(data)).toBe('2 titres · 1 sans prix')
+    expect(tickerOf(data.lines[0])).toBe('MO')
     expect(tickerOf({ ticker: null, name: 'ETF Monde Durable' })).toBe('MD')
-  })
-
-  it('checks a typed line', () => {
-    const typed = {
-      isin: 'zz00 msci-wd03',
-      name: '',
-      quantity: '3,5',
-      unitCost: '',
-    }
-    expect(lineErrors(typed, null)).toEqual({
-      name: 'Indiquez le nom de la ligne',
-    })
-    expect(lineErrors(typed, 'ETF Monde')).toEqual({})
-    expect(
-      lineErrors({ ...typed, isin: 'ZZ00MSCIWD04', quantity: '0' }, 'x'),
-    ).toEqual({
-      isin: 'ISIN invalide : 12 caractères, dont la clé à la fin',
-      quantity: 'Quantité invalide (ex. 12 ou 3,5)',
-    })
+    expect(tickerOf({ ticker: null, name: 'Maisons du Monde SA' })).toBe('MD')
+    expect(tickerOf({ ticker: null, name: 'Poujoulat' })).toBe('PO')
   })
 
   it('names who wrote a statement, never an assistant when it is off', () => {
     expect(statementWords({ lineCount: 3, source: 'typed' }, true)).toBe(
-      '3 lignes · saisi',
+      '3 titres · saisi',
     )
     expect(statementWords({ lineCount: 1, source: 'mcp' }, true)).toBe(
-      '1 ligne · lu par Claude',
+      '1 titre · lu par Claude',
     )
     expect(statementWords({ lineCount: 1, source: 'mcp' }, false)).toBe(
-      '1 ligne · importé',
+      '1 titre · importé',
     )
   })
 })

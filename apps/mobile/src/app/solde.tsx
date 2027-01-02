@@ -1,13 +1,15 @@
 import { valueHistoryKind } from '@capi/shared/account-values'
-import { isInvestmentType } from '@capi/shared/accounts'
+import { holdsTitles, isInvestmentType } from '@capi/shared/accounts'
 import { currentDay } from '@capi/shared/calendar'
 import { statementWords } from '@capi/shared/positions'
 import { useQuery } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import { SearchX } from 'lucide-react-native'
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { Keyboard, View } from 'react-native'
 import { accountQuery, performanceQuery } from '#/accounts/queries'
+import { PastValue } from '#/accounts/PastValue'
 import { ValueForm } from '#/accounts/ValueForm'
 import { ValueList } from '#/accounts/ValueList'
 import type { AccountDto, AccountPerformanceDto } from '#/api/types.gen'
@@ -74,11 +76,9 @@ function useInvestment(
   performance: AccountPerformanceDto,
 ) {
   const investment = isInvestmentType(account.type)
-  const withLines =
-    account.type === 'brokerage' || account.type === 'securities'
   const positions = useQuery({
     ...positionsQuery(account.id),
-    enabled: withLines,
+    enabled: holdsTitles(account.type),
   })
   const assistant = useModules()('assistant')
   if (!investment) return null
@@ -118,13 +118,15 @@ function Pages({
   const today = currentDay()
   const kind = valueHistoryKind(account)
   const writable = account.archivedAt === null
+  // Made of its titles (#1955): its past values are read, none is typed.
+  const titles = holdsTitles(account.type)
   const [editing, setEditing] = useState(() =>
     snapshots.find((snapshot) => snapshot.date === date),
   )
   const [step, setStep] = useState(list ? 0 : 1)
   // Each value opened from the list starts the form again.
   const [opened, setOpened] = useState(0)
-  if (kind === null || (!writable && !list))
+  if (kind === null || ((!writable || titles) && !list))
     return (
       <View style={{ padding: 18, paddingTop: 40 }}>
         <EmptyState icon={SearchX} title="Rien à saisir sur ce compte" />
@@ -135,6 +137,61 @@ function Pages({
     if (list) setStep(0)
     else router.back()
   }
+  const statement =
+    editing && investment?.statements.has(editing.date)
+      ? {
+          remove: () =>
+            removeStatement(account.id, editing.date).then(
+              afterInvestmentChanged,
+            ),
+        }
+      : undefined
+  const pages = (page: ReactNode, dock: ReactNode) =>
+    list ? (
+      <>
+        {/* The list turns to the form by a row or « Ajouter », the form
+            back by its ‹: no finger slides between them. */}
+        <PanelPages step={step} onStep={setStep} locked>
+          {[
+            <ValueList
+              key="list"
+              kind={kind}
+              snapshots={snapshots}
+              statements={investment?.statements}
+              titles={titles}
+              onEdit={
+                writable
+                  ? (snapshot) => {
+                      setEditing(snapshot)
+                      setOpened((count) => count + 1)
+                      setStep(1)
+                    }
+                  : undefined
+              }
+            />,
+            // Only while it shows: its field takes the keyboard.
+            step === 1 ? page : <View key="none" />,
+          ]}
+        </PanelPages>
+        {step === 1 && dock}
+      </>
+    ) : (
+      <>
+        {page}
+        {dock}
+      </>
+    )
+  if (titles)
+    return (
+      <PastValue
+        account={account}
+        snapshot={editing}
+        statement={statement}
+        onBack={done}
+      >
+        {pages}
+      </PastValue>
+    )
   return (
     <ValueForm
       opening={opened}
@@ -143,54 +200,10 @@ function Pages({
       today={today}
       snapshot={editing}
       invested={investment ?? undefined}
-      statement={
-        editing && investment?.statements.has(editing.date)
-          ? {
-              remove: () =>
-                removeStatement(account.id, editing.date).then(
-                  afterInvestmentChanged,
-                ),
-            }
-          : undefined
-      }
       onDone={done}
       onBack={list ? done : undefined}
     >
-      {(page, dock) =>
-        list ? (
-          <>
-            {/* The list turns to the form by a row or « Ajouter », the form
-                back by its ‹: no finger slides between them. */}
-            <PanelPages step={step} onStep={setStep} locked>
-              {[
-                <ValueList
-                  key="list"
-                  kind={kind}
-                  snapshots={snapshots}
-                  statements={investment?.statements}
-                  onEdit={
-                    writable
-                      ? (snapshot) => {
-                          setEditing(snapshot)
-                          setOpened((count) => count + 1)
-                          setStep(1)
-                        }
-                      : undefined
-                  }
-                />,
-                // Only while it shows: its field takes the keyboard.
-                step === 1 ? page : <View key="none" />,
-              ]}
-            </PanelPages>
-            {step === 1 && dock}
-          </>
-        ) : (
-          <>
-            {page}
-            {dock}
-          </>
-        )
-      }
+      {pages}
     </ValueForm>
   )
 }

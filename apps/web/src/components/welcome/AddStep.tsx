@@ -1,14 +1,16 @@
+import { holdsTitles } from '@capi/shared/accounts'
 import { welcomeStepBefore } from '@capi/shared/welcome'
 import type { WelcomeAccountKind, WelcomeStep } from '@capi/shared/welcome'
 import { BalanceStep } from './BalanceStep'
 import type { StepTrail } from './back-key'
 import { CryptoStep } from './CryptoStep'
+import { TitlesStep } from './TitlesStep'
 import { AnotherStep } from './WaysStep'
 
 /**
  * One line of « Tu as » being filled in (#1910): the statement or the amount
- * of an account, where one's cryptos are. « balance » is also the first
- * account's, when it has no kind yet.
+ * of an account, where one's cryptos are, the titles of a PEA. « balance »
+ * is also the first account's, when it has no kind yet.
  */
 export function AddStep({
   step,
@@ -41,6 +43,11 @@ export function AddStep({
   if (step !== 'balance') return null
   if (kind === 'crypto') {
     return <CryptoStep onDone={onDone} onBack={back} onTrail={onTrail} />
+  }
+  if (holdsTitles(kind)) {
+    return (
+      <TitlesStep kind={kind} onDone={onDone} onBack={back} onTrail={onTrail} />
+    )
   }
   return <BalanceStep another={kind} onDone={onDone} onBack={back} />
 }

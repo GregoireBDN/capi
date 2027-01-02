@@ -52,6 +52,7 @@ export function CoinLogo({
   color,
   size = 44,
   ring,
+  flat = false,
 }: {
   symbol: string
   /** Its part's colour in the split, else the coin's own colour. */
@@ -59,13 +60,16 @@ export function CoinLogo({
   size?: number
   /** The ring's colour: the card's without one. */
   ring?: string
+  /** The disc alone, no ring nor shadow: a panel's badge has its own. */
+  flat?: boolean
 }) {
   const theme = useTheme()
   const ticker = symbol.trim().toUpperCase()
   const fill = color ?? assetColor(ticker) ?? theme.chartOther
   const covering = useCovering() !== null
   const logo = COIN_LOGOS[ticker] as string | undefined
-  const inner = size - 2 * RING
+  const edge = flat ? 0 : RING
+  const inner = size - 2 * edge
   return (
     <View
       accessibilityElementsHidden
@@ -74,9 +78,11 @@ export function CoinLogo({
         width: size,
         height: size,
         borderRadius: size / 2,
-        padding: RING,
+        padding: edge,
         backgroundColor: ring ?? theme.card,
-        boxShadow: `0 4px 10px -4px ${assetColor(ticker) ?? fill}`,
+        boxShadow: flat
+          ? undefined
+          : `0 4px 10px -4px ${assetColor(ticker) ?? fill}`,
       }}
     >
       {logo ? (

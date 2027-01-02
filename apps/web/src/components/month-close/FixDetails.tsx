@@ -1,5 +1,4 @@
 import { Button, cn } from '@capi/ui'
-import { isValuedByHand } from '@capi/shared/account-values'
 import { Link } from '@tanstack/react-router'
 import { CheckIcon, ChevronRightIcon, PaperclipIcon } from 'lucide-react'
 import { useState } from 'react'
@@ -277,9 +276,13 @@ export function InvestmentsStep({ review }: { review: MonthCloseDto }) {
               {lastValueText(account)}
             </span>
           </span>
-          {(isValuedByHand(account.type) || account.balanceOnly) && (
+          {account.type !== 'crypto' && (
             <span className="ml-auto">
-              <UpdateValueButton account={account} display="label" />
+              <UpdateValueButton
+                account={account}
+                display="label"
+                from="month-review"
+              />
             </span>
           )}
         </li>
