@@ -6,8 +6,7 @@ import { View } from 'react-native'
 import { currentDay, formatMonth } from '@capi/shared/calendar'
 import { formatWholeEuros } from '@capi/shared/money'
 import { formatDayMonth } from '@capi/shared/recurring'
-import { SECTION_TONES } from '@capi/shared/tones'
-import { monthParts, yearAhead } from '@capi/shared/year-ahead'
+import { yearAhead } from '@capi/shared/year-ahead'
 import type { YearAhead, YearAheadMonth } from '@capi/shared/year-ahead'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { haptic } from '#/lib/haptics'
@@ -38,7 +37,7 @@ function periodLabel(months: readonly YearAheadMonth[]): string {
 
 /**
  * « L'année qui vient » (#1250): what the quarterly, yearly and prepaid
- * charges will ask for over the next twelve months, a ring per month; the
+ * charges will ask for over the next twelve months, month by month; the
  * charges of the month tapped under the calendar.
  */
 function YearAheadPage() {
@@ -100,17 +99,12 @@ function Year({ year }: { year: YearAhead<RecurringItemDto> }) {
         label={periodLabel(year.months)}
       />
       <YearCalendar
-        ringTotal={Math.max(1, ...year.months.map((m) => m.totalCents))}
-        months={year.months.map(({ month, totalCents, charges }) => {
+        months={year.months.map(({ month, totalCents }) => {
           const empty = totalCents === 0
           return {
             month,
             label: `${formatMonth(month)} : ${empty ? 'rien' : formatWholeEuros(totalCents)}`,
-            amount: empty ? undefined : formatWholeEuros(totalCents),
-            ring: monthParts({ charges }).map(({ key, value }) => ({
-              value,
-              color: theme[SECTION_TONES[key]],
-            })),
+            amount: formatWholeEuros(totalCents),
             empty,
             disabled: empty,
             chosen: shown.month === month,

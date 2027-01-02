@@ -91,6 +91,8 @@ function PickerYear({
         large={large}
       />
       <YearCalendar
+        plain
+        className={large ? 'card-surface rounded-card p-2' : undefined}
         label={`Mois de ${year}`}
         months={Array.from({ length: 12 }, (_, index) => {
           const value = `${year}-${String(index + 1).padStart(2, '0')}`

@@ -5,6 +5,7 @@ import { formatMonth } from '@capi/shared/calendar'
 import { monthShortcuts } from '@capi/shared/month-picker'
 import { monthsOf, yearOf } from '#/lib/months'
 import { Button } from './Button'
+import { Card } from './Card'
 import { YearCalendar } from './YearCalendar'
 import { YearTurn } from './YearTurn'
 
@@ -56,17 +57,20 @@ export function MonthPicker({
         last={yearOf(max)}
         onChange={setYear}
       />
-      <YearCalendar
-        months={monthsOf(year).map((own) => ({
-          month: own,
-          label: formatMonth(own),
-          empty: own > max || (own <= current && !withData.has(own)),
-          current: own === current,
-          chosen: own === month,
-          disabled: own > max || (strict && !withData.has(own)),
-          onPress: () => onPick(own),
-        }))}
-      />
+      <Card style={{ paddingHorizontal: 8, paddingVertical: 10 }}>
+        <YearCalendar
+          plain
+          months={monthsOf(year).map((own) => ({
+            month: own,
+            label: formatMonth(own),
+            empty: own > max || (own <= current && !withData.has(own)),
+            current: own === current,
+            chosen: own === month,
+            disabled: own > max || (strict && !withData.has(own)),
+            onPress: () => onPick(own),
+          }))}
+        />
+      </Card>
       <Shortcuts
         keys={[
           onYear && {

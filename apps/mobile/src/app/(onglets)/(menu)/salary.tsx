@@ -17,7 +17,7 @@ import { Incomes } from '#/salary/Incomes'
 import { openNewPayslip, openPayslip, openSalary } from '#/salary/open'
 import { payslipsQuery } from '#/salary/queries'
 import { SalaryCalendar } from '#/salary/SalaryCalendar'
-import { YearBar } from '#/salary/YearBar'
+import { YearTotals } from '#/salary/YearTotals'
 import { Button } from '#/ui/Button'
 import { LoadError } from '#/ui/LoadError'
 import { MonthKey } from '#/ui/MonthKey'
@@ -28,12 +28,11 @@ import { Pinned } from '#/nav/head-slot'
 const YEARS_SHOWN = 4
 
 /**
- * « Salaire » (#791, « C · Calendrier », #1095): the chosen month's payslip
- * as a blue cheque, the year's net taxable over its gross in one bar, then
- * the year's twelve months, each its payslip's ring and whether the pay
- * reached the bank. A month opens on its payslip from the gross down to the
- * net. Information only: income is the bank rows. `?year=` and `?month=`
- * are the web's own.
+ * « Salaire » (#791; « Les mois », #2007): the chosen month's net paid in
+ * large, the years as pills, a small card for each of its months,
+ * then its gross and net taxable. A month opens on its payslip from the
+ * gross down to the net. Information only: income is the bank rows.
+ * `?year=` and `?month=` are the web's own.
  */
 function Salary() {
   const params = useLocalSearchParams<{ year?: string; month?: string }>()
@@ -73,11 +72,11 @@ const showYear = (year: number) =>
   router.setParams({ year: String(year), month: undefined })
 
 /**
- * The cheque's month, under the title like Bilan: the latest payslip's
+ * The chosen month, under the title like Bilan: the latest payslip's
  * until a key or the picker moves it; a month of another year loads that
  * year.
  */
-function useChequeMonth(data: PayslipYearDto, asked?: string) {
+function useChosenMonth(data: PayslipYearDto, asked?: string) {
   const [chosen, setChosen] = useState<string | null>(null)
   const month = chosen ?? asked ?? data.payslips.at(0)?.payMonth ?? null
   const pick = (target: string) => {
@@ -89,7 +88,7 @@ function useChequeMonth(data: PayslipYearDto, asked?: string) {
 
 function Found({ data, asked }: { data: PayslipYearDto; asked?: string }) {
   const today = currentMonth()
-  const { month, pick } = useChequeMonth(data, asked)
+  const { month, pick } = useChosenMonth(data, asked)
   const { categoryId } = data.salary
   return (
     <>
@@ -116,12 +115,12 @@ function Found({ data, asked }: { data: PayslipYearDto; asked?: string }) {
           onChange={showYear}
         />
       )}
-      <YearBar data={data} />
       <SalaryCalendar
         data={data}
         onOpen={(payslip) => openPayslip(payslip.id)}
         onAdd={openNewPayslip}
       />
+      <YearTotals data={data} />
       <Incomes />
       {categoryId && month && (
         <PageEnd>

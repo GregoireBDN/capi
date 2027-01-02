@@ -14,14 +14,14 @@ import { currentMonth } from '@capi/shared/calendar'
 import { payslipMonths } from '@capi/shared/month-picker'
 import { formatWholeEuros } from '@capi/shared/money'
 import { LoadError } from '#/components/errors'
-import { PayCheque } from './PayCheque'
+import { PayFigure } from './PayFigure'
 import { nameOf, SalaryCalendar } from './SalaryCalendar'
-import { YearBar } from './SalaryBars'
 import { PayslipEditor } from './PayslipEditor'
 import { PayslipSheet } from './PayslipSheet'
+import { YearTotals } from './YearTotals'
 import { afterPayslipsChanged, payslipQuery, payslipsQuery } from './queries'
 
-/** What the address says: a year, the cheque's month, a payslip opened. */
+/** What the address says: a year, a month, a payslip opened. */
 export interface SalarySearch {
   year?: number
   month?: string
@@ -31,11 +31,10 @@ export interface SalarySearch {
 type Editing = { kind: 'payslip'; payslip?: PayslipDto; month?: string } | null
 
 /**
- * « Salaire » (#791, redone #842; « C · Calendrier », #1095): the latest
- * payslip's net paid in large over its gross as a talk bar, ‹ 2026 › and
- * the year's net taxable over its gross in one bar,
- * then the year's twelve months in a grid, its payslip as a bar of where the gross went
- * and whether it reached the bank (✓, or « Reçu ? »). A month opens on its payslip
+ * « Salaire » (#791; « Les mois », #2007, calmer than the cheque and the
+ * rings of #1095): the chosen month's net paid in large, the years as pills,
+ * a small card for each of its months, then its gross and net
+ * taxable. A month opens on its payslip
  * from the gross down to the net (« A · Cascade »). Information only:
  * income is the bank rows. The salary set by hand (the budget's planned
  * income) stays behind « Salaire prévu », never compared month by month.
@@ -52,7 +51,7 @@ export function SalaryPage({
   const data = query.data
   const [editing, setEditing] = useState<Editing>(null)
   const { opened, setOpenId } = useOpenedPayslip(data, search, onSearch)
-  const { month, picker } = useChequeMonth(data, search.month, onSearch)
+  const { month, picker } = useChosenMonth(data, search.month, onSearch)
   const queryClient = useQueryClient()
   const [salaryPlan, setSalaryPlan] = useState<Plan | null>(null)
   const currentSalary = useCurrentSalary(data)
@@ -117,12 +116,12 @@ export function SalaryPage({
               onChange={onYearChange}
             />
           )}
-          <YearBar data={data} />
           <SalaryCalendar
             data={data}
             onOpen={(payslip) => setOpenId(payslip.id)}
             onAdd={(target) => setEditing({ kind: 'payslip', month: target })}
           />
+          <YearTotals data={data} />
           <RecurringIncomes />
         </div>
       )}
@@ -195,11 +194,11 @@ function useOpenedPayslip(
 }
 
 /**
- * The cheque's month, in the title like Bilan (the owner, 2026-12-18): the
+ * The chosen month, in the title like Bilan (the owner, 2026-12-18): the
  * latest payslip's until the picker moves it; a month of another
  * year loads that year.
  */
-function useChequeMonth(
+function useChosenMonth(
   data: PayslipYearDto | undefined,
   asked: string | undefined,
   onSearch: (search: SalarySearch) => void,
@@ -221,9 +220,8 @@ function useChequeMonth(
 }
 
 /**
- * The chosen month's payslip as a cheque (« C · Bleu Capi ») with its
- * « Voir la fiche » inside; a month without one, a button to add it; before any
- * payslip, the salary set by hand (« Salaire prévu »).
+ * The chosen month's net paid with its « La fiche »; a month without a
+ * payslip, a button to add it; before any payslip, the salary set by hand (« Salaire prévu »).
  */
 function Hero({
   data,
@@ -260,7 +258,7 @@ function Hero({
   return (
     <section aria-label={nameOf(target)}>
       {payslip ? (
-        <PayCheque payslip={payslip} onOpen={() => onOpen(payslip.id)} />
+        <PayFigure payslip={payslip} onOpen={() => onOpen(payslip.id)} />
       ) : (
         <div className="card-surface space-y-3 rounded-[22px] px-4 py-5 text-center">
           <p className="text-muted-foreground text-sm">
