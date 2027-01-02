@@ -44,6 +44,8 @@ export interface TypedAmount {
   onTurn?: (sign: AmountSign) => void
   /** What the panel does with it, in front of it: added, taken. */
   before?: '+' | '−'
+  /** A rate (#2001): « % », its own limit, − and + against it. */
+  rate?: { maxCents: number; step: StepKeys }
   autoFocus?: boolean
   /** Something is wrong with it: the card says what. */
   error?: string | boolean
@@ -173,7 +175,8 @@ export function MoneyFigure({
   autoFocus = false,
   error,
   turn,
-  step,
+  rate,
+  step = rate?.step,
 }: TypedAmount & {
   /** − and + against it, which move it by one step. */
   step?: StepKeys
@@ -190,7 +193,9 @@ export function MoneyFigure({
   const size = Math.min(figureSize(shown), Math.floor((room * 0.94) / ink))
   const type = (text: string) => {
     const typed = typedFigure(shown, text)
-    const next = exact ? typed : typedText(typed, LARGE_AMOUNT_CENTS)
+    const next = exact
+      ? typed
+      : typedText(typed, rate?.maxCents ?? LARGE_AMOUNT_CENTS)
     if (next !== null) onChange(next)
   }
   return (
@@ -234,7 +239,12 @@ export function MoneyFigure({
           autoFocus={autoFocus}
           onType={type}
         />
-        <Beside size={size} scale={UNIT_SIZE} text="€" color={theme.muted} />
+        <Beside
+          size={size}
+          scale={UNIT_SIZE}
+          text={rate ? '%' : '€'}
+          color={theme.muted}
+        />
       </View>
       {step && <StepDisc by={1} {...step} />}
     </View>

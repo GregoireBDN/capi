@@ -14,6 +14,7 @@ import type { AccountDetail } from '#/components/account-core'
 import { changeSincePrevious } from '@capi/shared/account-page'
 import { balanceDue } from '@capi/shared/accounts'
 import { useSourceDetail } from '#/components/account-source'
+import { SavingsInterest } from './SavingsInterest'
 
 const config = {
   value: { label: 'Solde', color: 'var(--chart-1)' },
@@ -120,6 +121,7 @@ export function BalanceOnlyAccount({
           </Button>
         )}
       </section>
+      <SavingsInterest account={account} writable={writable} today={today} />
       <AccountEnvelopesCardIfOn accountId={account.id} writable={writable} />
       <AccountDetails
         items={[splitKey.detail, source.detail, ...(details ?? [])]}

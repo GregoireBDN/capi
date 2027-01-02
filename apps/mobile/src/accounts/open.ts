@@ -39,6 +39,12 @@ export function openImports(accountId: string) {
   })
 }
 
+/** The half panel of a savings account's rate (#2001). */
+export function openRate(accountId: string) {
+  haptic.open()
+  router.push({ pathname: '/taux', params: { account: accountId } })
+}
+
 /**
  * The values' half panel on an account: a new value or balance, the one of
  * `date` to correct, or with `list` its history first.

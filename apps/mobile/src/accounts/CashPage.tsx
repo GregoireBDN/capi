@@ -46,6 +46,7 @@ import {
   performanceQuery,
 } from './queries'
 import { QuietMonth } from './QuietMonth'
+import { SavingsInterest } from './SavingsInterest'
 import { ValuesRow } from './ValuesRow'
 
 /**
@@ -296,6 +297,7 @@ export function CashPage({
         <HeadMain icon={Upload} label="Importer un relevé" onPress={onImport} />
       )}
       <Standing account={account} history={history} today={today} />
+      <SavingsInterest account={account} writable={writable} today={today} />
       <AccountEnvelopes accountId={account.id} writable={writable} />
       <Latest
         account={account}

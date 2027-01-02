@@ -33,6 +33,8 @@ export interface BigAmountFieldProps {
   exact?: boolean
   /** What the panel does with the amount, in front of it: added, taken. */
   before?: '+' | '−'
+  /** « € », or « % » for a rate (#2001). */
+  unit?: '€' | '%'
   /** − and + against it, which move it by one step (#1691). */
   step?: StepKeys
 }
@@ -57,6 +59,7 @@ export function BigAmountField({
   maxCents,
   exact = false,
   before,
+  unit = '€',
   step,
 }: BigAmountFieldProps) {
   const signed = sign !== undefined && onSignChange !== undefined
@@ -122,7 +125,7 @@ export function BigAmountField({
           />
         </span>
         <span aria-hidden className="text-muted-foreground text-[0.62em]">
-          €
+          {unit}
         </span>
       </label>
       {step && <StepDisc by={1} {...step} />}

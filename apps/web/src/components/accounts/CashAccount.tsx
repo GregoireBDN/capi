@@ -24,6 +24,7 @@ import {
 import type { AccountDetail } from '#/components/account-core'
 import { BalanceCard } from './CashBalanceCard'
 import { LatestTransactions } from './LatestTransactions'
+import { SavingsInterest } from './SavingsInterest'
 
 interface CashAccountProps {
   account: AccountDto
@@ -38,7 +39,7 @@ interface CashAccountProps {
 /**
  * A checking or savings account (#293): where it stands and whether it is
  * up to date (balance, freshness, the month's flows), its balance over 12
- * months, its envelopes, its latest transactions (#1547, the same order as
+ * months, a savings account's interest (#2001), its envelopes, its latest transactions (#1547, the same order as
  * in the app); then « Plus d’informations » (#447): the split key of its
  * envelopes, its source, its imports and the recurring debits paid from it, each a way to its page
  * (#1277), and its statement balances (#420) on a screen of their own.
@@ -78,6 +79,7 @@ export function CashAccount({
         onImport={onImport}
         onAddTransaction={onAddTransaction}
       />
+      <SavingsInterest account={account} writable={writable} today={today} />
       {/* Envelopes (#430): what the balance holds for each goal. */}
       {bank && (
         <AccountEnvelopesCardIfOn accountId={account.id} writable={writable} />
