@@ -22,7 +22,16 @@ appId: ${APP_ID}
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: ajouter-3-jour
-- tapOn: 'Suivant'
+# Pressed again while it is there: a busy Mac can lose a tap.
+- extendedWaitUntil:
+    visible: 'Suivant'
+    timeout: 30000
+- repeat:
+    while:
+      visible: 'Suivant'
+    commands:
+      - tapOn: 'Suivant'
+      - waitForAnimationToEnd
 - extendedWaitUntil:
     visible: 'Exceptionnelle'
     timeout: 30000

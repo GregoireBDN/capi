@@ -33,7 +33,17 @@ appId: ${APP_ID}
 - waitForAnimationToEnd
 - takeScreenshot: ajouter-7-ma-part
 - tapOn: 'Valider'
-- tapOn: 'Suivant'
+# Pressed again while it is there: a busy Mac can lose a tap. The last step's
+# button is « Ajouter », so this stops by itself.
+- extendedWaitUntil:
+    visible: 'Suivant'
+    timeout: 30000
+- repeat:
+    while:
+      visible: 'Suivant'
+    commands:
+      - tapOn: 'Suivant'
+      - waitForAnimationToEnd
 - extendedWaitUntil:
     visible: 'Je dois à Alex.*'
     timeout: 30000
@@ -70,7 +80,15 @@ appId: ${APP_ID}
 - tapOn: 'PEA.*'
 - waitForAnimationToEnd
 - takeScreenshot: ajouter-11-vers
-- tapOn: 'Suivant'
+- extendedWaitUntil:
+    visible: 'Suivant'
+    timeout: 30000
+- repeat:
+    while:
+      visible: 'Suivant'
+    commands:
+      - tapOn: 'Suivant'
+      - waitForAnimationToEnd
 - extendedWaitUntil:
     visible: 'Exceptionnelle'
     timeout: 30000
