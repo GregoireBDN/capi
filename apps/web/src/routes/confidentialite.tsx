@@ -1,12 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { LegalPage } from '#/components/legal/LegalPage'
 import { PRIVACY_POLICY } from '#/components/legal'
-import { PrivacyFactRows } from '#/components/privacy'
+import { PrivacyCards } from '#/components/privacy'
 
 /**
  * `/confidentialite` (#571): the privacy policy, public, read before sign-up.
- * The six facts of « Confidentialité » first, in a few words, then the whole
- * policy one question at a time.
+ * The posters of Réglages › Confidentialité first, then the whole policy one
+ * question at a time.
  */
 export const Route = createFileRoute('/confidentialite')({
   head: () => ({ meta: [{ title: 'Confidentialité · Capi' }] }),
@@ -16,10 +16,9 @@ export const Route = createFileRoute('/confidentialite')({
 function PrivacyPolicyPage() {
   return (
     <LegalPage
-      title="Confidentialité"
-      summary={<PrivacyFactRows />}
+      page="privacy"
+      posters={<PrivacyCards />}
       sections={PRIVACY_POLICY}
-      other="terms"
     />
   )
 }

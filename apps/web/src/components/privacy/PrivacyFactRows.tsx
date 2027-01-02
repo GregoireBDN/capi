@@ -3,8 +3,7 @@ import { useModuleOn } from '#/lib/modules'
 import { PRIVACY_FACTS } from './privacy-facts'
 
 /**
- * The six facts, a few words each: in the sheet before a first import (#670)
- * and on top of `/confidentialite`.
+ * The six facts, a few words each, in the sheet before a first import (#670).
  */
 export function PrivacyFactRows() {
   // No line about Claude while « Assistant IA » is off (#1053): nothing

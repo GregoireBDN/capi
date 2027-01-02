@@ -11,6 +11,7 @@ export {
   SettingsLinkRow,
   SettingsSwitchRow,
   SettingsTile,
+  type SettingsTileLook,
   type SettingsTone,
 } from './SettingsList'
 export { SettingsNav } from './SettingsNav'
