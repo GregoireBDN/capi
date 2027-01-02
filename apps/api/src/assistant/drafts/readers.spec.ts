@@ -106,6 +106,17 @@ describe('the name of an envelope', () => {
     expect(nameOf(text)).toBe(name)
   })
 
+  it.each(['!', '.', '. ', '-', '…'])(
+    'reads a name followed by many « %s »',
+    (sign) => {
+      const signs = sign.repeat(28).slice(0, 28)
+      const start = performance.now()
+      const name = nameOf(`Crée une enveloppe pour le Japon${signs}x`)
+      expect(performance.now() - start).toBeLessThan(500)
+      expect(name).toMatch(/^Japon/)
+    },
+  )
+
   it('gives its icon and its categories', () => {
     const travel = {
       id: 'c1',
