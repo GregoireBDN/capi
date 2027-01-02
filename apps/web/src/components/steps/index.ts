@@ -2,7 +2,12 @@
 // thing (its large title, its rows of choices), for the welcome and for the
 // panels that ask the same things. It knows nothing of what is asked, so
 // any folder may use it. Import it through this file only (#971).
-export { HoldingAmount, HoldingCard, HoldingField } from './HoldingAmount'
+export {
+  HoldingAmount,
+  HoldingCard,
+  HoldingField,
+  HoldingWorth,
+} from './HoldingAmount'
 export {
   ByHandKey,
   FoundHoldings,

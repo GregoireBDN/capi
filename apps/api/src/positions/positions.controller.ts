@@ -37,6 +37,7 @@ import {
   SecurityDto,
   SetCashDto,
   SetSecurityPriceDto,
+  TradeDto,
   UpsertLineDto,
 } from './dto/positions.dto'
 import { StatementPreviewDto } from './dto/statement-preview.dto'
@@ -178,6 +179,28 @@ export class PositionsController {
     @Body() dto: UpsertLineDto,
   ): Promise<PositionsDto> {
     return this.positions.upsertLine(id, isin, dto)
+  }
+
+  @Post('lines/:isin/trades')
+  @TokenAccess('none')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Buy more of a title held, or sell some, as of today',
+    description:
+      'The quantity, the average cost (PRU) and the cash follow; selling them all removes the line, the past is kept. Session only.',
+  })
+  @ApiParam(ID_PARAM)
+  @ApiParam(ISIN_PARAM)
+  @ApiBody({ type: TradeDto })
+  @ApiOkResponse({ type: PositionsDto })
+  @ApiBadRequestResponse({ description: 'Invalid body, or more than held.' })
+  @ApiNotFoundResponse({ description: 'Unknown account, or no such line.' })
+  trade(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('isin', ParseIsinPipe) isin: string,
+    @Body() dto: TradeDto,
+  ): Promise<PositionsDto> {
+    return this.positions.trade({ accountId: id, isin }, dto)
   }
 
   @Delete('lines/:isin')

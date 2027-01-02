@@ -326,8 +326,7 @@
       "apps/api/src/investments/investments.service.ts": 568,
       "apps/api/src/crypto/cost-basis.ts": 565,
       "apps/api/src/spending/spending.service.ts": 583,
-      "apps/api/src/positions/positions.service.ts": 554,
-      "apps/web/src/components/accounts/AccountDetailPage.tsx": 422,
+      "apps/api/src/positions/positions.service.ts": 501,
       "apps/api/src/accounts/accounts.service.ts": 540,
       "apps/web/src/components/owed/ReceivableSheet.tsx": 504,
       "apps/api/src/month-close/month-close.service.ts": 507,
@@ -523,7 +522,7 @@
         "apps/mcp/src/tools/transaction-writes.ts editManualTransaction": [150],
         "apps/mcp/src/tools/transaction-writes.ts run": [103],
         "apps/web/src/components/accounts/AccountDetailPage.tsx AccountDetailPage": [
-          353
+          323
         ],
         "apps/web/src/components/auth/use-reauthentication.ts useReauthentication": [
           87
@@ -561,7 +560,7 @@
       }
     },
     "manyParams": {
-      "count": 161,
+      "count": 159,
       "items": {
         "apps/api/src/accounts/balance-history.ts balanceHistory": [4],
         "apps/api/src/auth/admin-audit.ts recordAdminAction": [4],
@@ -784,9 +783,6 @@
         ],
         "apps/api/src/positions/positions.repository.ts nameSecurity": [4],
         "apps/api/src/positions/positions.repository.ts revalue": [4],
-        "apps/api/src/positions/positions.service.ts PositionsService.editToday": [
-          4
-        ],
         "apps/api/src/positions/positions.service.ts PositionsService.preview": [
           4
         ],
@@ -802,7 +798,6 @@
         "apps/api/src/positions/positions.service.ts PositionsService.writeStatement": [
           6
         ],
-        "apps/api/src/positions/positions.service.ts toPositionsDto": [6],
         "apps/api/src/positions/valuation.ts valuationDays": [4],
         "apps/api/src/recurring/detect.rules.ts drift": [4],
         "apps/api/src/recurring/recurring-text.ts adoptBankRowKey": [4],
@@ -863,7 +858,7 @@
       }
     },
     "complex": {
-      "count": 86,
+      "count": 85,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -981,7 +976,7 @@
         "apps/mcp/src/tools/transaction-writes.ts run": [28],
         "apps/mcp/src/tools/transactions.ts run": [25],
         "apps/web/src/components/accounts/AccountDetailPage.tsx AccountDetailPage": [
-          50
+          49
         ],
         "apps/web/src/components/crypto/CryptoSourceFields.tsx CryptoSourceFields": [
           17
@@ -1008,7 +1003,6 @@
         "apps/web/src/components/payslips/PayslipEditor.tsx PayslipEditor": [
           20
         ],
-        "apps/web/src/components/positions/LineEditor.tsx LineEditor": [16],
         "apps/web/src/components/subscriptions/SubscriptionsPage.tsx SubscriptionsPage": [
           16
         ],

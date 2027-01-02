@@ -520,7 +520,6 @@ describe('AccountDetailPage', () => {
       ok(account({ openedOn: '2022-03-12' })),
     )
     api.positionsControllerGet.mockImplementation(() => ok(positions))
-    const user = userEvent.setup()
     renderPage()
 
     const lines = await screen.findByRole('region', { name: 'Titres' })
@@ -535,17 +534,8 @@ describe('AccountDetailPage', () => {
     expect(text(row.getAttribute('aria-label'))).toBe(
       'ETF Monde (test), 10 000,00 €, 20 titres, résultat +25 %',
     )
-    await user.click(row)
-    const details = text(lines.textContent)
-    expect(details).toContain('ISIN ZZ00MSCIWD03')
-    expect(details).toContain('Investi8 000,00 €')
-    expect(details).toContain('Résultat+2 000,00 €+25 %')
-    expect(details).toContain('Prix d’un titre500,00 €30 sept.')
-    expect(details).toContain('Payé par titre400,00 €')
-    expect(details).toContain('Part80 %')
-    expect(details).toContain('Quantité20')
-    expect(details).toContain('Liquidités')
-    expect(details).not.toContain('Total')
+    expect(text(lines.textContent)).toContain('Liquidités')
+    expect(text(lines.textContent)).not.toContain('Total')
 
     const summary = screen.getByRole('region', { name: 'Valeur' })
     const content = text(summary.textContent)
@@ -554,6 +544,38 @@ describe('AccountDetailPage', () => {
     // The opening day is a row that opens the calendar itself (#1281).
     expect(content).toContain('Ouvert le')
     expect(content).not.toMatch(/Versements|Plus-value|—/)
+  })
+
+  it('opens a title on its own panel, then what can be done (#1956)', async () => {
+    api.positionsControllerGet.mockImplementation(() => ok(positions))
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.click(
+      await screen.findByRole('button', { name: /^ETF Monde \(test\)/ }),
+    )
+    const dialog = await screen.findByRole('dialog', { name: 'ETF Monde' })
+    const content = text(dialog.textContent)
+    expect(content).toContain('80 % du PEA')
+    expect(content).toContain('Valeur10 000 €+2 000,00 € · +25 %')
+    expect(content).toContain('Quantité20')
+    expect(content).toContain('Payé par titre400,00 €')
+    expect(content).toContain('Payé en tout8 000,00 €')
+    expect(
+      within(dialog).getByRole('button', { name: /^Prix d’un titre 500,00/ }),
+    ).toHaveTextContent('Au 30 sept.')
+
+    // Each key turns a page of the same panel; ‹ goes back to the title.
+    await user.click(within(dialog).getByRole('button', { name: 'Vendu' }))
+    await user.type(await screen.findByLabelText('Quantité'), '5')
+    expect(screen.getByText('Il t’en restera 15')).toBeInTheDocument()
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    await user.click(screen.getByRole('button', { name: 'Retour' }))
+    await user.click(await screen.findByRole('button', { name: 'Modifier' }))
+    expect(await screen.findByLabelText('Quantité')).toHaveValue('20')
+    expect(text(screen.getByRole('dialog').textContent)).toContain(
+      'ZZ00MSCIWD03',
+    )
   })
 
   it('shows a compte-titres’ lines, dividends and tax note, no PEA rule (#414)', async () => {

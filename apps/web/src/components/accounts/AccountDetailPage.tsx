@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { CoinsIcon, FileUpIcon } from 'lucide-react'
 import { useState } from 'react'
-import type { PositionLineDto } from '#/api/types.gen'
 import { PageBack } from '#/components/app-shell'
 import type { PageAction } from '#/components/app-shell'
 import {
@@ -34,8 +33,7 @@ import { MealVoucherAccount } from './MealVoucherAccount'
 import { SnapshotEditor } from './SnapshotEditor'
 import {
   DividendSheet,
-  LinesCard,
-  PositionSheets,
+  TitlesSection,
   usePositions,
   useStatementNotes,
 } from '#/components/positions'
@@ -86,14 +84,6 @@ export function AccountDetailPage({
   const [exportMounted, setExportMounted] = useState(false)
   const [adding, setAdding] = useState(false)
   const [investedOpen, setInvestedOpen] = useState(false)
-  // The lines of a PEA or a compte-titres (#413, #414): the line, price and
-  // cash editors.
-  const [lineEditor, setLineEditor] = useState<{
-    open: boolean
-    line?: PositionLineDto
-  }>({ open: false })
-  const [priceLine, setPriceLine] = useState<PositionLineDto | null>(null)
-  const [cashOpen, setCashOpen] = useState(false)
   // A compte-titres' dividends (#414).
   const [addingDividend, setAddingDividend] = useState(false)
   const securities = account.data?.type === 'securities'
@@ -279,17 +269,8 @@ export function AccountDetailPage({
         />
       )}
 
-      {/* The lines of a PEA (#413, the owner's « A. Comme le Crypto ») or a
-          compte-titres (#414), alike. */}
       {withPositions && (
-        <LinesCard
-          accountId={current.id}
-          writable={writable}
-          onAddLine={() => setLineEditor({ open: true })}
-          onEditLine={(line) => setLineEditor({ open: true, line })}
-          onEditPrice={setPriceLine}
-          onEditCash={() => setCashOpen(true)}
-        />
+        <TitlesSection account={current} writable={writable} today={today} />
       )}
 
       {/* Coins from or to somewhere the app can't see (#373). */}
@@ -384,19 +365,6 @@ export function AccountDetailPage({
               onOpenChange={setAddingDividend}
               account={current}
               today={today}
-            />
-          )}
-          {withPositions && (
-            <PositionSheets
-              account={current}
-              positions={positions.data}
-              today={today}
-              lineEditor={lineEditor}
-              onLineClose={() => setLineEditor({ open: false })}
-              priceLine={priceLine}
-              onPriceClose={() => setPriceLine(null)}
-              cashOpen={cashOpen}
-              onCashOpenChange={setCashOpen}
             />
           )}
           {/* A crypto account's cost follows its coins (#373). */}

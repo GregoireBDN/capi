@@ -16,20 +16,24 @@ import { useSave } from './use-save'
 export function PriceForm({
   line,
   today,
+  onBack,
 }: {
   line: PositionLineDto
   today: string
+  /** Back to the title, by ‹ or once saved. */
+  onBack: () => void
 }) {
   const [text, setText] = useState(() =>
     line.priceEur ? decimalToInput(line.priceEur) : '',
   )
   const [day, setDay] = useState(today)
-  const { busy, refusal, run } = useSave()
+  const { busy, refusal, run } = useSave(onBack)
   const price = readPrice(text)
   const name = shortName(line.name)
   return (
     <MoneyForm
       badge={titleBadge(line)}
+      onBack={onBack}
       name={name}
       gesture="Prix d’un titre"
       facts={lastPriceFacts(line, today)}

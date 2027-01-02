@@ -59,6 +59,11 @@ export const titleCode = ({
 }: Pick<Title, 'isin' | 'ticker' | 'kind'>): string =>
   [ticker, kind && KIND_NAMES[kind]].filter(Boolean).join(' · ') || isin
 
+/** The same with its ISIN, on the page that corrects one: « AIR · Action · … ». */
+export const titleCodes = (
+  title: Pick<Title, 'isin' | 'ticker' | 'kind'>,
+): string => [...new Set([titleCode(title), title.isin])].join(' · ')
+
 /** « 612,40 » as the price's field writes it, never under two decimals. */
 export function priceInput(priceEur: string | null): string {
   if (priceEur === null) return ''
@@ -97,7 +102,7 @@ const fits = (text: string, read: (text: string) => string | null) =>
   text.trim() === '' || read(text) !== null
 
 /** What was won or lost: « +134,40 € · +8 % », alone on a free share. */
-const gainOf = (cents: number, costCents: number) => ({
+export const gainOf = (cents: number, costCents: number) => ({
   cents,
   text: [
     signedCents(cents),

@@ -14,11 +14,12 @@ import {
   positionsControllerRemoveLine,
   positionsControllerRemoveStatement,
   positionsControllerSetCash,
+  positionsControllerTrade,
   positionsControllerUpsertLine,
   securitiesControllerSetPrice,
   securitiesSearchControllerSearch,
 } from '#/api'
-import type { SaveDividendDto, UpsertLineDto } from '#/api/types.gen'
+import type { SaveDividendDto, TradeDto, UpsertLineDto } from '#/api/types.gen'
 import { afterSnapshotsChanged } from '#/components/account-core'
 import { referenceKeys, unwrap } from '#/lib/queries'
 
@@ -69,6 +70,17 @@ export function upsertLine(
 ) {
   return unwrap(
     positionsControllerUpsertLine({
+      path: { id: accountId, isin },
+      body,
+      throwOnError: false,
+    }),
+  )
+}
+
+/** More of a title held bought, or some sold, as of today (#1956). */
+export function tradeLine(accountId: string, isin: string, body: TradeDto) {
+  return unwrap(
+    positionsControllerTrade({
       path: { id: accountId, isin },
       body,
       throwOnError: false,

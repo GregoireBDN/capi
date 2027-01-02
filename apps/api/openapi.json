@@ -18007,6 +18007,72 @@
         ]
       }
     },
+    "/api/accounts/{id}/positions/lines/{isin}/trades": {
+      "post": {
+        "description": "The quantity, the average cost (PRU) and the cash follow; selling them all removes the line, the past is kept. Session only.",
+        "operationId": "PositionsController_trade",
+        "parameters": [
+          {
+            "name": "isin",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "ZZ00MSCIWD03",
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TradeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PositionsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, or more than held."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown account, or no such line."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Buy more of a title held, or sell some, as of today",
+        "tags": [
+          "Positions"
+        ]
+      }
+    },
     "/api/accounts/{id}/positions/cash": {
       "put": {
         "description": "Session only.",
@@ -43570,6 +43636,40 @@
         },
         "required": [
           "quantity"
+        ]
+      },
+      "TradeSide": {
+        "type": "string",
+        "enum": [
+          "buy",
+          "sell"
+        ]
+      },
+      "TradeDto": {
+        "type": "object",
+        "properties": {
+          "side": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TradeSide"
+              }
+            ]
+          },
+          "quantity": {
+            "type": "string",
+            "example": "48",
+            "description": "Exact decimal string (never a float), > 0."
+          },
+          "unitPriceEur": {
+            "type": "string",
+            "example": "498.32",
+            "description": "What one was paid, or sold, in euros."
+          }
+        },
+        "required": [
+          "side",
+          "quantity",
+          "unitPriceEur"
         ]
       },
       "SetCashDto": {
