@@ -105,8 +105,12 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: 'Vérifier'
     timeout: 90000
+# The last step has no « Suivant »: « Vérifier » comes down once it is drawn,
+# and the preview is told by its own key, its name being the step's too.
+- waitForAnimationToEnd
 - tapOn: 'Vérifier'
 - extendedWaitUntil:
-    visible: '.*9 nov.*'
+    visible: 'Abandonner ce relevé'
     timeout: 90000
+- assertVisible: 'Relevé de novembre.*'
 - runFlow: abandonner-releve.yaml
