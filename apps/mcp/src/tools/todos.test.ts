@@ -43,7 +43,8 @@ describe('todo_list', () => {
       ),
       '5. « Antivirus test » se renouvelle le 02/12/2026 : renouveler ou résilier. Outil : subscriptions · app : Abonnements.',
       '6. 1 abonnement détecté à confirmer ou écarter. Outil : review_subscriptions · app : Abonnements.',
-      '7. 3 placements à mettre à jour (valeur ancienne). Outils : list_investment_accounts puis add_investment_snapshots · app : Comptes.',
+      '7. 2 dividendes trouvés à confirmer ou écarter. App : À faire.',
+      '8. 3 placements à mettre à jour (valeur ancienne). Outils : list_investment_accounts puis add_investment_snapshots · app : Comptes.',
     ])
     expect(writes()).toEqual([])
   })

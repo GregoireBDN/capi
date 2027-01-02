@@ -26492,7 +26492,7 @@
           "dividends": {
             "type": "integer",
             "minimum": 0,
-            "description": "Dividends typed on a compte-titres (#414)."
+            "description": "Dividends of a PEA or a compte-titres (#414, #1658)."
           },
           "walletKeys": {
             "type": "integer",
