@@ -1,7 +1,7 @@
+import { ADD_TITLE } from '@capi/shared/titles'
 import type { ComponentProps } from 'react'
 import type { PositionLineDto, PositionsDto } from '#/api/types.gen'
 import { LineEditor } from './LineEditor'
-import { lineColor } from './lines'
 import { CashSheet, PriceSheet } from './PriceAndCashSheets'
 
 /** The panels of a PEA's or a compte-titres' lines: one, its price, the cash. */
@@ -34,18 +34,15 @@ export function PositionSheets({
         open={lineEditor.open}
         onOpenChange={(open) => !open && onLineClose()}
         accountId={account.id}
+        addLabel={
+          ADD_TITLE[account.type === 'securities' ? 'securities' : 'brokerage']
+        }
         line={lineEditor.line}
       />
       <PriceSheet
         open={priceLine !== null}
         onOpenChange={(open) => !open && onPriceClose()}
         line={priceLine}
-        color={lineColor(
-          Math.max(
-            0,
-            lines.findIndex(({ isin }) => isin === priceLine?.isin),
-          ),
-        )}
         today={today}
       />
       <CashSheet

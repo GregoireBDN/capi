@@ -2,6 +2,8 @@ import { FieldError } from '@capi/ui'
 import {
   accountsDue,
   OVERDRAWN,
+  TITLES_DUE,
+  titlesDue,
   TODAY_BALANCE,
   typedBalances,
 } from '@capi/shared/account-values'
@@ -21,24 +23,56 @@ import { ROUTES } from '#/lib/routes'
 import { useTaskPlace } from '../task-place'
 import { DeskFrame, TaskCard, TaskKey, TaskWaiting } from '../TaskCard'
 import { AccountAmountRow } from './AccountAmountRow'
-import { LinkTask } from './LinkTask'
+import { LinkTask, OpenKey } from './LinkTask'
 
 /** The accounts whose balance or value is older than a month. */
 export function AmountsTask({ what }: { what: AmountsAsked }) {
   const { look, run } = useTaskPlace()
   const overview = useQuery(dashboardOverviewQuery())
-  const accounts = accountsDue(what, overview.data?.accounts ?? [])
+  const all = overview.data?.accounts ?? []
+  const accounts = accountsDue(what, all)
   const account = itemNow(run, accounts)
-  if (!account)
-    return overview.isFetching ? (
-      <TaskWaiting />
+  if (!account) {
+    if (overview.isFetching) return <TaskWaiting />
+    const titles = what === 'valeur' ? titlesDue(all) : []
+    return titles.length > 0 ? (
+      <TitlesTask account={titles[0]} count={titles.length} />
     ) : (
       <LinkTask label="Ouvrir" link={{ to: ROUTES.accounts }} />
     )
+  }
   return look === 'phone' ? (
     <OneAccount key={account.id} {...{ what, account, accounts }} />
   ) : (
     <EveryAccount {...{ what, accounts }} />
+  )
+}
+
+/** A PEA or a compte-titres (#1955): its titles' prices, on its page. */
+function TitlesTask({
+  account,
+  count,
+}: {
+  account: DashboardAccountDto
+  count: number
+}) {
+  const last = { valueCents: account.balanceCents }
+  return (
+    <TaskCard
+      icon={ACCOUNT_TYPE_ICONS[account.type].icon}
+      name={account.name}
+      sub={TITLES_DUE.sub}
+      count={count}
+      facts={lastValueFacts(
+        { ...last, valueDate: account.balanceDate },
+        currentDay(),
+      )}
+    >
+      <OpenKey
+        label={TITLES_DUE.open}
+        link={{ to: ROUTES.account, params: { accountId: account.id } }}
+      />
+    </TaskCard>
   )
 }
 

@@ -1,3 +1,4 @@
+import { holdsTitles } from '@capi/shared/accounts'
 import { useQuery } from '@tanstack/react-query'
 import { Coins, LineChart, Pencil, Plus } from 'lucide-react-native'
 import type { ReactNode } from 'react'
@@ -65,7 +66,9 @@ function Summary({
     )
   return (
     <View style={{ gap: 14 }}>
-      {writable && (
+      {/* A PEA or a compte-titres has no value to type (#1955): its titles
+          are added where they are listed. */}
+      {writable && !holdsTitles(account.type) && (
         <HeadMain
           icon={Pencil}
           label="Mettre à jour la valeur"
@@ -106,9 +109,7 @@ export function InvestmentPage({
   /** « Modifier le compte », the page's last key. */
   edit: ReactNode
 }) {
-  const pea = account.type === 'brokerage'
-  const securities = account.type === 'securities'
-  const withPositions = pea || securities
+  const withPositions = holdsTitles(account.type)
   const performance = useQuery(performanceQuery(account.id))
   const positions = useQuery({
     ...positionsQuery(account.id),
@@ -128,21 +129,20 @@ export function InvestmentPage({
   if (!figures || (withPositions && !positions.data && !positions.isError))
     return <Loading />
   const lines = positions.data
+  const valued = figures.valueCents !== null
   return (
     <>
-      <Summary
-        account={account}
-        figures={figures}
-        today={today}
-        writable={writable}
-      />
-      {lines && (
-        <Lines
-          accountId={account.id}
-          securities={securities}
-          data={lines}
+      {/* Without a title yet, its own card asks for the first one. */}
+      {(valued || !withPositions) && (
+        <Summary
+          account={account}
+          figures={figures}
+          today={today}
           writable={writable}
         />
+      )}
+      {lines && (
+        <Lines accountId={account.id} data={lines} writable={writable} />
       )}
       <History performance={figures} />
       <MoreInformation
@@ -150,7 +150,7 @@ export function InvestmentPage({
         valueCount={figures.snapshots.length}
       />
       <PageEnd>
-        {writable && securities && figures.valueCents !== null && (
+        {writable && valued && account.type === 'securities' && (
           <Button
             kind="card"
             icon={Coins}

@@ -1,30 +1,25 @@
 import { decimalToInput, formatPrice } from '@capi/shared/crypto-format'
 import { formatCalendarDate } from '@capi/shared/money'
 import { lastPriceFacts } from '@capi/shared/panel-facts'
-import { readPrice, shortName, tickerOf } from '@capi/shared/positions'
+import { readPrice, shortName } from '@capi/shared/positions'
 import { useState } from 'react'
 import { MoneyForm } from '#/amount/MoneyForm'
 import type { PositionLineDto } from '#/api/types.gen'
-import { useTheme } from '#/lib/theme'
-import { lineColor } from './Lines'
+import { titleBadge } from './TitleBadge'
 import { savePrice } from './queries'
 import { useSave } from './use-save'
 
 /**
- * The price of one part on a day, typed by hand (« manuel », #413): the
+ * The price of one on a day, typed by hand (« manuel », #413): the
  * price as exact text, then its day, today at the latest.
  */
 export function PriceForm({
   line,
-  index,
   today,
 }: {
   line: PositionLineDto
-  /** Its place among the account's lines: its colour. */
-  index: number
   today: string
 }) {
-  const theme = useTheme()
   const [text, setText] = useState(() =>
     line.priceEur ? decimalToInput(line.priceEur) : '',
   )
@@ -34,19 +29,19 @@ export function PriceForm({
   const name = shortName(line.name)
   return (
     <MoneyForm
-      badge={{ letters: tickerOf(line), color: lineColor(index, theme) }}
+      badge={titleBadge(line)}
       name={name}
-      gesture="Prix d’une part"
+      gesture="Prix d’un titre"
       facts={lastPriceFacts(line, today)}
       amount={{
-        label: 'Cours d’une part, en euros',
+        label: 'Prix d’un titre, en euros',
         value: text,
         onChange: setText,
         exact: true,
         autoFocus: true,
         error:
           text.trim() !== '' && price === null
-            ? 'Cours invalide (ex. 498,32)'
+            ? 'Prix invalide (ex. 498,32)'
             : undefined,
       }}
       day={{ value: day, onChange: setDay, today }}

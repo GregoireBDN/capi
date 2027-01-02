@@ -1,329 +1,213 @@
+import { shortName } from '@capi/shared/positions'
 import { QUESTIONS } from '@capi/shared/questions'
-import { decimalToInput } from '@capi/shared/crypto-format'
 import {
-  lineBody,
-  lineErrors,
-  normalizeIsin,
-  shortName,
-} from '@capi/shared/positions'
-import type { LineFormErrors } from '@capi/shared/positions'
-import { useQuery } from '@tanstack/react-query'
-import { Hash, ScanBarcode, Tag, Type } from 'lucide-react-native'
+  ADD_TITLE,
+  BY_HAND,
+  handTitle,
+  handTitleErrors,
+  handTitleStart,
+  titleBody,
+  titleCode,
+  titleDraft,
+  titleFigures,
+} from '@capi/shared/titles'
+import type { Title, TitleDraft } from '@capi/shared/titles'
+import { Pencil } from 'lucide-react-native'
 import { useState } from 'react'
-import { View } from 'react-native'
-import type { PositionLineDto, SecurityDto } from '#/api/types.gen'
-import { AnswerKey, Named, Refused } from '#/ui/PanelParts'
-import { PanelPage } from '#/ui/PanelPage'
-import { backTo } from '#/ui/PanelTop'
+import type { PositionLineDto } from '#/api/types.gen'
+import { MoneyPage } from '#/amount/MoneyPage'
 import { ask } from '#/lib/ask'
 import { haptic } from '#/lib/haptics'
-import { useTheme } from '#/lib/theme'
+import { HoldingCard } from '#/steps/HoldingAmount'
+import { FoundHoldings, SearchBox } from '#/steps/HoldingsList'
+import { BlueContext } from '#/steps/ink'
+import { Button } from '#/ui/Button'
 import { SaveDock } from '#/ui/KeyboardDock'
-import { T } from '#/ui/T'
-import { TextField } from '#/ui/TextField'
-import { lineColor, Ticker } from './Lines'
-import { removeLine, saveLine, securitiesQuery } from './queries'
+import { PanelListPage } from '#/ui/PanelListPage'
+import { PanelPage } from '#/ui/PanelPage'
+import { Refused } from '#/ui/PanelParts'
+import { backTo } from '#/ui/PanelTop'
+import { removeLine, saveLine } from './queries'
+import { titleBadge } from './TitleBadge'
+import { HandTitleFields, TitleRows } from './TitleFields'
 import { useSave } from './use-save'
+import { useSecuritySearch } from './use-security-search'
 
-const NAME_MAX = 200
-const ISIN_MAX = 16
-
-/** The security at the top of its pages: its ticker, its name, its ISIN. */
-function Recap({
-  line,
-  index,
-}: {
-  line: { name: string; ticker: string | null; isin: string }
-  /** Its place among the account's lines: its colour. */
-  index: number
-}) {
-  const theme = useTheme()
-  return (
-    <View
-      accessible
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}
-    >
-      <Ticker line={line} color={lineColor(index, theme)} />
-      <View style={{ flex: 1 }}>
-        <T weight={600} numberOfLines={2}>
-          {shortName(line.name)}
-        </T>
-        <T size={15} color={theme.muted} tabular>
-          {`ISIN ${line.isin}`}
-        </T>
-      </View>
-    </View>
-  )
-}
-
-/** The securities named before whose name or ISIN holds what is typed. */
-function matching(
-  securities: readonly SecurityDto[],
-  typed: string,
-  held: readonly string[],
-) {
-  const words = typed.trim().toLowerCase()
-  const isin = normalizeIsin(typed)
-  return securities
-    .filter(
-      (security) =>
-        !held.includes(security.isin) &&
-        (words === '' ||
-          security.isin.includes(isin) ||
-          security.name.toLowerCase().includes(words)),
-    )
-    .slice(0, 6)
-}
-
-type Step = 'isin' | 'figures'
-
-/** Which security: its ISIN, or one named before. */
-function IsinStep({
-  text,
-  error,
-  securities,
-  onChange,
-  onPick,
-}: {
-  text: string
-  error?: string
-  securities: readonly SecurityDto[]
-  onChange: (text: string) => void
-  onPick: (isin: string) => void
-}) {
-  return (
-    <>
-      <Named name="ISIN, sur votre relevé à côté du nom">
-        <TextField
-          icon={ScanBarcode}
-          label="ex. FR0000000000"
-          accessibilityLabel="ISIN"
-          value={text}
-          onChange={onChange}
-          autoCapitalize="characters"
-          autoCorrect={false}
-          autoFocus
-          maxLength={ISIN_MAX}
-          error={error}
-        />
-      </Named>
-      {securities.map((security) => (
-        <AnswerKey
-          key={security.isin}
-          label={shortName(security.name)}
-          hint={security.isin}
-          onPress={() => {
-            haptic.choice()
-            onPick(security.isin)
-          }}
-        />
-      ))}
-    </>
-  )
-}
-
-/** The name a toast says: the one typed, else the security's. */
-const saidName = (typed: string, known: string) =>
-  shortName(typed.trim() || known)
-
-/** The panel's words, and the room its keys take at the foot. */
-const ADDING = {
-  title: 'Ajouter une ligne',
-  save: 'Ajouter',
-  saved: 'ajoutée',
-  foot: 190,
-}
-const CHANGING = {
-  title: 'Modifier la ligne',
-  save: 'Enregistrer',
-  saved: 'mise à jour',
-  foot: 250,
-}
-
-/** A line's figures as the fields write them; empty for a new one. */
-function startValues(line?: PositionLineDto): LineValues {
-  return {
-    isin: line?.isin ?? '',
-    name: line?.name ?? '',
-    quantity: line ? decimalToInput(line.quantity) : '',
-    unitCost: line?.unitCostEur ? decimalToInput(line.unitCostEur) : '',
-  }
-}
-
-type LineValues = {
-  isin: string
-  name: string
-  quantity: string
-  unitCost: string
-}
-
-/** Its name when it is new, how many parts and what one cost. */
-function FiguresStep({
-  values,
-  set,
-  shown,
-  known,
-  isin,
-  index,
-  focus,
-}: {
-  values: LineValues
-  set: (change: Partial<LineValues>) => void
-  shown: LineFormErrors
-  known: { name: string; ticker: string | null } | null
-  isin: string
-  index: number
-  /** The quantity takes the keyboard: the security is known already. */
-  focus: boolean
-}) {
-  return (
-    <>
-      {known ? (
-        <Recap line={{ ...known, isin }} index={index} />
-      ) : (
-        <Named name={`Nom de la ligne · ISIN ${isin}`}>
-          <TextField
-            icon={Type}
-            label="ex. ETF Monde"
-            accessibilityLabel="Nom de la ligne"
-            value={values.name}
-            onChange={(text) => set({ name: text })}
-            maxLength={NAME_MAX}
-            error={shown.name}
-          />
-        </Named>
-      )}
-      <Named name="Quantité, en parts">
-        <TextField
-          icon={Hash}
-          label="ex. 12"
-          accessibilityLabel="Quantité, en parts"
-          value={values.quantity}
-          onChange={(quantity) => set({ quantity })}
-          keyboardType="decimal-pad"
-          autoFocus={focus}
-          error={shown.quantity}
-        />
-      </Named>
-      <Named name="PRU, en euros par part (facultatif)">
-        <TextField
-          icon={Tag}
-          label="ex. 412,52"
-          accessibilityLabel="PRU, prix de revient unitaire en euros"
-          value={values.unitCost}
-          onChange={(unitCost) => set({ unitCost })}
-          keyboardType="decimal-pad"
-          error={shown.unitCost}
-          hint="Il donne le résultat de la ligne."
-        />
-      </Named>
-    </>
-  )
-}
+/** The room the keys take at the panel's foot: one, or « Retirer » too. */
+const FOOT = { adding: 190, held: 250 }
 
 /**
- * Adds or changes a line as of today (ADR 0006: today's statement, or a
- * copy of the latest one dated today), or takes it off (sold). One decision
- * a page, like a crypto line (#1280): which security, by its ISIN or one
- * named before, alone on its page; then its name when it is new, how many
- * parts and what one cost. A line being changed keeps its security and
- * opens on its figures.
+ * Adds a title to a PEA or a compte-titres, or corrects one, as of today
+ * (ADR 0006: today's statement, or a copy of the latest one dated today), or
+ * takes it off (sold). The first steps' « Un par un » in a half panel
+ * (#1955): a name searched, then one big figure, how many. A title already
+ * there opens on its figure.
  */
 export function LineForm({
   accountId,
+  kind,
   line,
-  index,
-  held,
+  lines,
 }: {
   accountId: string
-  /** The ISINs the account holds already: not offered again. */
-  held: readonly string[]
-  /** The line to change; a new one without it. */
+  kind: keyof typeof ADD_TITLE
+  /** The title to correct; a new one without it. */
   line?: PositionLineDto
-  /** The line's place among the account's lines, or their count for a new one. */
-  index: number
+  /** What the account holds: one of them found again is corrected. */
+  lines: readonly PositionLineDto[]
 }) {
-  const securities = useQuery({ ...securitiesQuery, enabled: !line })
-  const [step, setStep] = useState<Step>(line ? 'figures' : 'isin')
-  const [values, setValues] = useState(() => startValues(line))
-  const words = line ? CHANGING : ADDING
-  const [tried, setTried] = useState<ReadonlySet<Step>>(new Set())
-  const { busy, refusal, run } = useSave()
-  const set = (change: Partial<typeof values>) =>
-    setValues((before) => ({ ...before, ...change }))
-  const isin = normalizeIsin(values.isin)
-  const known =
-    line ?? securities.data?.find((security) => security.isin === isin) ?? null
-  const errors = lineErrors(values, known?.name ?? null)
-  const shown: LineFormErrors = tried.has(step) ? errors : {}
-  const name = saidName(values.name, known?.name ?? isin)
-
-  function next() {
-    setTried((before) => new Set(before).add(step))
-    if (step === 'isin') {
-      if (!errors.isin) {
-        haptic.open()
-        setStep('figures')
-      }
-      return
-    }
-    if (Object.keys(errors).length > 0) return
-    void run(
-      () => saveLine(accountId, isin, lineBody(values)),
-      `Ligne ${words.saved} · ${name}`,
+  const [byHand, setByHand] = useState(false)
+  const [draft, setDraft] = useState(() => line && titleDraft(line, line))
+  const pick = (title: Title) => {
+    haptic.open()
+    setDraft(
+      titleDraft(
+        title,
+        lines.find(({ isin }) => isin === title.isin),
+      ),
     )
   }
-  const remove =
-    line &&
-    (() =>
-      ask({
-        question: QUESTIONS.line(shortName(line.name)),
-        run: () =>
-          void run(
-            () => removeLine(accountId, line.isin),
-            `Ligne retirée · ${shortName(line.name)}`,
-          ),
-      }))
+  const { search, typed } = useSecuritySearch({ onPick: pick })
+  return (
+    // The page is the panel's, never the welcome's blue.
+    <BlueContext value={false}>
+      {draft ? (
+        <AmountPage
+          accountId={accountId}
+          addLabel={ADD_TITLE[kind]}
+          draft={draft}
+          held={lines.some(({ isin }) => isin === draft.title.isin)}
+          onChange={setDraft}
+          onBack={line ? undefined : () => setDraft(undefined)}
+        />
+      ) : byHand ? (
+        <HandTitlePage
+          start={typed}
+          onNext={pick}
+          onBack={() => setByHand(false)}
+        />
+      ) : (
+        <PanelListPage
+          title="Ajouter un titre"
+          search={<SearchBox search={search} />}
+          turn={typed}
+          foot={
+            <Button
+              kind="card"
+              icon={Pencil}
+              label={BY_HAND}
+              onPress={() => {
+                haptic.open()
+                setByHand(true)
+              }}
+            />
+          }
+        >
+          <FoundHoldings search={search} />
+        </PanelListPage>
+      )}
+    </BlueContext>
+  )
+}
 
+/** How many of it, the price of one, what was paid, and all of them. */
+function AmountPage({
+  accountId,
+  addLabel,
+  draft,
+  held,
+  onChange,
+  onBack,
+}: {
+  accountId: string
+  addLabel: string
+  draft: TitleDraft
+  /** The account has it already: corrected, or taken off. */
+  held: boolean
+  onChange: (draft: TitleDraft) => void
+  onBack?: () => void
+}) {
+  const { busy, refusal, run } = useSave()
+  const { title, quantity } = draft
+  const figures = titleFigures(draft)
+  const name = shortName(title.name)
+  const remove = () =>
+    ask({
+      question: QUESTIONS.line(name),
+      run: () =>
+        void run(
+          () => removeLine(accountId, title.isin),
+          `Titre retiré · ${name}`,
+        ),
+    })
+  return (
+    <>
+      <MoneyPage foot={held ? FOOT.held : FOOT.adding}>
+        <HoldingCard
+          badge={titleBadge(title)}
+          name={name}
+          detail={titleCode(title)}
+          worthCents={figures.totalCents}
+          gain={figures.gain}
+          value={quantity}
+          onChange={(next) => onChange({ ...draft, quantity: next })}
+          autoFocus={!held}
+          onBack={onBack}
+        >
+          <TitleRows draft={draft} onChange={onChange} withPaid />
+        </HoldingCard>
+      </MoneyPage>
+      <SaveDock
+        label={held ? 'Enregistrer' : addLabel}
+        onSave={() =>
+          void run(
+            () => saveLine(accountId, title.isin, titleBody(draft)),
+            `Titre ${held ? 'mis à jour' : 'ajouté'} · ${name}`,
+          )
+        }
+        busy={busy}
+        disabled={!figures.ready}
+        above={<Refused text={refusal} />}
+        deleteLabel="Retirer"
+        onDelete={held ? remove : undefined}
+      />
+    </>
+  )
+}
+
+/** One that no list knows. */
+function HandTitlePage({
+  start,
+  onNext,
+  onBack,
+}: {
+  /** What was searched: its name, or its code. */
+  start: string
+  onNext: (title: Title) => void
+  onBack: () => void
+}) {
+  const [typed, setTyped] = useState(() => handTitleStart(start))
+  const [tried, setTried] = useState(false)
+  const errors = handTitleErrors(typed)
   return (
     <>
       <PanelPage
-        title={words.title}
-        back={backTo(
-          !line && step === 'figures' ? () => setStep('isin') : undefined,
-        )}
-        foot={words.foot}
+        title="Son nom et son code"
+        back={backTo(onBack)}
+        foot={FOOT.adding}
       >
-        {step === 'isin' ? (
-          <IsinStep
-            text={values.isin}
-            error={shown.isin}
-            securities={matching(securities.data ?? [], values.isin, held)}
-            onChange={(text) => set({ isin: text })}
-            onPick={(picked) => {
-              set({ isin: picked })
-              setStep('figures')
-            }}
-          />
-        ) : (
-          <FiguresStep
-            values={values}
-            set={set}
-            shown={shown}
-            known={known}
-            isin={isin}
-            index={index}
-            focus={known !== null && !line}
-          />
-        )}
+        <HandTitleFields
+          typed={typed}
+          onChange={setTyped}
+          errors={tried ? errors : {}}
+        />
       </PanelPage>
       <SaveDock
-        label={step === 'isin' ? 'Suivant' : words.save}
-        onSave={next}
-        busy={busy}
-        above={<Refused text={refusal} />}
-        deleteLabel="Retirer la ligne"
-        onDelete={remove}
+        label="Suivant"
+        onSave={() => {
+          setTried(true)
+          if (!errors.name && !errors.isin) onNext(handTitle(typed))
+        }}
       />
     </>
   )

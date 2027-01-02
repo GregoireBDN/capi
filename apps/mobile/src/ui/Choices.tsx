@@ -1,5 +1,6 @@
 import { Check } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
+import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import { haptic } from '#/lib/haptics'
 import { ink, pale, useTheme } from '#/lib/theme'
@@ -112,6 +113,8 @@ export interface ChoiceLine<TValue extends string> extends Choice<TValue> {
   solid?: boolean
   /** Drawn on its disc in place of an icon: a line's ticker. */
   letters?: string
+  /** Drawn in their place, as wide as asked: a title's logo. */
+  picture?: (size: number) => ReactNode
   /** A figure on the right, while it is not chosen. */
   cents?: number | null
   /** A few words on the right, kept once chosen: « 8,25 € / mois ». */
@@ -134,6 +137,7 @@ export function ChoiceRows<TValue extends string>({
           note,
           icon,
           letters,
+          picture,
           color,
           solid = false,
           cents,
@@ -163,6 +167,7 @@ export function ChoiceRows<TValue extends string>({
                   : 'transparent',
               }}
             >
+              {picture?.(36)}
               {(icon || letters) && (
                 <Disc
                   icon={icon}

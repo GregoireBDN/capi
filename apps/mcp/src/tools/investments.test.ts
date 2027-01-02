@@ -429,6 +429,7 @@ describe('list_investment_accounts', () => {
           isin: 'ZZ00MSCIWD03',
           name: 'ETF Monde fictif',
           ticker: null,
+          kind: 'etf',
           quantity: '48',
           unitCostEur: '412.515',
           costCents: 1_980_072,

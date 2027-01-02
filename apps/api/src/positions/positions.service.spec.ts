@@ -383,6 +383,35 @@ describe.skipIf(!process.env.DATABASE_URL)('positions (database)', () => {
       })
     })
 
+    it('keeps the price typed with a line, for every account holding it (#1955)', async () => {
+      await inRollback(async ({ positions, account, values }) => {
+        const pea = await account()
+        const other = await account('securities')
+        const line = { name: 'ETF Monde fictif', quantity: '2.5' }
+        // Without a price the line is kept, and worth nothing yet.
+        const bare = await positions.upsertLine(other, WORLD, line, NOW)
+        expect(bare.totals).toMatchObject({
+          valueCents: null,
+          withoutPriceCount: 1,
+        })
+        const added = await positions.upsertLine(
+          pea,
+          WORLD,
+          { ...line, priceEur: '612.4' },
+          NOW,
+        )
+        expect(added.lines[0]).toMatchObject({
+          priceEur: '612.4',
+          priceDay: '2026-11-05',
+          priceSource: 'manual',
+          valueCents: 153_100,
+        })
+        const worth = { date: '2026-11-05', valueCents: 153_100 }
+        expect(await values(pea)).toEqual([{ ...worth, source: 'computed' }])
+        expect(await values(other)).toEqual([{ ...worth, source: 'computed' }])
+      })
+    })
+
     it('refuses an unknown security without a name, a duplicate and a future day', async () => {
       await inRollback(async ({ positions, account }) => {
         const pea = await account()

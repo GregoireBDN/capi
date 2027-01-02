@@ -1,7 +1,7 @@
 import { QUESTIONS } from '@capi/shared/questions'
 import { centsToInput, parseAmountToCents } from '@capi/shared/amounts'
 import { dividendFacts } from '@capi/shared/panel-facts'
-import { dividendErrors, shortName, tickerOf } from '@capi/shared/positions'
+import { dividendErrors, shortName } from '@capi/shared/positions'
 import { Building2 } from 'lucide-react-native'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
@@ -10,8 +10,7 @@ import { MoneyForm } from '#/amount/MoneyForm'
 import type { AccountDto, DividendDto } from '#/api/types.gen'
 import { ask } from '#/lib/ask'
 import { useTheme } from '#/lib/theme'
-import type { Theme } from '#/lib/theme'
-import { lineColor } from './Lines'
+import { titleBadge } from './TitleBadge'
 import { removeDividend, saveDividend } from './queries'
 import { useSave } from './use-save'
 
@@ -32,19 +31,17 @@ const NO_LINE = 'none'
 function linesOffered(
   lines: readonly DividendLine[],
   dividend: DividendDto | undefined,
-  theme: Theme,
 ) {
   const sold =
     dividend?.isin &&
     dividend.securityName &&
     !lines.some((line) => line.isin === dividend.isin)
-      ? [{ isin: dividend.isin, name: dividend.securityName, ticker: null }]
+      ? [{ isin: dividend.isin, name: dividend.securityName }]
       : []
-  return [...lines, ...sold].map((line, index) => ({
+  return [...lines, ...sold].map((line) => ({
     value: line.isin,
     label: shortName(line.name),
-    letters: tickerOf(line),
-    color: lineColor(index, theme),
+    ...titleBadge(line),
   }))
 }
 
@@ -87,7 +84,7 @@ export function DividendForm({
   const { busy, refusal, run } = useSave(onDone)
   const errors = dividendErrors({ paidOn, amount }, today)
   const cents = parseAmountToCents(amount)
-  const offered = linesOffered(lines, dividend, theme)
+  const offered = linesOffered(lines, dividend)
   const line = offered.find(({ value }) => value === isin)
   const save = () => {
     if (cents === null) return

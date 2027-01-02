@@ -37,6 +37,16 @@ export function isInvestmentType(type: AccountKind): boolean {
 }
 
 /**
+ * A PEA and a compte-titres are made of their titles and how many (#1955,
+ * the owner: « on ne met jamais le solde »): no value is ever typed there.
+ */
+export function holdsTitles(
+  type: AccountKind | undefined,
+): type is 'brokerage' | 'securities' {
+  return type === 'brokerage' || type === 'securities'
+}
+
+/**
  * Days after which a typed balance is due again (#775): once a month, as the
  * API's `BALANCE_ONLY_STALE_AFTER_DAYS`.
  */

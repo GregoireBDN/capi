@@ -110,9 +110,17 @@ test('invitation, demo, needs, accounts, assistant, dashboard', async ({
     page.getByRole('button', { name: /^Compte joint/ }),
   ).toContainText('€')
 
-  // An investment by its value today: typed by hand.
+  // A PEA by its titles, never by its value (#1955): a name searched, then how
+  // many. Its module is switched on for it.
   await page.getByRole('button', { name: 'PEA', exact: true }).click()
-  await page.getByLabel('Valeur, PEA').fill('8000')
+  await page.getByRole('searchbox').fill('air liquide')
+  await page.getByRole('button', { name: /Air Liquide/ }).click()
+  await page.getByLabel('Quantité', { exact: true }).fill('12')
+  await page.getByLabel('Prix d’un titre').fill('100')
+  await page.getByRole('button', { name: 'Ajouter', exact: true }).click()
+  await expect(
+    page.getByRole('button', { name: /^Air Liquide/ }),
+  ).toContainText('12 × 100,00')
   await page.getByRole('button', { name: 'Continuer' }).click()
   await expect(
     page.getByRole('button', { name: /^PEA.*Renommer/ }),

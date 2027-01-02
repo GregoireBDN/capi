@@ -8,7 +8,8 @@ import { accountBadge } from '#/components/shared'
 import { MoneySheet, useWhileOpen } from '#/components/sheets'
 import { formatCalendarDate, formatCents } from '@capi/shared/money'
 import { lastPriceFacts, placedFacts } from '@capi/shared/panel-facts'
-import { readPrice, shortName, tickerOf } from '@capi/shared/positions'
+import { readPrice, shortName } from '@capi/shared/positions'
+import { titleBadge } from './TitleBadge'
 import { afterPositionsChanged, setCash, setPrice } from './queries'
 
 /** The price of one security on a day, typed by hand (« manuel »). */
@@ -16,21 +17,17 @@ export function PriceSheet({
   open,
   onOpenChange,
   line,
-  color,
   today,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   line: PositionLineDto | null
-  /** The line's own among its account's (`lineColor`). */
-  color: string
   today: string
 }) {
   const queryClient = useQueryClient()
   const [text, setText] = useState('')
   const [day, setDay] = useState(today)
   const shown = useWhileOpen(open, line)
-  const shownColor = useWhileOpen(open, color)
 
   useEffect(() => {
     if (!open) return
@@ -48,34 +45,27 @@ export function PriceSheet({
       onOpenChange(false)
       await afterPositionsChanged(queryClient)
     },
-    onError: () => toast.error('Cours pas enregistré, réessayez'),
+    onError: () => toast.error('Prix pas enregistré, réessayez'),
   })
 
   return (
     <MoneySheet
       open={open}
       onClose={() => onOpenChange(false)}
-      title={shown ? `Cours de ${shortName(shown.name)}` : 'Cours'}
-      description="Le cours d’une part en euros, d’après votre espace client ou un site de bourse."
-      badge={{
-        color: shownColor,
-        children: (
-          <span className="cap-trim tracking-tight">
-            {shown && tickerOf(shown)}
-          </span>
-        ),
-      }}
+      title={shown ? `Prix de ${shortName(shown.name)}` : 'Prix'}
+      description="Le prix d’un titre en euros, d’après votre espace client ou un site de bourse."
+      badge={shown ? titleBadge(shown) : accountBadge('brokerage')}
       name={shown ? shortName(shown.name) : ''}
-      gesture="Prix d’une part"
+      gesture="Prix d’un titre"
       facts={shown ? lastPriceFacts(shown, today) : []}
       amount={{
         kind: 'price',
-        label: 'Cours d’une part',
+        label: 'Prix d’un titre',
         value: text,
         onChange: setText,
         error:
           text.trim() !== '' && price === null
-            ? 'Cours invalide (ex. 498,32)'
+            ? 'Prix invalide (ex. 498,32)'
             : undefined,
       }}
       day={{ value: day, onChange: setDay, today }}

@@ -59,7 +59,7 @@ describe('validateAccount', () => {
   it('wants an investment’s first value at a day not to come', () => {
     expect(
       validateAccount(
-        values('brokerage', { value: '1000', date: '2026-12-25' }),
+        values('life_insurance', { value: '1000', date: '2026-12-25' }),
         TODAY,
         true,
       ),
@@ -128,7 +128,7 @@ describe('startSnapshot', () => {
   it('keeps an investment’s value at its day, with what was invested', () => {
     expect(
       startSnapshot(
-        values('brokerage', {
+        values('life_insurance', {
           value: '12 000',
           date: '2026-11-30',
           contributions: '10 000',
@@ -143,7 +143,16 @@ describe('startSnapshot', () => {
 
   it('has nothing for a bank account or an empty field', () => {
     expect(startSnapshot(values('checking', { value: '10' }), TODAY)).toBeNull()
-    expect(startSnapshot(values('brokerage'), TODAY)).toBeNull()
+    expect(startSnapshot(values('life_insurance'), TODAY)).toBeNull()
+  })
+
+  it('never keeps a value for a PEA or a compte-titres (#1955)', () => {
+    for (const type of ['brokerage', 'securities'] as const) {
+      // Typed on another type of account before this one was picked.
+      const typed = values(type, { value: '12 000', date: '2026-11-30' })
+      expect(startSnapshot(typed, TODAY)).toBeNull()
+      expect(validateAccount(typed, TODAY, true)).toEqual({})
+    }
   })
 })
 
@@ -153,5 +162,7 @@ describe('startLabel', () => {
     expect(startLabel('gift_card')).toBe('Montant')
     expect(startLabel('life_insurance')).toBe('Valeur')
     expect(startLabel('crypto')).toBeNull()
+    expect(startLabel('brokerage')).toBeNull()
+    expect(startLabel('securities')).toBeNull()
   })
 })

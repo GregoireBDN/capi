@@ -1,201 +1,275 @@
+import { shortName } from '@capi/shared/positions'
 import { QUESTIONS } from '@capi/shared/questions'
-import { ConfirmDialog } from '@capi/ui'
+import {
+  handTitle,
+  handTitleErrors,
+  handTitleStart,
+  titleBody,
+  titleCode,
+  titleDraft,
+  titleFigures,
+} from '@capi/shared/titles'
+import type { Title, TitleDraft } from '@capi/shared/titles'
+import { Button, ConfirmDialog } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Trash2Icon } from 'lucide-react'
-import { useState } from 'react'
-import { toast } from '#/lib/toast'
+import { useEffect, useRef, useState } from 'react'
 import type { PositionLineDto } from '#/api/types.gen'
-import { decimalToInput } from '#/components/crypto'
-import { HalfFormSheet } from '#/components/sheets'
+import {
+  FORM_SHEET_FORM,
+  FORM_SHEET_KEY,
+  FormSheetBody,
+  FormSheetFooter,
+  HalfFormSheet,
+  SheetScroll,
+} from '#/components/sheets'
 import type { HalfSheetPage } from '#/components/sheets'
 import {
-  lineBody,
-  lineErrors,
-  normalizeIsin,
-  shortName,
-} from '@capi/shared/positions'
-import type { LineFormErrors, LineFormValues } from '@capi/shared/positions'
-import { ApiRequestError } from '#/lib/queries'
-import { IsinPage, LineRecap, LineRows, matchingSecurities } from './LineSteps'
+  ByHandKey,
+  FoundHoldings,
+  HoldingCard,
+  HoldingsSearchField,
+} from '#/components/steps'
+import type { HoldingsSearch } from '#/components/steps'
+import { toast } from '#/lib/toast'
 import {
   afterPositionsChanged,
   positionsQuery,
   removeLine,
-  securitiesQuery,
   upsertLine,
 } from './queries'
+import { titleBadge } from './TitleBadge'
+import { HandTitleFields, TitleRows } from './TitleFields'
+import { useSecuritySearch } from './use-security-search'
 
-/** A line's figures as the fields write them; empty for a new one. */
-function startValues(line?: PositionLineDto): LineFormValues {
-  return {
-    isin: line?.isin ?? '',
-    name: line?.name ?? '',
-    quantity: line ? decimalToInput(line.quantity) : '',
-    unitCost: line?.unitCostEur ? decimalToInput(line.unitCostEur) : '',
-  }
-}
-
-/** Saves the line or takes it off (sold), says it, and closes. */
-function useLineWrites(
-  accountId: string,
-  line: PositionLineDto | undefined,
-  onDone: () => void,
-) {
+/** Keeps the title or takes it off (sold), says it, and closes. */
+function useTitleWrites({
+  accountId,
+  held,
+  draft,
+  onDone,
+}: {
+  accountId: string
+  /** It is in the account already. */
+  held: boolean
+  draft: TitleDraft | undefined
+  onDone: () => void
+}) {
   const queryClient = useQueryClient()
+  const name = draft ? shortName(draft.title.name) : ''
   const save = useMutation({
-    mutationFn: (values: LineFormValues & { said: string }) =>
-      upsertLine(accountId, normalizeIsin(values.isin), lineBody(values)),
-    onSuccess: async (_saved, { said }) => {
-      toast.success(`Ligne ${line ? 'mise à jour' : 'ajoutée'} · ${said}`)
+    mutationFn: (kept: TitleDraft) =>
+      upsertLine(accountId, kept.title.isin, titleBody(kept)),
+    onSuccess: async () => {
+      toast.success(`Titre ${held ? 'mis à jour' : 'ajouté'} · ${name}`)
       onDone()
       await afterPositionsChanged(queryClient)
     },
-    onError: (error) =>
-      toast.error(
-        error instanceof ApiRequestError && error.status === 400
-          ? 'Vérifiez l’ISIN et la quantité'
-          : 'Ligne pas enregistrée, réessayez',
-      ),
   })
   const remove = useMutation({
-    mutationFn: () => removeLine(accountId, line!.isin),
+    mutationFn: (isin: string) => removeLine(accountId, isin),
     onSuccess: async () => {
-      toast.success(`Ligne retirée · ${shortName(line!.name)}`)
+      toast.success(`Titre retiré · ${name}`)
       onDone()
       await afterPositionsChanged(queryClient)
     },
-    onError: () => toast.error('Ligne pas retirée, réessayez'),
+    onError: () => toast.error('Titre pas retiré, réessaie'),
   })
   return { save, remove }
 }
 
+const ADD = 'Ajouter un titre'
+
 /**
- * Adds or changes a line as of today (ADR 0006: today's statement, or a copy
- * of the latest one dated today), or removes it (sold). A half panel, one
- * decision a page like a crypto line (#1280): which security, by its ISIN or
- * one named before, then its figures as rows. A line being changed keeps its
- * security and opens on its figures.
+ * The first page of a new one: its name searched, or found down the list;
+ * the field and « Ajouter à la main » stay while it scrolls.
+ */
+function SearchPage({
+  search,
+  onByHand,
+}: {
+  search: HoldingsSearch
+  onByHand: () => void
+}) {
+  const list = useRef<HTMLDivElement>(null)
+  // Other words, another list: read from its top.
+  useEffect(() => {
+    if (list.current) list.current.scrollTop = 0
+  }, [search.typed])
+  return (
+    <>
+      <div className="shrink-0 px-4 pt-1 pb-3">
+        <HoldingsSearchField search={search} />
+      </div>
+      <SheetScroll ref={list} className="px-4 pt-0 pb-3">
+        <FoundHoldings search={search} />
+      </SheetScroll>
+      <FormSheetFooter>
+        <ByHandKey className={FORM_SHEET_KEY} onSelect={onByHand} />
+      </FormSheetFooter>
+    </>
+  )
+}
+
+/**
+ * Adds a title to a PEA or a compte-titres, or corrects one, as of today
+ * (ADR 0006: today's statement, or a copy of the latest one dated today), or
+ * takes it off (sold). The first steps' « Un par un » in a half panel
+ * (#1955): a name searched, then one big figure, how many. A title already
+ * there opens on its figure.
  */
 export function LineEditor({
   open,
   onOpenChange,
   accountId,
+  addLabel,
   line,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   accountId: string
-  /** The line to change, or undefined to add one. */
+  /** « Ajouter au PEA » */
+  addLabel: string
+  /** The title to correct, or undefined to add one. */
   line?: PositionLineDto
 }) {
-  const securities = useQuery({ ...securitiesQuery, enabled: open && !line })
   const positions = useQuery({ ...positionsQuery(accountId), enabled: open })
-  const [values, setValues] = useState(() => startValues(line))
-  const [picking, setPicking] = useState(!line)
-  const [tried, setTried] = useState(false)
+  const [byHand, setByHand] = useState(false)
+  const [draft, setDraft] = useState(() => line && titleDraft(line, line))
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const lineOf = (isin?: string) =>
+    positions.data?.lines.find((one) => one.isin === isin)
+  const pick = (title: Title) => {
+    save.reset()
+    setDraft(titleDraft(title, lineOf(title.isin)))
+  }
+  const { search, typed, clear } = useSecuritySearch({
+    enabled: open && !line,
+    onPick: pick,
+  })
   // A fresh form on every opening, before the panel is drawn.
   const [wasOpen, setWasOpen] = useState(open)
   if (open !== wasOpen) {
     setWasOpen(open)
     if (open) {
-      setValues(startValues(line))
-      setPicking(!line)
-      setTried(false)
+      clear()
+      setByHand(false)
+      setDraft(line && titleDraft(line, line))
     }
   }
-  const set = (change: Partial<LineFormValues>) =>
-    setValues((before) => ({ ...before, ...change }))
+  const held = line !== undefined || lineOf(draft?.title.isin) !== undefined
   const close = () => {
     setConfirmOpen(false)
     onOpenChange(false)
   }
-  const { save, remove } = useLineWrites(accountId, line, close)
+  const { save, remove } = useTitleWrites({
+    accountId,
+    held,
+    draft,
+    onDone: close,
+  })
 
-  const isin = normalizeIsin(values.isin)
-  const known =
-    line ?? securities.data?.find((security) => security.isin === isin) ?? null
-  const errors = lineErrors(values, known?.name ?? null)
-  const shown: LineFormErrors = tried ? errors : {}
-  const toFigures = () => {
-    setTried(false)
-    setPicking(false)
+  const words = held
+    ? { title: 'Modifier le titre' }
+    : { title: ADD, saveLabel: addLabel }
+  const searchPage: HalfSheetPage = {
+    title: ADD,
+    tall: true,
+    content: <SearchPage search={search} onByHand={() => setByHand(true)} />,
   }
-
-  const page: HalfSheetPage | undefined = picking
-    ? {
-        title: 'Ajouter une ligne',
-        content: (
-          <IsinPage
-            isin={values.isin}
-            error={shown.isin}
-            securities={matchingSecurities(
-              securities.data ?? [],
-              values.isin,
-              (positions.data?.lines ?? []).map((held) => held.isin),
-            )}
-            onChange={(typed) => set({ isin: typed })}
-            onPick={(picked) => {
-              set({ isin: picked })
-              toFigures()
-            }}
-            onNext={() => (errors.isin ? setTried(true) : toFigures())}
-          />
-        ),
-      }
-    : undefined
+  const byHandPage: HalfSheetPage = {
+    title: 'Son nom et son code',
+    onBack: () => setByHand(false),
+    content: <HandTitlePage start={typed} onNext={pick} />,
+  }
 
   return (
     <>
       <HalfFormSheet
         open={open}
         onClose={close}
-        title={line ? 'Modifier la ligne' : 'Ajouter une ligne'}
-        description="Ce que le compte détient aujourd’hui : la ligne compte à partir de ce jour."
-        onBack={line ? undefined : () => setPicking(true)}
+        {...words}
+        card
+        description="Ce que le compte contient à partir d’aujourd’hui."
+        onBack={line ? undefined : () => setDraft(undefined)}
         loading={save.isPending}
-        page={page}
+        disabled={!draft || !titleFigures(draft).ready}
+        page={draft ? undefined : byHand ? byHandPage : searchPage}
         second={
-          line && {
-            icon: Trash2Icon,
-            label: 'Retirer',
-            name: 'Retirer la ligne',
-            variant: 'danger',
-            onClick: () => setConfirmOpen(true),
-          }
+          held
+            ? {
+                icon: Trash2Icon,
+                label: 'Retirer',
+                name: 'Retirer ce titre',
+                variant: 'danger',
+                onClick: () => setConfirmOpen(true),
+              }
+            : undefined
         }
-        onSubmit={() => {
-          setTried(true)
-          if (Object.keys(errors).length > 0) return
-          save.mutate({
-            ...values,
-            said: shortName(values.name.trim() || (known?.name ?? isin)),
-          })
-        }}
+        onSubmit={() => draft && save.mutate(draft)}
       >
-        {known ? (
-          <LineRecap line={{ ...known, isin }} />
-        ) : (
-          <p className="text-muted-foreground px-1 text-sm">
-            ISIN <span className="text-foreground font-mono">{isin}</span>
-          </p>
+        {draft && (
+          <HoldingCard
+            badge={titleBadge(draft.title)}
+            name={shortName(draft.title.name)}
+            detail={titleCode(draft.title)}
+            worthCents={titleFigures(draft).totalCents}
+            gain={titleFigures(draft).gain}
+            value={draft.quantity}
+            onChange={(quantity) => setDraft({ ...draft, quantity })}
+            failure={save.isError ? 'Pas enregistré, réessaie' : null}
+          >
+            <TitleRows draft={draft} onChange={setDraft} withPaid />
+          </HoldingCard>
         )}
-        <LineRows
-          values={values}
-          shown={shown}
-          named={known !== null}
-          set={set}
-        />
       </HalfFormSheet>
-      {line && (
+      {draft && held && (
         <ConfirmDialog
           open={confirmOpen}
           onOpenChange={setConfirmOpen}
-          question={QUESTIONS.line(shortName(line.name))}
+          question={QUESTIONS.line(shortName(draft.title.name))}
           loading={remove.isPending}
-          onConfirm={() => remove.mutate()}
+          onConfirm={() => remove.mutate(draft.title.isin)}
         />
       )}
     </>
+  )
+}
+
+/** One that no list knows. */
+function HandTitlePage({
+  start,
+  onNext,
+}: {
+  /** What was searched: its name, or its code. */
+  start: string
+  onNext: (title: Title) => void
+}) {
+  const [typed, setTyped] = useState(() => handTitleStart(start))
+  const [tried, setTried] = useState(false)
+  const errors = handTitleErrors(typed)
+  return (
+    <form
+      noValidate
+      className={FORM_SHEET_FORM}
+      onSubmit={(event) => {
+        event.preventDefault()
+        setTried(true)
+        if (!errors.name && !errors.isin) onNext(handTitle(typed))
+      }}
+    >
+      <FormSheetBody className="pt-1 pb-2">
+        <HandTitleFields
+          typed={typed}
+          onChange={setTyped}
+          errors={tried ? errors : {}}
+        />
+      </FormSheetBody>
+      <FormSheetFooter>
+        <Button type="submit" className={FORM_SHEET_KEY}>
+          Suivant
+        </Button>
+      </FormSheetFooter>
+    </form>
   )
 }

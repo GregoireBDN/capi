@@ -73,6 +73,22 @@ export interface StepTrail {
   back: () => void
 }
 
+/** Says how deep a step is in its own screens, and its way back from there. */
+export function useStepTrail(
+  onTrail: (trail: StepTrail | null) => void,
+  depth: number,
+  back: () => void,
+) {
+  const last = useRef(back)
+  useEffect(() => {
+    last.current = back
+  })
+  useEffect(() => {
+    onTrail({ depth, back: () => last.current() })
+    return () => onTrail(null)
+  }, [onTrail, depth])
+}
+
 /**
  * The welcome's own use of the back key: from `step`, the browser's back
  * shows the screen before (`show`), and holds where there is none or while

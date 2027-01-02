@@ -44,6 +44,11 @@ appId: ${APP_ID}
 - runFlow:
     file: galerie-partie.yaml
     env:
+      PAGE: Titres
+      NAME: titres
+- runFlow:
+    file: galerie-partie.yaml
+    env:
       PAGE: Boutons
       NAME: boutons
 - runFlow:

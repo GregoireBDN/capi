@@ -1,3 +1,4 @@
+import { createContext, useContext, useEffect, useLayoutEffect } from 'react'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import Animated, {
@@ -47,6 +48,22 @@ export function Foot({ children }: { children: ReactNode }) {
       {children}
     </View>
   )
+}
+
+const PinContext = createContext<((foot: ReactNode) => void) | null>(null)
+
+/** A screen that keeps the keys of what it shows under what scrolls. */
+export const PinsFoot = PinContext.Provider
+
+/**
+ * The keys of a list without end: on a screen they stay in sight under it,
+ * elsewhere they are at its end.
+ */
+export function PinnedFoot({ children }: { children: ReactNode }) {
+  const pin = useContext(PinContext)
+  useLayoutEffect(() => pin?.(children), [pin, children])
+  useEffect(() => () => pin?.(null), [pin])
+  return pin ? null : <Foot>{children}</Foot>
 }
 
 /**

@@ -434,8 +434,11 @@ describe.skipIf(!process.env.DATABASE_URL)('A trip, noted', () => {
 describe.skipIf(!process.env.DATABASE_URL)('A value, typed', () => {
   const withData = assistantSpec()
 
-  async function withPea({ accounts, investments }: Fixture) {
-    const { id } = await accounts.create({ name: 'PEA', type: 'brokerage' })
+  async function withSavingsPlan({ accounts, investments }: Fixture) {
+    const { id } = await accounts.create({
+      name: 'PEE',
+      type: 'employee_savings',
+    })
     await investments.upsert(
       id,
       '2026-10-31',
@@ -447,12 +450,12 @@ describe.skipIf(!process.env.DATABASE_URL)('A value, typed', () => {
 
   it('says what it was, and keeps what was paid into it', async () => {
     await withData(async (f) => {
-      const id = await withPea(f)
+      const id = await withSavingsPlan(f)
       const before = await counted(f.tx)
-      const reply = await say(f.assistant, 'mon PEA vaut 12 000,50 €')
+      const reply = await say(f.assistant, 'mon PEE vaut 12 000,50 €')
       expect(reply.prepared).toMatchObject({
         kind: 'value',
-        name: 'PEA',
+        name: 'PEE',
         accountId: id,
         amountCents: 1_200_050,
         beforeCents: 1_150_000,
@@ -476,7 +479,7 @@ describe.skipIf(!process.env.DATABASE_URL)('A value, typed', () => {
 
   it('keeps the note of a day that has a value already', async () => {
     await withData(async (f) => {
-      const id = await withPea(f)
+      const id = await withSavingsPlan(f)
       await f.investments.upsert(
         id,
         '2026-11-20',
@@ -484,7 +487,7 @@ describe.skipIf(!process.env.DATABASE_URL)('A value, typed', () => {
         NOW,
       )
       expect(
-        (await say(f.assistant, 'hier mon PEA valait 11 700 €')).prepared,
+        (await say(f.assistant, 'hier mon PEE valait 11 700 €')).prepared,
       ).toMatchObject({
         beforeCents: 1_160_000,
         contributionsCents: 900_000,
@@ -495,12 +498,12 @@ describe.skipIf(!process.env.DATABASE_URL)('A value, typed', () => {
   })
 
   it.each([
-    ['mon PEA est passé de 11 500 € à 12 000 €', 1_200_000],
-    ['mon PEA est à 12 000 €', 1_200_000],
-    ['mets à jour mon PEA à 12 300 €', 1_230_000],
+    ['mon PEE est passé de 11 500 € à 12 000 €', 1_200_000],
+    ['mon PEE est à 12 000 €', 1_200_000],
+    ['mets à jour mon PEE à 12 300 €', 1_230_000],
   ])('%s', async (question, amountCents) => {
     await withData(async (f) => {
-      await withPea(f)
+      await withSavingsPlan(f)
       expect((await say(f.assistant, question)).prepared).toMatchObject({
         amountCents,
       })
@@ -509,8 +512,8 @@ describe.skipIf(!process.env.DATABASE_URL)('A value, typed', () => {
 
   it('asks how much, then takes another day', async () => {
     await withData(async (f) => {
-      await withPea(f)
-      const first = 'mets à jour mon PEA'
+      await withSavingsPlan(f)
+      const first = 'mets à jour mon PEE'
       expect((await say(f.assistant, first)).title).toBe('Combien vaut-il ?')
       expect(
         (await say(f.assistant, first, '12 000', 'hier')).prepared,
@@ -519,13 +522,29 @@ describe.skipIf(!process.env.DATABASE_URL)('A value, typed', () => {
   })
 
   it.each([
-    'j’ai versé 200 € sur mon PEA',
-    'mon PEA a gagné 300 €',
+    ['PEA', 'brokerage', 'mon PEA vaut 12 000 €'],
+    ['Compte-titres', 'securities', 'mets mon compte-titres à 12 000 €'],
+  ] as const)(
+    'leaves a %s to its titles (#1955)',
+    async (name, type, question) => {
+      await withData(async (f) => {
+        const { id } = await f.accounts.create({ name, type })
+        const reply = await say(f.assistant, question)
+        expect(reply.prepared).toBeNull()
+        expect(reply.title).toBe('Sa valeur vient de ses titres.')
+        expect(reply.link).toMatchObject({ page: `/accounts/${id}` })
+      })
+    },
+  )
+
+  it.each([
+    'j’ai versé 200 € sur mon PEE',
+    'mon PEE a gagné 300 €',
     'mon compte courant vaut 500 €',
     'mon portefeuille vaut 500 €',
   ])('takes no other sum for one: %s', async (question) => {
     await withData(async (f) => {
-      await withPea(f)
+      await withSavingsPlan(f)
       await f.accounts.create({ name: 'Portefeuille', type: 'crypto' })
       const { prepared } = await say(f.assistant, question)
       expect(prepared?.kind === 'value' ? prepared : null).toBeNull()

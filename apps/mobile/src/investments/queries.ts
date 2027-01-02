@@ -1,4 +1,8 @@
-import { queryOptions } from '@tanstack/react-query'
+import {
+  infiniteQueryOptions,
+  keepPreviousData,
+  queryOptions,
+} from '@tanstack/react-query'
 import {
   accountSnapshotsControllerClearInvestedBase,
   accountSnapshotsControllerSetInvestedBase,
@@ -11,8 +15,8 @@ import {
   positionsControllerRemoveStatement,
   positionsControllerSetCash,
   positionsControllerUpsertLine,
-  securitiesControllerList,
   securitiesControllerSetPrice,
+  securitiesSearchControllerSearch,
   transactionsControllerList,
 } from '#/api'
 import type {
@@ -31,11 +35,20 @@ export const positionsQuery = (accountId: string) =>
     staleTime: 0,
   })
 
-/** The securities the owner named before, offered when a line is added. */
-export const securitiesQuery = queryOptions({
-  queryKey: ['securities'],
-  queryFn: () => dataOf(securitiesControllerList<true>()),
-})
+/** What a name, a ticker or an ISIN finds, page by page; all of them for ''. */
+export const securitySearchQuery = (typed: string) =>
+  infiniteQueryOptions({
+    queryKey: ['securities', 'search', typed],
+    queryFn: ({ pageParam }) =>
+      dataOf(
+        securitiesSearchControllerSearch<true>({
+          query: { q: typed, page: pageParam },
+        }),
+      ),
+    initialPageParam: 1,
+    getNextPageParam: (last) => last.nextPage,
+    placeholderData: keepPreviousData,
+  })
 
 /** A compte-titres' dividends (#414), newest first, information only. */
 export const dividendsQuery = (accountId: string) =>

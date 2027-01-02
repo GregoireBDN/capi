@@ -24,7 +24,7 @@ function digitsOf(value: string) {
 }
 
 /** Rounds half away from zero to `places` decimals, exactly. */
-function rounded(whole: string, fraction: string, places: number) {
+export function rounded(whole: string, fraction: string, places: number) {
   if (fraction.length <= places) return { whole, fraction }
   const up = fraction[places] >= '5' ? 1n : 0n
   const kept = (BigInt(whole + fraction.slice(0, places)) + up)

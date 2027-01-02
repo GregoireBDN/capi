@@ -5,9 +5,11 @@ import type * as schema from '#/database/schema'
 import { securitiesTable, securityPricesTable } from '#/database/schema'
 import type { StatementLineInputDto } from './dto/positions.dto'
 import {
+  accountsHolding,
   addSecurity,
   type Executor,
   nameSecurity,
+  revalue,
   selectSecurities,
 } from './positions.repository'
 import { decimalOrNull } from './statement-preview'
@@ -18,6 +20,12 @@ export interface ResolvedLine {
   quantity: string
   unitCostEur: string | null
   priceEur: string | null
+}
+
+interface ManualPrice {
+  securityId: string
+  day: string
+  priceEur: string
 }
 
 export async function securitiesByIsin(
@@ -99,6 +107,32 @@ export async function writeStatementPrices(
       set: { priceEur: sql`excluded.price_eur`, source: 'statement' },
       setWhere: sql`${p.source} <> 'manual'`,
     })
+}
+
+/**
+ * A price the user typed for a day, over any other source of that day:
+ * every account of theirs holding the security is valued again from it.
+ */
+export async function priceByHand(
+  tx: Executor,
+  { securityId, day, priceEur }: ManualPrice,
+  today: string,
+) {
+  const p = securityPricesTable
+  const price = {
+    priceEur: normalizeDecimal(priceEur),
+    source: 'manual' as const,
+  }
+  await tx
+    .insert(p)
+    .values({ securityId, day, ...price })
+    .onConflictDoUpdate({
+      target: [p.userId, p.securityId, p.day],
+      set: price,
+    })
+  for (const accountId of await accountsHolding(tx, securityId)) {
+    await revalue(tx, accountId, day, today)
+  }
 }
 
 export function assertNotFuture(day: string, today: string) {

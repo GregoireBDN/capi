@@ -17895,6 +17895,60 @@
         ]
       }
     },
+    "/api/securities/search": {
+      "get": {
+        "description": "In the user's own securities, then in the list kept with the app: nothing is asked outside. Without a text, the whole list, the most common first. A page at a time, each with the latest price the user has for it.",
+        "operationId": "SecuritiesSearchController_search",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "A name, a ticker or an ISIN (60 characters at most).",
+            "schema": {
+              "example": "msci world",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoundSecuritiesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Find a share or a fund by its name, ticker or ISIN",
+        "tags": [
+          "Positions"
+        ]
+      }
+    },
     "/api/securities": {
       "get": {
         "operationId": "SecuritiesController_list",
@@ -42878,6 +42932,15 @@
             "type": "string",
             "nullable": true
           },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "share",
+              "etf"
+            ],
+            "nullable": true,
+            "description": "What it is; null for one Capi's list does not have."
+          },
           "quantity": {
             "type": "string",
             "description": "Exact decimal string."
@@ -42928,6 +42991,7 @@
           "isin",
           "name",
           "ticker",
+          "kind",
           "quantity",
           "unitCostEur",
           "costCents",
@@ -43245,6 +43309,12 @@
             "nullable": true,
             "example": "412.515",
             "description": "PRU (average cost per unit) in euros, exact decimal string."
+          },
+          "priceEur": {
+            "type": "string",
+            "nullable": true,
+            "example": "498.32",
+            "description": "Its price today, kept as the day's manual price."
           }
         },
         "required": [
@@ -43261,6 +43331,70 @@
         },
         "required": [
           "cashCents"
+        ]
+      },
+      "FoundSecurityDto": {
+        "type": "object",
+        "properties": {
+          "isin": {
+            "type": "string",
+            "example": "ZZ00MSCIWD03"
+          },
+          "name": {
+            "type": "string",
+            "description": "The user's own name for it, else the list's."
+          },
+          "ticker": {
+            "type": "string",
+            "nullable": true
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "share",
+              "etf"
+            ],
+            "nullable": true,
+            "description": "What it is; null for one that only the user's own list has."
+          },
+          "priceEur": {
+            "type": "string",
+            "nullable": true,
+            "description": "The latest price the user has for it, exact decimal string in euros; null when there is none yet."
+          },
+          "priceDay": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          }
+        },
+        "required": [
+          "isin",
+          "name",
+          "ticker",
+          "kind",
+          "priceEur",
+          "priceDay"
+        ]
+      },
+      "FoundSecuritiesDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FoundSecurityDto"
+            }
+          },
+          "nextPage": {
+            "type": "number",
+            "nullable": true,
+            "description": "The page after this one; null on the last."
+          }
+        },
+        "required": [
+          "items",
+          "nextPage"
         ]
       },
       "SecurityDto": {

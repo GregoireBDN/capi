@@ -4,7 +4,10 @@ import {
   type AccountWithBalance,
   isImportedAccount,
 } from '#/accounts'
-import { INVESTMENT_ACCOUNT_TYPES } from '#/database/schema'
+import {
+  INVESTMENT_ACCOUNT_TYPES,
+  POSITION_ACCOUNT_TYPES,
+} from '#/database/schema'
 import { InvestmentsService } from '#/investments'
 import {
   type Answers,
@@ -32,12 +35,18 @@ const FROM_TO = /\bde .*\d.* a .*\d/
 const isInvestment = ({ type }: Pick<AccountWithBalance, 'type'>) =>
   INVESTMENT_ACCOUNT_TYPES.some((one) => one === type)
 
-/** Its values are typed: neither computed from coins nor from a statement. */
+/** A PEA or a compte-titres: made of its titles, no value is typed (#1955). */
+const holdsTitles = ({ type }: Pick<AccountWithBalance, 'type'>) =>
+  POSITION_ACCOUNT_TYPES.some((one) => one === type)
+
+/** Its values are typed: neither computed from what it holds nor imported. */
 const isTyped = (account: AccountWithBalance) =>
-  account.type !== 'crypto' && (isInvestment(account) || account.balanceOnly)
+  account.type !== 'crypto' &&
+  !holdsTitles(account) &&
+  (isInvestment(account) || account.balanceOnly)
 
 /**
- * What an account is worth, prepared from a sentence (#1936): « mon PEA vaut
+ * What an account is worth, prepared from a sentence (#1936): « mon PEE vaut
  * 12 000 € ». The user saves it, as « Ajouter une valeur » does.
  */
 @Injectable()
@@ -130,6 +139,7 @@ function read(asked: Asked): Draft {
 
 const whyNot = (account: AccountWithBalance): string => {
   if (account.type === 'crypto') return 'Sa valeur se calcule toute seule.'
+  if (holdsTitles(account)) return 'Sa valeur vient de ses titres.'
   return isImportedAccount(account)
     ? 'Son solde vient de vos relevés.'
     : 'Ouvrez le compte pour corriger son solde.'
