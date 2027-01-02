@@ -2,6 +2,7 @@ import { currentDay } from '@capi/shared/calendar'
 import { leftWords, todoStep, todoSub } from '@capi/shared/todos'
 import type { Todo, TodoLine } from '@capi/shared/todos'
 import {
+  CoinsIcon,
   FilesIcon,
   FileUpIcon,
   HandshakeIcon,
@@ -22,6 +23,7 @@ import type { TaskHead } from './task-place'
 import { AmountsTask } from './tasks/BalanceTasks'
 import { CaptureTask } from './tasks/CaptureTask'
 import { CloseTask } from './tasks/CloseTask'
+import { DividendTask } from './tasks/DividendTask'
 import { LinkTask } from './tasks/LinkTask'
 import { RepaymentTask } from './tasks/RepaymentTask'
 import { ReviewTask } from './tasks/ReviewTask'
@@ -82,6 +84,8 @@ function look(todo: Todo): {
       }
     case 'subscriptions':
       return { icon: RepeatIcon, body: <SuggestionTask /> }
+    case 'dividends':
+      return { icon: CoinsIcon, body: <DividendTask /> }
     case 'close':
       return {
         icon: NotebookPenIcon,

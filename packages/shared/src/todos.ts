@@ -33,6 +33,7 @@ export type Todo =
     }
   | { kind: 'renewal'; id: string; name: string; renewalDate: string }
   | { kind: 'subscriptions'; count: number }
+  | { kind: 'dividends'; count: number }
   | { kind: 'values'; count: number }
   | { kind: 'balances'; count: number }
 
@@ -69,6 +70,8 @@ const COUNTED = {
   // Payments captured on the phone (#1017), waiting for their category.
   capture: ['Paiement noté', 'Paiements notés'],
   repayment: ['Remboursement trouvé', 'Remboursements trouvés'],
+  // What the titles held paid (#1658).
+  dividends: ['Dividende trouvé', 'Dividendes trouvés'],
   subscriptions: ['Abonnement trouvé', 'Abonnements trouvés'],
 } as const satisfies Partial<Record<Todo['kind'], readonly [string, string]>>
 

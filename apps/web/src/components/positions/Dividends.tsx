@@ -17,6 +17,7 @@ import { dividendFacts } from '@capi/shared/panel-facts'
 import { dividendErrors, shortName } from '@capi/shared/positions'
 import { TitleBadge, titleBadge } from './TitleBadge'
 import {
+  afterDividendsChanged,
   createDividend,
   dividendsQuery,
   positionKeys,
@@ -26,14 +27,21 @@ import {
 } from './queries'
 
 /**
- * A compte-titres' own fact (#414), a row of its summary card like a PEA's
- * ceiling and 5 years (#1340): the dividends of the last twelve months.
+ * The dividends of the last twelve months (#414), a row of the summary card
+ * (#1340): always on a compte-titres, on a PEA once it has some (#1658).
  * Information only: no tax is computed.
  */
-export function SecuritiesFacts({ accountId }: { accountId: string }) {
+export function DividendsFact({
+  accountId,
+  quiet = false,
+}: {
+  accountId: string
+  /** Absent rather than « Aucun ». */
+  quiet?: boolean
+}) {
   const dividends = useQuery(dividendsQuery(accountId))
   const data = dividends.data
-  if (!data) return null
+  if (!data || (quiet && data.dividends.length === 0)) return null
   return (
     <FactRow icon={CoinsIcon} color="var(--chart-4)" label="Dividendes">
       {data.last12MonthsCents > 0 ? (
@@ -51,7 +59,8 @@ export function SecuritiesFacts({ accountId }: { accountId: string }) {
 /**
  * « Dividendes » (#414): a row of « Plus d’informations » whose panel lists
  * them newest first with their totals, a tap opening one to correct or
- * delete, and adding one. Absent on an archived account without any.
+ * delete, and adding one. Without any, absent on a PEA (most of its funds
+ * pay none) and on an archived account.
  */
 export function useDividendsDetail({
   account,
@@ -59,7 +68,7 @@ export function useDividendsDetail({
   writable,
 }: {
   account: DividendAccount
-  /** Only a compte-titres has dividends. */
+  /** Only a PEA and a compte-titres have dividends. */
   enabled: boolean
   /** Not on an archived account. */
   writable: boolean
@@ -67,7 +76,11 @@ export function useDividendsDetail({
   const dividends = useQuery({ ...dividendsQuery(account.id), enabled })
   const data = dividends.data
   if (!enabled || !data) return null
-  if (data.dividends.length === 0 && !writable) return null
+  if (
+    data.dividends.length === 0 &&
+    (!writable || account.type !== 'securities')
+  )
+    return null
   const editor = (back: () => void, dividend?: DividendDto) => (
     <DividendSheet
       open
@@ -153,7 +166,7 @@ function DividendList({
   )
 }
 
-/** The compte-titres the dividends are of. */
+/** The PEA or the compte-titres the dividends are of. */
 interface DividendAccount {
   id: string
   name: string
@@ -203,6 +216,8 @@ export function DividendSheet({
 
   const done = (saved: DividendsDto, message: string) => {
     queryClient.setQueryData(positionKeys.dividends(accountId), saved)
+    // One typed by hand may be one « À faire » proposes (#1658).
+    void afterDividendsChanged(queryClient)
     toast.success(message)
     onOpenChange(false)
   }

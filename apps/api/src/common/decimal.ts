@@ -90,6 +90,18 @@ export function rescale(value: Decimal, scale: number): Decimal {
   }
 }
 
+/** The exact sum of two plain decimal strings. */
+export function addDecimals(a: string, b: string): string {
+  const x = parseDecimal(a)
+  const y = parseDecimal(b)
+  if (!x || !y) throw new Error('Not a decimal')
+  const scale = Math.max(x.scale, y.scale)
+  return formatDecimal({
+    digits: rescale(x, scale).digits + rescale(y, scale).digits,
+    scale,
+  })
+}
+
 /** Whether `text` is a plain decimal with at most these integer / fractional digits. */
 export function fitsNumeric(
   text: string,

@@ -87,5 +87,5 @@ People concerned in every entry: **users** (invited adults with an account). Ent
 - No outside analytics, no tracking across sites, no advertising, no profiling, no automated decision with legal or similar effect (automatic categorization is a suggestion the user corrects).
 - No cookie other than the session cookies, and, while « Voir un exemple » is open, a pass that names nobody (#1538, [example](../domain/example.md)); all strictly necessary (no consent banner needed, Art. 82 of the French Data Protection Act). The phone app keeps the same cookies in the phone's Keychain, out of its backups, and removes them at sign-out (#1332).
 - The crypto price API receives asset ids and the asset search text only: no personal data.
-- The securities' price API (EODHD, #1656) receives ISINs only, and only for the controller's own account.
+- The securities' price API (EODHD, #1656, #1658) receives ISINs and tickers only, and only for the controller's own account.
 - Claude, ChatGPT and Gemini (the MCP connectors, ChatGPT since #1055, Gemini since #1056) receive data only when the user connects them, at the user's request, under the user's own agreement with Anthropic, OpenAI or Google: none is Capi's processor.

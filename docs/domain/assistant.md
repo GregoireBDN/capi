@@ -62,7 +62,7 @@ A name said as well as another is left out, never guessed. Labels and names are 
 | Cars, one of them                                              | Voitures: fuel, last reading, cost a km (`answers/cars.answers.ts`)                |
 | « Comment vont mes finances ? »                                | Accounts, spent, budget, end of the month, owed, to do (`overview.answers.ts`)     |
 | Km and shared fuel                                             | The fuel month of a person's page (`FuelService.months`)                           |
-| Dividends                                                      | The compte-titres' page: information only, never an income                         |
+| Dividends                                                      | The PEA's or compte-titres' page: information only, never an income                |
 | Documents                                                      | Documents, by their name, while the vault is open                                  |
 | Statements                                                     | Relevés: how far each account goes                                                 |
 | Who owes what, one person                                      | Remboursements                                                                     |

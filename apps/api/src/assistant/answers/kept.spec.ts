@@ -127,7 +127,7 @@ describe.skipIf(!process.env.DATABASE_URL)('payslips, trips, papers', () => {
     await withData(async (f) => {
       const ask = asking(f)
       expect(await ask('mes dividendes de l’année')).toMatchObject({
-        title: 'Les dividendes se notent sur un compte-titres.',
+        title: 'Les dividendes se notent sur un PEA ou un compte-titres.',
       })
       const { id } = await f.accounts.create({
         name: 'Titres Démo',

@@ -1,5 +1,6 @@
 import type { DividendsService } from '#/positions'
 import { foldForMatch } from '#/common/fold-for-match'
+import { POSITION_ACCOUNT_TYPES } from '#/database/schema/domain-enums'
 import type { AssistantRowDto } from '../dto/reply.dto'
 import {
   type Asked,
@@ -18,7 +19,7 @@ const NEXT = /\bprochain\w*\b/
 const BEST = /\bquel\w*\b.*\bplus\b/
 
 /**
- * The dividends typed on the compte-titres (#1713), as their page has them:
+ * The dividends of the PEA and the compte-titres (#1713, #1658), as their page has them:
  * information only, in no value and no income.
  */
 export async function dividendsAnswer(
@@ -27,7 +28,9 @@ export async function dividendsAnswer(
 ): Promise<Reply> {
   const { accountId, period } = details
   const accounts = known.accounts.filter(
-    ({ id, type }) => type === 'securities' && (!accountId || id === accountId),
+    ({ id, type }) =>
+      POSITION_ACCOUNT_TYPES.some((one) => one === type) &&
+      (!accountId || id === accountId),
   )
   const [account] = accounts
   const link =
@@ -35,9 +38,13 @@ export async function dividendsAnswer(
       ? linkToThing(account.name, `/accounts/${account.id}`)
       : linkTo('/accounts')
   if (!account)
-    return reply('text', 'Les dividendes se notent sur un compte-titres.', {
-      link,
-    })
+    return reply(
+      'text',
+      'Les dividendes se notent sur un PEA ou un compte-titres.',
+      {
+        link,
+      },
+    )
   const lists = await Promise.all(
     accounts.map(({ id }) => dividends.list(id, now)),
   )
