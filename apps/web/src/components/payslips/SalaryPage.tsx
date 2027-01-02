@@ -1,7 +1,8 @@
 import { AnswerFigure, Button, Skeleton } from '@capi/ui'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { BanknoteIcon, PencilIcon, PlusIcon } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { CalmPage } from './Calm.proto'
 import type { PayslipDto, PayslipYearDto } from '#/api/types.gen'
 import { menuPageLead, PageHeader } from '#/components/app-shell'
 import { MonthTitleLabel } from '#/components/month'
@@ -56,6 +57,8 @@ export function SalaryPage({
   const queryClient = useQueryClient()
   const [salaryPlan, setSalaryPlan] = useState<Plan | null>(null)
   const currentSalary = useCurrentSalary(data)
+  const [v, setV] = useState('')
+  useEffect(() => { const f = () => setV(localStorage.getItem('v') ?? ''); f(); window.addEventListener('v', f) }, [])
   const openSalary = currentSalary
     ? () => setSalaryPlan(currentSalary)
     : undefined
@@ -96,6 +99,11 @@ export function SalaryPage({
         <div className="space-y-4" aria-busy>
           <Skeleton className="h-36 rounded-[var(--radius-card)]" />
           <Skeleton className="h-72 rounded-[var(--radius-card)]" />
+        </div>
+      ) : v ? (
+        <div className="space-y-6">
+          <CalmPage v={v} data={data} month={month} onOpen={setOpenId} onAdd={(m) => setEditing({ kind: 'payslip', month: m })} onYear={onYearChange} />
+          <RecurringIncomes />
         </div>
       ) : (
         <div className="space-y-4">
