@@ -287,7 +287,9 @@ describe('CryptoPage', () => {
     // has no figure of its own.
     await waitFor(() =>
       // No label nor rate (the owner, 2027-01-02, #2006).
-      expect(text(summary.textContent)).toBe('7 691 €5 005 €2 686 €'),
+      expect(text(summary.textContent)).toBe(
+        '7 691 €Le reste5 005 €Gagné2 686 €',
+      ),
     )
     expect(
       within(summary).getByRole('slider', {

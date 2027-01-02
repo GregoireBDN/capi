@@ -76,7 +76,7 @@ export function PortfolioSkeleton() {
       {/* The figure and its bar on the page, the curve in its card (#2006). */}
       <div aria-hidden className="space-y-3">
         <Skeleton className="mx-1 h-[56px] w-48 max-w-full" />
-        <Skeleton className="h-11 w-full rounded-full" />
+        <Skeleton className="h-[68px] w-full rounded-[22px]" />
         <Skeleton className="h-[120px] w-full rounded-2xl md:h-[268px]" />
       </div>
       <RowsCardSkeleton title="Actifs" rows={3} />

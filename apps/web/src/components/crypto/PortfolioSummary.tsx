@@ -1,6 +1,5 @@
-import { AnswerFigure, Card, cn } from '@capi/ui'
+import { AnswerFigure, Card, cn, night } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
-import { TrendingDownIcon, TrendingUpIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { CryptoPortfolioDto } from '#/api/types.gen'
 import { dashboardHistoryQuery } from '#/components/dashboard'
@@ -13,46 +12,66 @@ import {
 import type { CryptoPeriod } from '@capi/shared/crypto-portfolio'
 import { formatSignedWholeEuros, formatWholeEuros } from '@capi/shared/money'
 
+/** A part of the bar: its word over its amount, never narrower than them. */
+function GainPart({
+  name,
+  amount,
+  cents,
+  className,
+  color,
+}: {
+  name: string
+  amount: string
+  cents: number
+  className: string
+  color?: string
+}) {
+  return (
+    <span
+      className={cn(
+        'flex min-w-max flex-col justify-center rounded-[8px] px-4 whitespace-nowrap',
+        className,
+      )}
+      style={{ flex: `${Math.max(cents, 1)} 1 0%`, backgroundColor: color }}
+    >
+      <span className="text-[14px] leading-tight font-semibold opacity-80">
+        {name}
+      </span>
+      <span className="text-[21px] leading-tight font-bold">{amount}</span>
+    </span>
+  )
+}
+
 /**
- * What was put in, pale, then what it gained, each amount in its part of one
- * thick bar like `FlowBar` (the owner, 2027-01-02, #2006): a part is never
- * narrower than its amount.
+ * What was put in, pale, then what it gained, in blue, or lost, in night
+ * blue, each word over its amount in one tall bar (the owner, 2027-01-02,
+ * #2006, over one joined bar, two bars and two pills).
  */
 function GainBar({ totals }: { totals: CryptoPortfolioDto['totals'] }) {
   const bar = putAndGained(totals)
   if (bar === null) return null
-  const Trend = bar.lost ? TrendingDownIcon : TrendingUpIcon
-  const part =
-    'flex min-w-max items-center gap-1.5 rounded-full px-3 whitespace-nowrap'
   return (
     <div
       role="img"
       aria-label={bar.label}
-      className="mt-3 flex h-11 gap-1 text-sm font-bold tabular-nums"
+      className="mt-3 flex h-[68px] gap-1 overflow-hidden rounded-[22px] tabular-nums"
     >
-      <span
-        className={cn(part, 'bg-primary/25 text-foreground')}
-        style={{ flex: `${Math.max(bar.keptCents, 1)} 1 0%` }}
-      >
-        {bar.before}
-        {bar.whole && (
-          <span className="hidden font-medium @min-[330px]:inline">mis</span>
-        )}
-      </span>
+      <GainPart
+        name={bar.beforeName}
+        amount={bar.before}
+        cents={bar.keptCents}
+        className="bg-primary/25 text-foreground"
+      />
       {bar.changeCents > 0 && (
-        <span
-          className={cn(
-            part,
-            'justify-end',
-            bar.lost
-              ? 'bg-primary/10 text-foreground'
-              : 'bg-primary text-primary-foreground',
-          )}
-          style={{ flex: `${bar.changeCents} 1 0%` }}
-        >
-          <Trend className="size-4 shrink-0" />
-          {bar.change}
-        </span>
+        <GainPart
+          name={bar.changeName}
+          amount={bar.change}
+          cents={bar.changeCents}
+          className={
+            bar.lost ? 'text-white' : 'bg-primary text-primary-foreground'
+          }
+          color={bar.lost ? night('var(--primary)') : undefined}
+        />
       )}
     </div>
   )

@@ -95,7 +95,7 @@ const ROUNDING_CENTS = 100
  * loss its second part is what was lost. The euros waiting on the exchanges
  * were put in and gain nothing (#373). The two amounts always add up to the
  * big figure: when a coin's cost is unknown the first one is more than what
- * was put in, so it loses its word. Null when no cost is known.
+ * was put in, so it is no longer called « Mis ». Null when no cost is known.
  */
 export function putAndGained(totals: {
   valueCents: number
@@ -108,6 +108,8 @@ export function putAndGained(totals: {
   const lost = gain < 0
   const whole = Math.abs(value - put - gain) < ROUNDING_CENTS
   const before = formatWholeEuros(value - gain)
+  const beforeName = whole ? 'Mis' : lost ? 'Avant' : 'Le reste'
+  const changeName = lost ? 'Perdu' : 'Gagné'
   const change = formatWholeEuros(Math.abs(gain))
   return {
     lost,
@@ -116,11 +118,11 @@ export function putAndGained(totals: {
     /** The second part: what was gained, or lost. */
     changeCents: Math.abs(gain),
     before,
-    /** Whether that amount is exactly what was put in: « mis ». */
-    whole,
+    beforeName,
     change,
+    changeName,
     /** Read aloud. */
-    label: `${before} ${whole ? 'mis' : 'hors gain'}, ${change} ${lost ? 'perdus' : 'gagnés'}`,
+    label: `${beforeName} ${before}, ${changeName} ${change}`,
   }
 }
 

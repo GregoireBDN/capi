@@ -194,7 +194,7 @@ describe('putAndGained', () => {
       lost: false,
       keptCents: 120_000,
       changeCents: 25_000,
-      label: '1 200 € mis, 250 € gagnés',
+      label: 'Mis 1 200 €, Gagné 250 €',
     })
   })
 
@@ -203,16 +203,15 @@ describe('putAndGained', () => {
       lost: true,
       keptCents: 90_000,
       changeCents: 30_000,
-      label: '1 200 € mis, 300 € perdus',
+      label: 'Mis 1 200 €, Perdu 300 €',
     })
   })
 
-  it('never says « mis » when a coin has no known cost', () => {
+  it('never says « Mis » when a coin has no known cost', () => {
     expect(bar(200_000, 120_000, 25_000)).toMatchObject({
       keptCents: 175_000,
       changeCents: 25_000,
-      whole: false,
-      label: '1 750 € hors gain, 250 € gagnés',
+      label: 'Le reste 1 750 €, Gagné 250 €',
     })
   })
 

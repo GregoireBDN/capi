@@ -6,42 +6,75 @@ import {
 import type { CryptoPeriod } from '@capi/shared/crypto-portfolio'
 import { formatSignedWholeEuros, formatWholeEuros } from '@capi/shared/money'
 import { useQuery } from '@tanstack/react-query'
-import { TrendingDown, TrendingUp } from 'lucide-react-native'
 import { useState } from 'react'
-import { useWindowDimensions, View } from 'react-native'
+import { View } from 'react-native'
 import type { CryptoPortfolioDto } from '#/api/types.gen'
 import { historyQuery } from '#/lib/queries'
-import { mix, useTheme } from '#/lib/theme'
+import { mix, night, useTheme } from '#/lib/theme'
 import { BigFigure } from '#/ui/BigFigure'
 import { Card } from '#/ui/Card'
 import { PillChoice } from '#/ui/PillChoice'
 import { T, TIGHT_TEXT } from '#/ui/T'
 import { TouchCurve } from '#/ui/TouchCurve'
 
-/** A part of the bar is never narrower than its amount. */
-const PART = {
-  flexBasis: 'auto',
-  flexDirection: 'row',
-  alignItems: 'center',
-  gap: 6,
-  borderRadius: 24,
-  paddingHorizontal: 14,
-} as const
-/** Under this width « mis » gives its room to the amounts. */
-const NARROW = 360
+/** A part of the bar: its word over its amount, never narrower than them. */
+function GainPart({
+  name,
+  amount,
+  cents,
+  color,
+  ink,
+}: {
+  name: string
+  amount: string
+  cents: number
+  color: string
+  ink: string
+}) {
+  return (
+    <View
+      style={{
+        flexBasis: 'auto',
+        flexGrow: Math.max(cents, 1),
+        justifyContent: 'center',
+        borderRadius: 8,
+        paddingHorizontal: 16,
+        paddingVertical: 8,
+        backgroundColor: color,
+      }}
+    >
+      <T
+        size={14}
+        weight={600}
+        color={ink}
+        maxFontSizeMultiplier={TIGHT_TEXT}
+        style={{ opacity: 0.8 }}
+      >
+        {name}
+      </T>
+      <T
+        size={21}
+        weight={700}
+        color={ink}
+        tabular
+        numberOfLines={1}
+        maxFontSizeMultiplier={TIGHT_TEXT}
+      >
+        {amount}
+      </T>
+    </View>
+  )
+}
 
 /**
- * What was put in, pale, then what it gained, each amount in its part of one
- * thick bar like `FlowBar` (the owner, 2027-01-02, #2006), the web's.
+ * What was put in, pale, then what it gained, in blue, or lost, in night
+ * blue, each word over its amount in one tall bar (the owner, 2027-01-02,
+ * #2006), the web's.
  */
 function GainBar({ totals }: { totals: CryptoPortfolioDto['totals'] }) {
   const theme = useTheme()
-  const small = useWindowDimensions().width <= NARROW
   const bar = putAndGained(totals)
   if (bar === null) return null
-  const Trend = bar.lost ? TrendingDown : TrendingUp
-  const tint = (share: number) => mix(theme.primary, theme.background, share)
-  const ink = bar.lost ? theme.foreground : theme.onPrimary
   return (
     <View
       accessible
@@ -50,46 +83,28 @@ function GainBar({ totals }: { totals: CryptoPortfolioDto['totals'] }) {
       style={{
         flexDirection: 'row',
         gap: 4,
-        minHeight: 48,
+        minHeight: 68,
+        marginHorizontal: 5,
         marginBottom: 4,
-        paddingHorizontal: 5,
+        borderRadius: 22,
+        overflow: 'hidden',
       }}
     >
-      <View
-        style={{
-          ...PART,
-          flexGrow: Math.max(bar.keptCents, 1),
-          backgroundColor: tint(0.25),
-        }}
-      >
-        <T weight={700} tabular maxFontSizeMultiplier={TIGHT_TEXT}>
-          {bar.before}
-        </T>
-        {bar.whole && !small && (
-          <T weight={500} maxFontSizeMultiplier={TIGHT_TEXT}>
-            mis
-          </T>
-        )}
-      </View>
+      <GainPart
+        name={bar.beforeName}
+        amount={bar.before}
+        cents={bar.keptCents}
+        color={mix(theme.primary, theme.background, 0.25)}
+        ink={theme.foreground}
+      />
       {bar.changeCents > 0 && (
-        <View
-          style={{
-            ...PART,
-            flexGrow: bar.changeCents,
-            justifyContent: 'flex-end',
-            backgroundColor: bar.lost ? tint(0.1) : theme.primary,
-          }}
-        >
-          <Trend size={18} color={ink} strokeWidth={2.4} />
-          <T
-            weight={700}
-            tabular
-            color={ink}
-            maxFontSizeMultiplier={TIGHT_TEXT}
-          >
-            {bar.change}
-          </T>
-        </View>
+        <GainPart
+          name={bar.changeName}
+          amount={bar.change}
+          cents={bar.changeCents}
+          color={bar.lost ? night(theme.primary) : theme.primary}
+          ink={bar.lost ? '#ffffff' : theme.onPrimary}
+        />
       )}
     </View>
   )
