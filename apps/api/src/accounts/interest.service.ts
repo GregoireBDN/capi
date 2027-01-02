@@ -52,7 +52,7 @@ export class InterestService {
       year,
       currentBps: rateOn(rates, today),
       rates,
-      ...yearInterest(year, points, rates, today),
+      ...yearInterest(points, rates, today),
       paidOn,
     }
   }

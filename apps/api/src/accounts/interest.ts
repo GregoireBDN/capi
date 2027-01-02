@@ -56,7 +56,7 @@ export function rateOn(rates: readonly RateFrom[], day: string): number | null {
 }
 
 /**
- * The interest of a savings account over a year, as banks count it
+ * The interest of a savings account over the year of `today`, as banks count it
  * (« règle des quinzaines »): a half-month pays on the lowest balance from
  * the eve of its first day to its last one, so money put in counts from the
  * next half-month and money taken out stops counting at once. Each pays a
@@ -69,7 +69,6 @@ export function rateOn(rates: readonly RateFrom[], day: string): number | null {
  * Pure: the result holds amounts and must never be logged.
  */
 export function yearInterest(
-  year: number,
   points: readonly BalancePoint[],
   rates: readonly RateFrom[],
   today: string,
@@ -77,7 +76,7 @@ export function yearInterest(
   const balances = new Map(points.map((p) => [p.date, p.balanceCents]))
   let earned = 0n
   let total = 0n
-  for (const half of halfMonths(year)) {
+  for (const half of halfMonths(Number(today.slice(0, 4)))) {
     const bps = rateOn(rates, half.start)
     const lowest = lowestBalance(balances, half)
     if (bps === null || lowest === null || lowest <= 0) continue

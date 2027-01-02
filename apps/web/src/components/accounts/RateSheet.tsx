@@ -51,7 +51,6 @@ export function RateSheet({
   useEffect(() => {
     if (open) setDraft(rateDraft(rates, today))
     // The rates read again after a save must not move an open form.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
   const done = (message: string) => (next: AccountInterestDto) => {
