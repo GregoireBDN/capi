@@ -14,6 +14,9 @@ import {
   accountSnapshotsControllerRemove,
   accountSnapshotsControllerSetInvestedBase,
   accountSnapshotsControllerUpsert,
+  interestControllerInterest,
+  interestControllerRemoveRate,
+  interestControllerSetRate,
   investmentsControllerSummary,
 } from '#/api'
 import type {
@@ -37,6 +40,8 @@ export const accountKeys = {
     [...referenceKeys.accounts, id, 'balance-history'] as const,
   monthFlows: (id: string) =>
     [...referenceKeys.accounts, id, 'month-flows'] as const,
+  interest: (id: string) =>
+    [...referenceKeys.accounts, id, 'interest'] as const,
 }
 
 export function accountQuery(id: string) {
@@ -112,6 +117,34 @@ export function removeSnapshot(id: string, date: string) {
       path: { id, date },
       throwOnError: false,
     }),
+  )
+}
+
+/** A savings account's rate and its interest this year (#2001). */
+export function interestQuery(id: string) {
+  return queryOptions({
+    queryKey: accountKeys.interest(id),
+    queryFn: () =>
+      unwrap(interestControllerInterest({ path: { id }, throwOnError: false })),
+    // What is earned depends on today: refetch on mount.
+    staleTime: 0,
+  })
+}
+
+/** The rate that applies from `date` on. Answers the interest read again. */
+export function saveRate(id: string, date: string, bps: number) {
+  return unwrap(
+    interestControllerSetRate({
+      path: { id, date },
+      body: { bps },
+      throwOnError: false,
+    }),
+  )
+}
+
+export function removeRate(id: string, date: string) {
+  return unwrap(
+    interestControllerRemoveRate({ path: { id, date }, throwOnError: false }),
   )
 }
 

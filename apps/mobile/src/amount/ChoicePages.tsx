@@ -41,23 +41,25 @@ export function ListPage({
   )
 }
 
-/** The day a `ChoiceField` opens: the calendar, never past today. */
+/** The day a `ChoiceField` opens: the calendar, never past today, or `max`. */
 export function DayPage({
   title,
   picked,
   today,
+  max = today,
   onPick,
   onBack,
 }: {
   title: string
   picked: string
   today: string
+  max?: string
   onPick: (day: string) => void
   onBack: () => void
 }) {
   return (
     <PanelPage title={title} back={backTo(onBack)}>
-      <DayCard value={picked} today={today} max={today} onPick={onPick} />
+      <DayCard value={picked} today={today} max={max} onPick={onPick} />
     </PanelPage>
   )
 }

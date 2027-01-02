@@ -8,16 +8,18 @@ export function DayCalendar({
   value,
   onChange,
   today,
+  max = today,
 }: {
   value: string
   onChange: (day: string) => void
-  /** Today in Europe/Paris: the last day offered. */
+  /** Today in Europe/Paris: the last day offered, without a `max`. */
   today: string
+  max?: string
 }) {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-1 pb-[calc(1rem+env(safe-area-inset-bottom))] max-[374px]:px-[6px]">
       <div className={DAY_CARD}>
-        <DayGrid value={value} max={today} today={today} onPick={onChange} />
+        <DayGrid value={value} max={max} today={today} onPick={onChange} />
       </div>
     </div>
   )

@@ -20,6 +20,7 @@ import { TouchCurve } from '#/ui/TouchCurve'
 import { MoreSection } from './MoreSection'
 import { openValue } from './open'
 import { performanceQuery } from './queries'
+import { SavingsInterest } from './SavingsInterest'
 import { ValuesRow } from './ValuesRow'
 
 const signed = (cents: number) =>
@@ -173,6 +174,7 @@ export function BalanceOnlyPage({
           </Card>
         )}
       </View>
+      <SavingsInterest account={account} writable={writable} today={today} />
       <AccountEnvelopes accountId={account.id} writable={writable} />
       <BalanceMore
         account={account}

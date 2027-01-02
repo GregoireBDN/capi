@@ -387,6 +387,7 @@ describe.skipIf(!process.env.DATABASE_URL).each([
                 'accounts',
                 (row) => row.crypto_source === 'wallet',
               )?.id as string
+            if (/\/interest/.test(path)) return account('savings')
             if (/holdings|crypto/.test(path)) return account('crypto')
             if (/positions/.test(path)) return account('brokerage')
             if (/dividends/.test(path)) return account('securities')

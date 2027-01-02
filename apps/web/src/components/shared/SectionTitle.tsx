@@ -134,20 +134,29 @@ export function ActionPill({
   icon,
   label,
   iconOnly = false,
+  name,
+  full = false,
   onClick,
 }: {
   icon: ReactNode
   label: string
   /** The icon alone, the word for readers (beside another pill). */
   iconOnly?: boolean
+  /** What it does, for readers, when the label is a value (« 1,7 % »). */
+  name?: string
+  /** In full blue, like `AddPill`: the section's one key. */
+  full?: boolean
   onClick: () => void
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label={iconOnly ? label : undefined}
-      className="bg-glass-fill hover:bg-muted focus-visible:ring-ring/50 relative inline-flex shrink-0 items-center gap-1 rounded-full py-0.5 pr-2.5 pl-2 text-xs font-semibold whitespace-nowrap outline-none pointer-coarse:touch-hitbox focus-visible:ring-[3px] [&_svg]:size-3.5"
+      aria-label={name ?? (iconOnly ? label : undefined)}
+      className={cn(
+        full ? 'key-primary' : 'bg-glass-fill hover:bg-muted',
+        'focus-visible:ring-ring/50 relative inline-flex shrink-0 items-center gap-1 rounded-full py-0.5 pr-2.5 pl-2 text-xs font-semibold whitespace-nowrap outline-none pointer-coarse:touch-hitbox focus-visible:ring-[3px] [&_svg]:size-3.5',
+      )}
     >
       {icon}
       {!iconOnly && label}

@@ -145,6 +145,7 @@ export const QUESTIONS = {
   // Accounts and investments
   /** `what`: « la valeur », « le solde ». */
   value: (what: string, day: string) => remove('value', `${what} du ${day}`),
+  rate: (rate: string) => remove('value', `le taux de ${rate}`),
   statement: (day: string) =>
     remove('statement', `le relevé du ${day}`, 'Les valeurs saisies restent'),
   dividend: () => remove('dividend', 'ce dividende'),
