@@ -941,27 +941,36 @@ describe('MonthEnvelopes', () => {
     ).toContain('dépassé de 12 €')
   })
 
-  it('invites to choose envelopes when none is followed', async () => {
-    api.budgetsControllerEnvelopes.mockImplementation(() =>
-      ok({ ...envelopes, items: [] }),
+  /** None followed; `all` is what the month has, followed or not. */
+  function noneFollowed(all: typeof envelopes.items) {
+    api.budgetsControllerEnvelopes.mockImplementation(
+      (options: { query?: { all?: boolean } } = {}) =>
+        ok({ ...envelopes, items: options.query?.all ? all : [] }),
     )
-    renderCard()
+  }
+
+  it('offers to add a budget, never to choose, when there is none', async () => {
+    noneFollowed([])
+    const onEdit = vi.fn()
+    renderCard(null, onEdit)
 
     expect(
-      await screen.findByRole('link', { name: 'Choisir' }),
+      await screen.findByRole('link', { name: 'Ajouter un budget' }),
     ).toHaveAttribute('href', '/budget?ajouter=suivi')
-    expect(screen.queryByText(/Jour 13/)).not.toBeInTheDocument()
+    expect(screen.getByText('Aucun budget')).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Choisir' }),
+    ).not.toBeInTheDocument()
   })
 
-  it("opens the element's settings from « Choisir » on the dashboard", async () => {
+  it("opens the element's settings from « Choisir » when budgets exist", async () => {
     const user = userEvent.setup()
-    api.budgetsControllerEnvelopes.mockImplementation(() =>
-      ok({ ...envelopes, items: [] }),
-    )
+    noneFollowed(envelopes.items)
     const onEdit = vi.fn()
     renderCard(null, onEdit)
 
     await user.click(await screen.findByRole('button', { name: 'Choisir' }))
+    expect(screen.getByText('Aucun budget suivi')).toBeInTheDocument()
     expect(onEdit).toHaveBeenCalledOnce()
   })
 })

@@ -12,7 +12,7 @@ import { EmptyState } from '#/ui/EmptyState'
 import { SectionTitle } from '#/ui/SectionTitle'
 import { FilledRow } from './FilledRow'
 import { LeftFigure, leftWords } from './LeftFigure'
-import { openEditor, openPage } from './open'
+import { openEditor, openPage, openTrackedBudget } from './open'
 import { Loading, Quiet } from './Quiet'
 
 /**
@@ -34,6 +34,9 @@ export function BudgetsSection({
     : chosen === null
       ? data.items
       : pickLines(data.items, chosen)
+  const empty = data !== undefined && lines.length === 0
+  // None shown: is there one to choose, or is the first still to add?
+  const every = useQuery({ ...budgetsQuery(true), enabled: empty })
   return (
     <View style={{ gap: 11 }}>
       <SectionTitle onOpen={() => openPage('/budget')}>
@@ -54,16 +57,12 @@ export function BudgetsSection({
         ) : (
           <Loading />
         ))}
-      {data && lines.length === 0 && (
-        <Card>
-          <EmptyState inline icon={WalletCards} title="Aucun budget suivi">
-            <Button
-              icon={Plus}
-              label="Choisir"
-              onPress={() => openEditor(widget.type)}
-            />
-          </EmptyState>
-        </Card>
+      {empty && every.isLoading && <Loading />}
+      {empty && !every.isLoading && (
+        <NoneShown
+          noBudget={every.data?.items.length === 0}
+          onChoose={() => openEditor(widget.type)}
+        />
       )}
       {lines.map((line) => (
         <BudgetRow
@@ -73,6 +72,39 @@ export function BudgetsSection({
         />
       ))}
     </View>
+  )
+}
+
+/**
+ * No budget on the dashboard: « Choisir » among those there are, or, with
+ * none at all, « Ajouter un budget » (the owner, 2027-01-02: « Choisir »
+ * opened a panel with nothing in it).
+ */
+function NoneShown({
+  noBudget,
+  onChoose,
+}: {
+  noBudget: boolean
+  onChoose: () => void
+}) {
+  return (
+    <Card>
+      <EmptyState
+        inline
+        icon={WalletCards}
+        title={noBudget ? 'Aucun budget' : 'Aucun budget suivi'}
+      >
+        {noBudget ? (
+          <Button
+            icon={Plus}
+            label="Ajouter un budget"
+            onPress={() => openTrackedBudget()}
+          />
+        ) : (
+          <Button icon={Plus} label="Choisir" onPress={onChoose} />
+        )}
+      </EmptyState>
+    </Card>
   )
 }
 

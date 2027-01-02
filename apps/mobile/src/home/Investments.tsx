@@ -30,7 +30,7 @@ export function InvestmentsSection({ widget }: { widget: DashboardWidgetDto }) {
       {!data && <Loading />}
       {data &&
         accounts.length === 0 &&
-        (widget.accountIds === null ? (
+        (widget.accountIds === null || data.accounts.length === 0 ? (
           <Quiet>Aucun placement</Quiet>
         ) : (
           <Quiet onChoose={() => openEditor(widget.type)}>Aucun compte</Quiet>

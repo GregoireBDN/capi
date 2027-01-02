@@ -11,6 +11,7 @@ import {
   ArrowUpDown,
   HandCoins,
   PiggyBank,
+  Plus,
   ShoppingCart,
   Undo2,
   Users,
@@ -28,8 +29,10 @@ import {
 } from '#/lib/queries'
 import { useTheme } from '#/lib/theme'
 import type { DashboardWidgetDto } from '#/api/types.gen'
+import { Button } from '#/ui/Button'
 import { ChoiceTiles } from '#/ui/Choices'
 import { T } from '#/ui/T'
+import { openTrackedBudget } from '../open'
 import { Choice } from './Choice'
 
 interface Props {
@@ -200,9 +203,16 @@ function Budgets({ widget, onChange, onDragging }: Props) {
   return (
     <Part icon={ShoppingCart} title="Budgets">
       {data && lines.length === 0 ? (
-        <T size={17} color={theme.muted} style={{ paddingHorizontal: 5 }}>
-          Aucun budget ce mois-ci
-        </T>
+        <View style={{ gap: 12 }}>
+          <T size={17} color={theme.muted} style={{ paddingHorizontal: 5 }}>
+            Aucun budget ce mois-ci
+          </T>
+          <Button
+            icon={Plus}
+            label="Ajouter un budget"
+            onPress={() => openTrackedBudget(true)}
+          />
+        </View>
       ) : (
         <Choice
           value={widget.categoryIds ?? tracked}
