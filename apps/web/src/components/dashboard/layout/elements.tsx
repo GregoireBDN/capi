@@ -242,7 +242,7 @@ export function InvestmentsElement({
   if (accounts.length === 0) {
     return (
       <ElementCard title="Placements" to={ROUTES.accounts}>
-        {widget.accountIds === null ? (
+        {widget.accountIds === null || data.accounts.length === 0 ? (
           <Quiet>Aucun placement</Quiet>
         ) : (
           <NoAccountLeft onEdit={onEdit} />

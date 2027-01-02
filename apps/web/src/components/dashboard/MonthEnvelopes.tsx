@@ -1,6 +1,5 @@
 import { Button, Skeleton, EmptyState } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
 import { PlusIcon, WalletCardsIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { EnvelopesDto } from '#/api/types.gen'
@@ -10,6 +9,7 @@ import { ROUTES } from '#/lib/routes'
 import { EnvelopeRow } from './EnvelopeRow'
 import { pickLines } from '@capi/shared/dashboard'
 import { ElementTitle } from './layout/element-card'
+import { AddTrackedBudget } from './layout/NoBudgetYet'
 
 /**
  * « Budgets suivis » (#262, #321, compact since #405; « Enveloppes » until #430): the current month's
@@ -47,6 +47,12 @@ export function MonthEnvelopes({
     open: false,
   })
   const data = envelopes.data
+  const empty = data?.items.length === 0
+  // None shown: is there one to choose, or is the first still to add?
+  const every = useQuery({
+    ...envelopesQuery(undefined, { all: true }),
+    enabled: empty,
+  })
 
   return (
     <section aria-labelledby="month-envelopes-title" className="min-w-0">
@@ -61,10 +67,14 @@ export function MonthEnvelopes({
           title="Budgets suivis"
           to={ROUTES.budget}
         />
-        {data ? (
+        {data && empty && !every.isLoading ? (
+          <NoneShown
+            noBudget={every.data?.items.length === 0}
+            onChoose={onEdit}
+          />
+        ) : data && !empty ? (
           <EnvelopeList
             data={data}
-            onChoose={onEdit}
             onAdd={(categoryId) => setSheet({ open: true, categoryId })}
           />
         ) : envelopes.isError ? (
@@ -101,42 +111,47 @@ export function MonthEnvelopes({
   )
 }
 
+/**
+ * No budget on the dashboard: « Choisir » among those there are, or, with
+ * none at all, « Ajouter un budget » (the owner, 2027-01-02: « Choisir »
+ * opened a panel with nothing in it).
+ */
+function NoneShown({
+  noBudget,
+  onChoose,
+}: {
+  noBudget: boolean
+  onChoose?: () => void
+}) {
+  return (
+    <div className="card-surface rounded-card py-2">
+      <EmptyState
+        variant="inline"
+        icon={<WalletCardsIcon />}
+        tone="var(--chart-4)"
+        title={noBudget ? 'Aucun budget' : 'Aucun budget suivi'}
+        actions={
+          onChoose && !noBudget ? (
+            <Button onClick={onChoose}>
+              <PlusIcon aria-hidden />
+              Choisir
+            </Button>
+          ) : (
+            <AddTrackedBudget />
+          )
+        }
+      />
+    </div>
+  )
+}
+
 function EnvelopeList({
   data,
-  onChoose,
   onAdd,
 }: {
   data: EnvelopesDto
-  onChoose?: () => void
   onAdd: (categoryId: string) => void
 }) {
-  if (data.items.length === 0) {
-    return (
-      <div className="card-surface rounded-card py-2">
-        <EmptyState
-          variant="inline"
-          icon={<WalletCardsIcon />}
-          tone="var(--chart-4)"
-          title="Aucun budget suivi"
-          actions={
-            onChoose ? (
-              <Button onClick={onChoose}>
-                <PlusIcon aria-hidden />
-                Choisir
-              </Button>
-            ) : (
-              <Button asChild>
-                <Link to={ROUTES.budget} search={{ ajouter: 'suivi' }}>
-                  <PlusIcon aria-hidden />
-                  Choisir
-                </Link>
-              </Button>
-            )
-          }
-        />
-      </div>
-    )
-  }
   return (
     // One card a row per budget (owner, 2026-12-05): three tiles a row
     // hyphenated long names over three lines on a phone.
