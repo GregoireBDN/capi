@@ -32,6 +32,7 @@ export function MoneyCard({
   onBack,
   onIcon,
   onPage = false,
+  ring,
   rows,
   children,
 }: {
@@ -51,6 +52,8 @@ export function MoneyCard({
   onIcon?: () => void
   /** On a page of the app, under other cards: no room kept for ‹. */
   onPage?: boolean
+  /** What the card lies on, around its badge; the page without it. */
+  ring?: string
   /** Under the facts: the parts of the amount, each one a tap away. */
   rows?: ReactNode
   /** The figure (`MoneyFigure`), and its key (`WithShortcut`). */
@@ -68,7 +71,7 @@ export function MoneyCard({
       {walk ? (
         <WalkBadges {...walk} />
       ) : (
-        <CardBadge badge={badge} onIcon={onIcon} />
+        <CardBadge badge={badge} ring={ring} onIcon={onIcon} />
       )}
       <T
         size={20}

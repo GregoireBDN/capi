@@ -1,5 +1,9 @@
 import { useModuleQuery } from '#/lib/modules'
-import { queryOptions } from '@tanstack/react-query'
+import {
+  infiniteQueryOptions,
+  keepPreviousData,
+  queryOptions,
+} from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import {
   dividendsControllerCreate,
@@ -11,8 +15,8 @@ import {
   positionsControllerRemoveStatement,
   positionsControllerSetCash,
   positionsControllerUpsertLine,
-  securitiesControllerList,
   securitiesControllerSetPrice,
+  securitiesSearchControllerSearch,
 } from '#/api'
 import type { SaveDividendDto, UpsertLineDto } from '#/api/types.gen'
 import { afterSnapshotsChanged } from '#/components/account-core'
@@ -23,6 +27,7 @@ export const positionKeys = {
   account: (id: string) =>
     [...referenceKeys.accounts, id, 'positions'] as const,
   securities: ['securities'] as const,
+  found: (typed: string) => ['securities', 'search', typed] as const,
   dividends: (id: string) =>
     [...referenceKeys.accounts, id, 'dividends'] as const,
 }
@@ -41,10 +46,21 @@ export function positionsQuery(accountId: string) {
   })
 }
 
-export const securitiesQuery = queryOptions({
-  queryKey: positionKeys.securities,
-  queryFn: () => unwrap(securitiesControllerList({ throwOnError: false })),
-})
+/** What a name, a ticker or an ISIN finds, page by page; all of them for ''. */
+export const securitySearchQuery = (typed: string) =>
+  infiniteQueryOptions({
+    queryKey: positionKeys.found(typed),
+    queryFn: ({ pageParam }) =>
+      unwrap(
+        securitiesSearchControllerSearch({
+          query: { q: typed, page: pageParam },
+          throwOnError: false,
+        }),
+      ),
+    initialPageParam: 1,
+    getNextPageParam: (last) => last.nextPage,
+    placeholderData: keepPreviousData,
+  })
 
 export function upsertLine(
   accountId: string,

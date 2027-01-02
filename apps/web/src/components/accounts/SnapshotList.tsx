@@ -19,10 +19,13 @@ interface SnapshotListProps {
 export function SnapshotRows({
   snapshots,
   onEdit,
+  opens = () => true,
   statements,
   label = 'Valeurs enregistrées',
   editLabel = 'Modifier la valeur du',
 }: SnapshotListProps & {
+  /** Whether a value has something behind it; all of them by default. */
+  opens?: (snapshot: SnapshotDto) => boolean
   /** Accessible name of the list. */
   label?: string
   /** Start of each row's accessible name, before its date. */
@@ -45,6 +48,7 @@ export function SnapshotRows({
       />
     ),
     editName: `${editLabel} ${formatCalendarDate(snapshot.date)}`,
+    fixed: !opens(snapshot),
   }))
   return (
     <DatedAmountList

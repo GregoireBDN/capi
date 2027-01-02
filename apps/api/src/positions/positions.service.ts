@@ -5,7 +5,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common'
-import { and, asc, eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { AccountsService } from '#/accounts/accounts.service'
 import { normalizeDecimal, valueInCents } from '#/common/decimal'
@@ -17,29 +17,30 @@ import {
   positionLinesTable,
   positionStatementsTable,
   securitiesTable,
-  securityLabelsTable,
-  securityPricesTable,
 } from '#/database/schema'
 import type {
   AccountType,
   PositionStatementSource,
 } from '#/database/schema/domain-enums'
+import { kindOf } from './catalogue/catalogue'
 import type {
   PositionLineDto,
   PositionsDto,
-  PreviewLineDto,
   PutStatementDto,
   SecurityDto,
   SetCashDto,
-  StatementPreviewDto,
   UpsertLineDto,
 } from './dto/positions.dto'
+import type {
+  PreviewLineDto,
+  StatementPreviewDto,
+} from './dto/statement-preview.dto'
 import {
-  accountsHolding,
   type Executor,
   loadPrices,
   loadSecurities,
   loadStatements,
+  namedSecurities,
   revalue,
   securityIdsOf,
   type StoredStatement,
@@ -62,6 +63,7 @@ import {
 import {
   assertNoDuplicate,
   assertNotFuture,
+  priceByHand,
   resolveLines,
   type ResolvedLine,
   securitiesByIsin,
@@ -114,17 +116,7 @@ export class PositionsService {
    * security keeps the labels to the user's.
    */
   async securities(): Promise<SecurityDto[]> {
-    const l = securityLabelsTable
-    return this.db
-      .select({
-        id: securitiesTable.id,
-        isin: securitiesTable.isin,
-        name: l.name,
-        ticker: securitiesTable.ticker,
-      })
-      .from(l)
-      .innerJoin(securitiesTable, eq(securitiesTable.id, l.securityId))
-      .orderBy(asc(l.name), asc(securitiesTable.isin))
+    return namedSecurities(this.db)
   }
 
   /** What writing this statement would change. Saves nothing. */
@@ -258,7 +250,11 @@ export class PositionsService {
     })
   }
 
-  /** Adds or changes one line as of today (a copy of the latest statement). */
+  /**
+   * Adds or changes one line as of today (a copy of the latest statement).
+   * A price sent is the user's own of the day, for every account of theirs
+   * that holds the security.
+   */
   async upsertLine(
     accountId: string,
     isin: string,
@@ -279,6 +275,10 @@ export class PositionsService {
         (line) => line.securityId !== resolved.securityId,
       )
       const old = lines.find((line) => line.securityId === resolved.securityId)
+      const { securityId } = resolved
+      const { priceEur } = dto
+      if (priceEur)
+        await priceByHand(tx, { securityId, day: today, priceEur }, today)
       return [
         ...others,
         {
@@ -372,25 +372,7 @@ export class PositionsService {
         .from(securitiesTable)
         .where(eq(securitiesTable.isin, isin))
       if (!security) throw new NotFoundException('Unknown security')
-      await tx
-        .insert(securityPricesTable)
-        .values({
-          securityId: security.id,
-          day,
-          priceEur: normalizeDecimal(priceEur),
-          source: 'manual',
-        })
-        .onConflictDoUpdate({
-          target: [
-            securityPricesTable.userId,
-            securityPricesTable.securityId,
-            securityPricesTable.day,
-          ],
-          set: { priceEur: normalizeDecimal(priceEur), source: 'manual' },
-        })
-      for (const accountId of await accountsHolding(tx, security.id)) {
-        await revalue(tx, accountId, day, today)
-      }
+      await priceByHand(tx, { securityId: security.id, day, priceEur }, today)
     })
   }
 
@@ -519,6 +501,7 @@ function toPositionsDto(
       isin: security.isin,
       name: security.name,
       ticker: security.ticker,
+      kind: kindOf(security.isin),
       quantity: line.quantity,
       unitCostEur: line.unitCostEur,
       costCents,

@@ -5,7 +5,6 @@ import {
   CardHeader,
   CardTitle,
 } from '@capi/ui'
-import { isValuedByHand } from '@capi/shared/account-values'
 import { Link } from '@tanstack/react-router'
 import { valueAgeText, UpdateValueButton } from '#/components/accounts'
 import {
@@ -24,7 +23,8 @@ export function StaleValuesReminder() {
   const summary = useModuleQuery('investments', investmentsSummaryQuery)
   const due =
     summary.data?.accounts.filter(
-      (account) => account.stale && isValuedByHand(account.type),
+      // A crypto account's values follow its coins, never typed.
+      (account) => account.stale && account.type !== 'crypto',
     ) ?? []
   if (due.length === 0) return null
   return (
@@ -59,7 +59,11 @@ export function StaleValuesReminder() {
                   )}
               </div>
               <div className="ml-auto">
-                <UpdateValueButton account={account} display="label" />
+                <UpdateValueButton
+                  account={account}
+                  display="label"
+                  from="review"
+                />
               </div>
             </li>
           ))}

@@ -4,7 +4,7 @@
  * soldes ». Amounts are integer cents.
  */
 
-import { isInvestmentType } from './accounts'
+import { holdsTitles, isInvestmentType } from './accounts'
 import { parseAmountToCents } from './amounts'
 import type { AccountKind } from './dashboard'
 import { plural } from './plural'
@@ -109,11 +109,12 @@ export const SNAPSHOT_WORDS = {
 export type SnapshotWords = (typeof SNAPSHOT_WORDS)[keyof typeof SNAPSHOT_WORDS]
 
 /**
- * PEA, life insurance and employee savings values are typed by hand; crypto
- * values come from holdings × price, cash balances from imports.
+ * Life insurance and employee savings values are typed by hand; a PEA's and
+ * a compte-titres' come from their titles (#1955), crypto values from
+ * holdings × price, cash balances from imports.
  */
 export const isValuedByHand = (type: AccountKind): boolean =>
-  isInvestmentType(type) && type !== 'crypto'
+  isInvestmentType(type) && type !== 'crypto' && !holdsTitles(type)
 
 /** What « À faire » asks for (#1868): « Mes soldes » or « Mes placements ». */
 export type AmountsAsked = 'solde' | 'valeur'
@@ -137,6 +138,33 @@ export const accountsDue = <
         ? balanceOnly
         : group === 'investments' && isValuedByHand(type)),
   )
+
+/** The PEA and compte-titres whose prices are old: looked at on their page. */
+export const titlesDue = <
+  TAccount extends { type: AccountKind; stale: boolean },
+>(
+  accounts: readonly TAccount[],
+): TAccount[] =>
+  accounts.filter(({ type, stale }) => stale && holdsTitles(type))
+
+/** What a PEA or a compte-titres due says, and the key to its page. */
+export const TITLES_DUE = {
+  sub: 'Prix à mettre à jour',
+  open: 'Voir ses titres',
+} as const
+
+/**
+ * What a value of the past gives up (#1955: in a PEA or a compte-titres it
+ * is never typed over): itself when it was typed, the statement it comes
+ * from, or nothing when Capi worked it out.
+ */
+export function valueRemoval(
+  source: string,
+  fromStatement: boolean,
+): 'value' | 'statement' | null {
+  if (source === 'typed') return 'value'
+  return fromStatement ? 'statement' : null
+}
 
 interface BalanceAccount {
   id: string

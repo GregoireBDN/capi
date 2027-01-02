@@ -8,14 +8,15 @@ import type { PositionLineDto } from '#/api/types.gen'
 import { LineForm } from '#/investments/LinePanel'
 import { PriceForm } from '#/investments/PricePanel'
 import { positionsQuery } from '#/investments/queries'
+import { accountsQuery } from '#/lib/queries'
 import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
 import { Sheet } from '#/ui/Sheet'
 
 /**
- * A line of a PEA or a compte-titres (#413), a half panel: `?account=`
- * adds one, `&isin=` changes that one or takes it off, `&on=price` types
- * its price of a day.
+ * A title of a PEA or a compte-titres (#413), a half panel: `?account=`
+ * adds one (#1955), `&isin=` changes that one or takes it off, `&on=price`
+ * types its price of a day.
  */
 export default function Line() {
   const params = useLocalSearchParams<{
@@ -24,22 +25,20 @@ export default function Line() {
     on?: string
   }>()
   const positions = useQuery(positionsQuery(params.account))
+  const type = useQuery(accountsQuery).data?.find(
+    (account) => account.id === params.account,
+  )?.type
   // As it opened: once saved, the lines read again under the panel.
   const [kept, setKept] = useState<{
     line: PositionLineDto | null
-    index: number
-    held: string[]
+    lines: PositionLineDto[]
   } | null>(null)
   if (positions.data && !kept) {
-    const index = positions.data.lines.findIndex(
-      (line) => line.isin === params.isin,
-    )
-    const held = positions.data.lines.map((line) => line.isin)
-    setKept(
-      index === -1
-        ? { line: null, index: held.length, held }
-        : { line: positions.data.lines[index], index, held },
-    )
+    const { lines } = positions.data
+    setKept({
+      line: lines.find((line) => line.isin === params.isin) ?? null,
+      lines,
+    })
   }
   if (positions.isError && !positions.data)
     return (
@@ -56,20 +55,20 @@ export default function Line() {
     return (
       <Sheet>
         <View style={{ padding: 18, paddingTop: 40 }}>
-          <EmptyState icon={SearchX} title="Cette ligne n’est plus là" />
+          <EmptyState icon={SearchX} title="Ce titre n’est plus là" />
         </View>
       </Sheet>
     )
   return (
     <Sheet>
       {kept.line && params.on === 'price' ? (
-        <PriceForm line={kept.line} index={kept.index} today={currentDay()} />
+        <PriceForm line={kept.line} today={currentDay()} />
       ) : (
         <LineForm
           accountId={params.account}
+          kind={type === 'securities' ? type : 'brokerage'}
           line={kept.line ?? undefined}
-          index={kept.index}
-          held={kept.held}
+          lines={kept.lines}
         />
       )}
     </Sheet>

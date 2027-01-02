@@ -1,4 +1,3 @@
-import { QUESTIONS } from '@capi/shared/questions'
 import { SNAPSHOT_WORDS } from '@capi/shared/account-values'
 import { signedCents } from '@capi/shared/amounts'
 import { formatCalendarDate, formatCents } from '@capi/shared/money'
@@ -18,34 +17,12 @@ import { refreshAll } from '#/lib/queries'
 import { saveFailure } from '#/lib/session-fetch'
 import { useTheme } from '#/lib/theme'
 import { toast } from '#/ui/Toast'
-import { removeSnapshot, saveSnapshot } from './queries'
+import { saveSnapshot } from './queries'
+import { deletionOf } from './value-deletion'
+import type { ValueStatement } from './value-deletion'
 import { valueDraft } from './value-draft'
 import type { ValueDraft } from './value-draft'
 import { investedOf, ValueExtras } from './ValueExtras'
-
-/**
- * What « Supprimer » takes off: a typed value, or the statement a value comes
- * from (#1281). Nothing for a value computed without a statement.
- */
-function deletionOf(
-  snapshot: SnapshotDto,
-  words: { named: string },
-  statement: unknown,
-) {
-  const day = formatCalendarDate(snapshot.date)
-  if (snapshot.source === 'typed')
-    return {
-      day,
-      label: undefined,
-      question: QUESTIONS.value(words.named, day),
-    }
-  if (!statement) return null
-  return {
-    day,
-    label: 'Supprimer le relevé',
-    question: QUESTIONS.statement(day),
-  }
-}
 
 /**
  * Adds, corrects or deletes the value of an account on one day (a statement,
@@ -82,7 +59,7 @@ export function ValueForm({
    * The statement of the lines this day's value comes from (#1281): the
    * value is not typed, so « Supprimer le relevé » takes the statement off.
    */
-  statement?: { remove: () => Promise<unknown> }
+  statement?: ValueStatement
   /** Counts each opening from the list: the form starts again. */
   opening?: number
   /** Saved or deleted: the panel closes, or turns back to its list. */
@@ -145,18 +122,12 @@ export function ValueForm({
       `${words.label} du ${formatCalendarDate(draft.date)} : ${formatCents(cents)}`,
     )
   }
-  const remove = () =>
-    void run(
-      () => removeSnapshot(accountId, draft.date),
-      `${words.label} du ${formatCalendarDate(draft.date)} ${words.removed}`,
-    )
-  const what = snapshot ? deletionOf(snapshot, words, statement) : null
+  const what = snapshot
+    ? deletionOf({ accountId, snapshot, statement }, words)
+    : null
   const deletion = what && {
-    ...what,
-    run: () =>
-      statement && snapshot?.source !== 'typed'
-        ? void run(statement.remove, `Relevé du ${what.day} supprimé`)
-        : remove(),
+    question: what.question,
+    run: () => void run(what.remove, what.said),
   }
 
   return (
@@ -201,7 +172,7 @@ export function ValueForm({
         busy,
         disabled: cents === null || investedWrong,
         onSave: save,
-        deleteLabel: deletion?.label,
+        deleteLabel: what?.label,
         onDelete: deletion ? () => ask(deletion) : undefined,
       }}
     >

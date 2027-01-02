@@ -67,7 +67,7 @@ export function MoneyCard({
     <div
       className={cn(
         'card-surface rounded-card relative px-3 pt-[50px] pb-[10px]',
-        onPage && 'mt-[40px] [--badge-ring:var(--background)]',
+        onPage && 'mt-[40px] [--badge-ring:var(--page-ring,var(--background))]',
       )}
     >
       {/* The top of the panel, where a finger takes it down (#1165). */}

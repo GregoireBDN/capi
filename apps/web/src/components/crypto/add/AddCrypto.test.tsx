@@ -329,10 +329,10 @@ describe('AddCrypto (#1954)', () => {
       await screen.findByRole('button', { name: 'Taper mes cryptos' }),
     )
     await user.click(key(/^Solana/))
-    const quantity = screen.getByLabelText('Quantité, Solana')
+    const quantity = screen.getByLabelText('Quantité')
     expect(key('Ajouter')).toBeDisabled()
     await user.type(quantity, '12,5')
-    expect(await screen.findByText(/1.875,00/)).toBeInTheDocument()
+    expect(await screen.findByText('1 SOL = 150,00 €')).toBeInTheDocument()
     await user.click(key('Ajouter'))
     await waitFor(() =>
       expect(api.accountHoldingsControllerCreate).toHaveBeenCalledWith(
@@ -359,7 +359,7 @@ describe('AddCrypto (#1954)', () => {
     const search = await screen.findByPlaceholderText('En ajouter une autre')
     await user.type(search, 'bit')
     await user.click(await screen.findByRole('button', { name: /^Bitcoin/ }))
-    await user.type(screen.getByLabelText('Quantité, Bitcoin'), '1')
+    await user.type(screen.getByLabelText('Quantité'), '1')
     await user.click(key('Ajouter'))
     await waitFor(() =>
       expect(api.accountHoldingsControllerCreate).toHaveBeenCalledTimes(2),
@@ -377,7 +377,7 @@ describe('AddCrypto (#1954)', () => {
       await screen.findByRole('button', { name: 'Taper mes cryptos' }),
     )
     await user.click(key(/^Solana/))
-    await user.type(screen.getByLabelText('Quantité, Solana'), '2')
+    await user.type(screen.getByLabelText('Quantité'), '2')
     await user.type(await screen.findByLabelText('Prix d’un SOL'), '100')
     await user.click(key('Ajouter'))
     await waitFor(() =>

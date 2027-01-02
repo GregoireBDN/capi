@@ -2,6 +2,7 @@ import type { ComponentType } from 'react'
 import { Calendars, Curves } from './Charts'
 import { Buttons, Choosing, Fields, Lock } from './Controls'
 import { Amounts, Colours } from './Figures'
+import { Holdings } from './Holdings'
 import { Bars, Rows, Sorting } from './Lists'
 import { Navigation } from './Navigation'
 import { OpeningExample } from './Opening'
@@ -16,6 +17,7 @@ export const PARTS: Record<string, { title: string; Part: ComponentType }> = {
   lignes: { title: 'Lignes', Part: Rows },
   barres: { title: 'Barres', Part: Bars },
   ordre: { title: 'Ordre', Part: Sorting },
+  titres: { title: 'Titres', Part: Holdings },
   boutons: { title: 'Boutons', Part: Buttons },
   choix: { title: 'Choix', Part: Choosing },
   champs: { title: 'Champs', Part: Fields },

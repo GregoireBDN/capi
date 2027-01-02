@@ -1,6 +1,6 @@
 import { parseAmountToCents } from './amounts'
 import type { CryptoCoin } from './crypto-add'
-import { parsePriceInput } from './crypto-format'
+import { formatPrice, parsePriceInput } from './crypto-format'
 import { readQuantity, worthCents } from './holding'
 
 /** What « Combien tu en as ? » has typed (#1954). */
@@ -42,6 +42,12 @@ export function readCoinAmount(
     paidCents,
     ready: quantity !== null && (paid === '' || paidCents !== null),
   }
+}
+
+/** What a coin is, under its name: « 1 BTC = 92 450,00 € », or « BTC ». */
+export const coinDetail = (symbol: string, known: string | null) => {
+  const unit = symbol.toUpperCase()
+  return known === null ? unit : `1\u00a0${unit} = ${formatPrice(known)}`
 }
 
 /** The line the API keeps, what it had of its own (note, place) untouched. */

@@ -14,8 +14,9 @@ import { useCoinSearch } from './use-coins'
 
 export const coinRow = ({ id, symbol, name }: CryptoCoin): Holding => ({
   id,
-  badge: <CoinLogo symbol={symbol} size={40} />,
+  badge: <CoinLogo symbol={symbol} size={44} />,
   name,
+  detail: symbol.toUpperCase(),
 })
 
 /** A coin already there: how many, and what they are worth. */

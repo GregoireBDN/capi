@@ -1,11 +1,7 @@
-import type { ReactNode } from 'react'
-import type {
-  AccountDto,
-  AccountPerformanceDto,
-  SnapshotDto,
-} from '#/api/types.gen'
+import type { AccountDto, AccountPerformanceDto } from '#/api/types.gen'
 import { valueHistoryKind } from '@capi/shared/account-values'
 import { valueHistoryDetail } from './ValueHistory'
+import type { ValueEditing } from './ValueHistory'
 
 /**
  * An account's typed values as a row of « Plus d’informations » (#420,
@@ -19,7 +15,7 @@ export function accountValueHistory(
   account: AccountDto,
   performance: AccountPerformanceDto,
   handlers: {
-    editor?: (back: () => void, snapshot?: SnapshotDto) => ReactNode
+    editing?: ValueEditing
     statements?: ReadonlyMap<string, string>
   },
 ) {
@@ -29,6 +25,6 @@ export function accountValueHistory(
     kind,
     snapshots: performance.snapshots,
     statements: handlers.statements,
-    editor: handlers.editor,
+    editing: handlers.editing,
   })
 }

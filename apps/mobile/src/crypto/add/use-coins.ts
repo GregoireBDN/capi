@@ -5,9 +5,6 @@ import { useState } from 'react'
 import { useSettled } from '../AssetSearch'
 import { assetSearchQuery, holdingsQuery } from '../queries'
 
-/** What a search shows at once; the rest comes with more letters. */
-const SHOWN = 8
-
 /** The coins typed in an account; none while it is not made. */
 export function useTypedCoins(accountId: string | null) {
   const held = useQuery({
@@ -33,7 +30,7 @@ function useFound(typed: string) {
   )
   return {
     // The common ones answer before the network does, and without it.
-    coins: search.data?.slice(0, SHOWN) ?? common,
+    coins: search.data ?? common,
     waiting: settled !== asked || search.isFetching,
     failed: search.isError && common.length === 0,
   }

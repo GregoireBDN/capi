@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest'
 import {
   accountsDue,
   balanceOnlyAccounts,
+  isValuedByHand,
   savesBalancesAt,
+  titlesDue,
   typedBalances,
   valueHistoryKind,
   valueHistorySummary,
+  valueRemoval,
 } from './account-values'
 import type { AccountKind } from './dashboard'
 
@@ -88,10 +91,13 @@ describe('accountsDue (#1868)', () => {
     stale = true,
   ) => ({ type, group, balanceOnly, stale })
   const typed = account('savings', 'cash', true)
+  const insurance = account('life_insurance', 'investments', false)
   const pea = account('brokerage', 'investments', false)
   const all = [
     typed,
+    insurance,
     pea,
+    account('securities', 'investments', false, false),
     account('savings', 'cash', true, false),
     account('checking', 'cash', false),
     account('crypto', 'investments', false),
@@ -99,6 +105,22 @@ describe('accountsDue (#1868)', () => {
 
   it('asks for old balances typed by hand, and old values', () => {
     expect(accountsDue('solde', all)).toEqual([typed])
-    expect(accountsDue('valeur', all)).toEqual([pea])
+    expect(accountsDue('valeur', all)).toEqual([insurance])
+  })
+
+  it('never asks for the value of a PEA or a compte-titres (#1955)', () => {
+    expect(titlesDue(all)).toEqual([pea])
+    expect(isValuedByHand('brokerage')).toBe(false)
+    expect(isValuedByHand('securities')).toBe(false)
+    expect(isValuedByHand('employee_savings')).toBe(true)
+  })
+})
+
+describe('valueRemoval (#1955)', () => {
+  it('takes off what was typed, or the statement behind a value', () => {
+    expect(valueRemoval('typed', true)).toBe('value')
+    expect(valueRemoval('computed', true)).toBe('statement')
+    expect(valueRemoval('computed', false)).toBeNull()
+    expect(valueRemoval('estimated', false)).toBeNull()
   })
 })
