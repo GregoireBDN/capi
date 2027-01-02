@@ -1,6 +1,6 @@
 import type { RuleSet } from '#/categories'
 import type { ImportSource } from '#/database/schema/domain-enums'
-import { categorize, defaultKind } from '#/categories'
+import { defaultKind, fileTransaction } from '#/categories'
 import { checkContinuity } from '#/imports/dedupe/continuity'
 import {
   classifyRows,
@@ -66,7 +66,7 @@ function matchable(row: ParsedRow) {
  * For every row, in file order: normalize the label → dedupe hash (occurrence
  * index among identical rows of the file) → classify against the existing
  * transactions (`new` / `duplicate` / `conflict`) → categorize with the
- * ordered rules (no match: `needsReview` with `defaultKind`). A `new` row
+ * ordered rules, then Capi's list of known names (no match: `needsReview` with `defaultKind`). A `new` row
  * that matches an expense noted by hand (`matchManualExpenses`) takes its
  * category instead. The running balances are checked against each other and
  * the previous balance.
@@ -104,6 +104,7 @@ export function buildPreview(input: BuildPreviewInput): {
       ? {
           categoryId: matched.categoryId,
           ruleId: null,
+          autoFiled: false,
           kind: matched.kind,
           needsReview: matched.categoryId === null,
         }
@@ -151,30 +152,30 @@ export function buildPreview(input: BuildPreviewInput): {
   }
 }
 
-/** What the ordered rules propose for a row, and its merchant. */
+/** What the rules, then Capi's list, propose for a row, and its merchant. */
 export function ruleChoice(
   accountId: string,
   row: Pick<ParsedRow, 'rawLabel' | 'amountCents' | 'ownMove'>,
   ruleSet: RuleSet,
 ): Pick<
   PreviewRow,
-  'merchant' | 'categoryId' | 'ruleId' | 'kind' | 'needsReview'
+  'merchant' | 'categoryId' | 'ruleId' | 'autoFiled' | 'kind' | 'needsReview'
 > {
   const merchant = normalizeLabel(row.rawLabel, row.amountCents).merchant
-  const match = categorize(
+  const match = fileTransaction(
     {
       accountId,
       rawLabel: row.rawLabel,
       merchant,
       amountCents: row.amountCents,
     },
-    ruleSet.rules,
-    ruleSet.categoriesById,
+    ruleSet,
   )
   return {
     merchant: match ? match.merchant : merchant,
     categoryId: match?.categoryId ?? null,
     ruleId: match?.ruleId ?? null,
+    autoFiled: match?.autoFiled ?? false,
     kind:
       match?.kind ?? (row.ownMove ? 'transfer' : defaultKind(row.amountCents)),
     needsReview: match === null,

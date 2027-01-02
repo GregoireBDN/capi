@@ -30,6 +30,9 @@ export type TransactionSet = Partial<{
     | SQL
 }>
 
+/** Filed by hand: by no rule, nor by Capi's list (#1567). */
+export const FILED_BY_HAND = { ruleId: null, autoFiled: false } as const
+
 /** A rule given back must be a real one, of the category given. */
 async function assertRule(executor: Executor, dto: TransactionChanges) {
   if (dto.ruleId === undefined) return
@@ -58,6 +61,7 @@ async function categoryChanges(
 ) {
   set.categoryId = dto.categoryId
   set.ruleId = dto.ruleId ?? null
+  set.autoFiled = false
   if (dto.categoryId === null) {
     if (dto.kind !== undefined) set.kind = dto.kind
     if (dto.needsReview !== undefined) set.needsReview = dto.needsReview

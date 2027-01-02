@@ -6,7 +6,7 @@ import {
 import { and, asc, eq, inArray, sql } from 'drizzle-orm'
 import {
   CategorizationRulesService,
-  categorize,
+  fileTransaction,
   defaultKind,
   type RuleSet,
 } from '#/categories'
@@ -184,15 +184,14 @@ export class CaptureService {
       .from(t)
       .where(eq(t.captureKey, line.key))
     if (existing) return { id: existing.id, created: false }
-    const match = categorize(
+    const match = fileTransaction(
       {
         accountId,
         rawLabel: line.merchant,
         merchant: line.merchant,
         amountCents: entry.amountCents,
       },
-      ruleSet.rules,
-      ruleSet.categoriesById,
+      ruleSet,
     )
     const sign =
       entry.amountCents || (entry.capturedAmount?.startsWith('-') ? -1 : 1)
@@ -207,6 +206,7 @@ export class CaptureService {
         kind: match?.kind ?? defaultKind(sign),
         categoryId: match?.categoryId ?? null,
         ruleId: match?.ruleId ?? null,
+        autoFiled: match?.autoFiled ?? false,
         counterpartAccountId: match?.counterpartAccountId ?? null,
         needsReview: match === null,
         manual: true,
@@ -306,7 +306,12 @@ export class CaptureService {
           // Filed: not declined, and the question never comes back.
           declinedDoubt: keptDoubt,
           ...(dto.categoryId
-            ? { categoryId: dto.categoryId, ruleId: null, needsReview: false }
+            ? {
+                categoryId: dto.categoryId,
+                ruleId: null,
+                autoFiled: false,
+                needsReview: false,
+              }
             : {}),
         })
         .where(and(eq(t.id, id), inCaptureInbox()))

@@ -27,6 +27,7 @@ import {
   type ManualSuggestionsDto,
   type UpdateManualTransactionDto,
 } from './dto/manual-transaction.dto'
+import { FILED_BY_HAND } from './transaction-changes'
 import { assertKindOfCategory } from './category-kind'
 import { newAmount, signed } from './manual-amount'
 import { sentEntry, type SentLater, sentLaterColumns } from './sent-later'
@@ -169,8 +170,7 @@ export class ManualTransactionsService {
         const category = dto.categoryId
           ? await requireCategory(tx, dto.categoryId)
           : null
-        set.categoryId = category?.id ?? null
-        set.ruleId = null
+        Object.assign(set, FILED_BY_HAND, { categoryId: category?.id ?? null })
         set.needsReview = category === null
         if (category) set.kind = category.kind
         categoryName = category?.name ?? null

@@ -81,6 +81,9 @@ test('invitation, demo, needs, accounts, assistant, dashboard', async ({
   // « Ton mois », after the first statement: the figure, and what comes back each month.
   await expect(page.getByText(/^Dépensé (en|au) /)).toBeVisible()
   await expect(page.getByText(/^\d+ abonnements$/)).toBeVisible()
+  // Filed by Capi's own list, without any rule (#1567).
+  for (const name of ['Loyer', 'Courses', 'Restaurants & cafés'])
+    await expect(page.getByText(name, { exact: true }).first()).toBeVisible()
 
   await page.getByRole('button', { name: 'Continuer' }).click()
 

@@ -318,7 +318,7 @@
       "apps/api/src/crypto/imports/crypto-imports.service.ts": 542,
       "apps/api/src/budgets/dto/budget.dto.ts": 457,
       "apps/api/src/recurring/dto/recurring.dto.ts": 441,
-      "apps/api/src/categories/categorization-rules.service.ts": 471,
+      "apps/api/src/categories/categorization-rules.service.ts": 466,
       "apps/mcp/src/tools/investment-writes.ts": 562,
       "apps/api/src/envelopes/dto/envelope.dto.ts": 527,
       "apps/api/src/crypto/dto/crypto.dto.ts": 557,
@@ -495,10 +495,10 @@
           93
         ],
         "apps/api/src/transactions/manual-transactions.service.ts ManualTransactionsService.update": [
-          95
+          94
         ],
         "apps/api/src/transactions/manual-transactions.service.ts ManualTransactionsService.update › transaction callback": [
-          88
+          87
         ],
         "apps/api/src/year-review/year-review.service.ts YearReviewService.review": [
           130

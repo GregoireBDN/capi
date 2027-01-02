@@ -4,7 +4,7 @@ import {
   NotFoundException,
   Optional,
 } from '@nestjs/common'
-import { and, count, eq, isNotNull, isNull, sql } from 'drizzle-orm'
+import { count, eq, not, sql } from 'drizzle-orm'
 import { AfterFilingHooks } from '#/common/hooks/after-filing'
 import { DatabaseService } from '#/database/database.service'
 import {
@@ -28,7 +28,6 @@ import {
   type UpdateCategorizationRuleDto,
 } from './dto/categorization-rule.dto'
 import {
-  categorize,
   compareRules,
   defaultKind,
   matchingRules,
@@ -36,6 +35,7 @@ import {
   ruleMatches,
   sortRules,
 } from './rules/categorize'
+import { fileTransaction } from './rules/file-transaction'
 import { recategorize } from './recategorize'
 import {
   type SuggestedRule,
@@ -316,7 +316,7 @@ export class CategorizationRulesService {
             if (own === 0) conflicts.add(matched)
             else if (own > 0) conflicts.add([matched[0], candidate])
           }
-          const outcome = categorize(row, rules, ruleSet.categoriesById)
+          const outcome = fileTransaction(row, { ...ruleSet, rules })
           const wins = outcome?.ruleId === candidate.id
           if (!wins && !ownedToday) continue
           if (wins) {
@@ -436,8 +436,8 @@ export class CategorizationRulesService {
 
   /**
    * Re-runs the rules on every transaction that is uncategorized or was
-   * categorized by a rule. Manual categorizations (category set, no rule)
-   * are never overwritten. Runs in one database transaction, in chunks.
+   * categorized by a rule or by Capi's list. Manual categorizations are
+   * never overwritten. Runs in one database transaction, in chunks.
    */
   apply(): Promise<ApplyCategorizationRulesResultDto> {
     return this.db.transaction(async (tx) => {
@@ -447,12 +447,7 @@ export class CategorizationRulesService {
       const [{ manual }] = await tx
         .select({ manual: count() })
         .from(transactionsTable)
-        .where(
-          and(
-            isNotNull(transactionsTable.categoryId),
-            isNull(transactionsTable.ruleId),
-          ),
-        )
+        .where(not(APPLY_SCOPE()))
       return { ...counts, manualSkipped: manual }
     })
   }

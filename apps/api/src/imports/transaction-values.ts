@@ -123,6 +123,7 @@ function ruledValue(
     ...base,
     categoryId: row.categoryId,
     ruleId,
+    autoFiled: row.autoFiled ?? false,
     kind: row.kind,
     needsReview: row.needsReview,
     counterpartAccountId:

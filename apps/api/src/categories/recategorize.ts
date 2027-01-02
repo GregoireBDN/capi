@@ -1,5 +1,6 @@
 import type { SQL } from 'drizzle-orm'
-import { categorize, defaultKind } from './rules/categorize'
+import { defaultKind } from './rules/categorize'
+import { type Filing, fileTransaction } from './rules/file-transaction'
 import {
   type ApplyCounts,
   type CategorizationChange,
@@ -10,16 +11,21 @@ import {
   writeChanges,
 } from './rule-store'
 
-/** What a transaction becomes: as the rule that matches says, or to review. */
+/**
+ * What a transaction becomes: as its rule or Capi's list says, or to review.
+ * One Capi filed stays filed when its list no longer knows it (its category
+ * was deleted and its rows moved to another).
+ */
 function outcomeOf(
   row: ScannedTransaction,
-  result: ReturnType<typeof categorize>,
+  result: Filing | null,
 ): CategorizationChange {
   if (result) {
     return {
       id: row.id,
       categoryId: result.categoryId,
       ruleId: result.ruleId,
+      autoFiled: result.autoFiled,
       kind: result.kind,
       merchant: result.merchant,
       needsReview: row.categoryId === null ? false : row.needsReview,
@@ -31,10 +37,12 @@ function outcomeOf(
           : null,
     }
   }
+  if (row.autoFiled) return row
   return {
     id: row.id,
     categoryId: null,
     ruleId: null,
+    autoFiled: false,
     // An uncategorized row keeps its kind: it is `defaultKind` from the
     // import, or one the user set by hand in the review queue.
     kind: row.categoryId === null ? row.kind : defaultKind(row.amountCents),
@@ -50,6 +58,7 @@ function outcomeOf(
 const differs = (row: ScannedTransaction, next: CategorizationChange) =>
   next.categoryId !== row.categoryId ||
   next.ruleId !== row.ruleId ||
+  next.autoFiled !== row.autoFiled ||
   next.kind !== row.kind ||
   next.merchant !== row.merchant ||
   next.needsReview !== row.needsReview ||
@@ -69,7 +78,7 @@ const differs = (row: ScannedTransaction, next: CategorizationChange) =>
 export async function recategorize(
   executor: Executor,
   where: SQL,
-  { rules, categoriesById }: RuleSet,
+  ruleSet: RuleSet,
 ): Promise<ApplyCounts> {
   const counts: ApplyCounts = {
     scanned: 0,
@@ -80,7 +89,7 @@ export async function recategorize(
   for await (const rows of chunks(executor, where)) {
     const changes: CategorizationChange[] = []
     for (const row of rows) {
-      const result = categorize(row, rules, categoriesById)
+      const result = fileTransaction(row, ruleSet)
       const next = outcomeOf(row, result)
       counts.scanned++
       if (result) counts.matched++
