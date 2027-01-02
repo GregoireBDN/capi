@@ -259,7 +259,6 @@ export function Hero({ data }: { data: CryptoPortfolioDto }) {
           label="Période du graphique"
           options={periods}
           value={period}
-          centred
           onChange={(next) => {
             setPicked(next)
             setActive(null)

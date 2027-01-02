@@ -3,6 +3,7 @@ import {
   Button,
   Card,
   CardContent,
+  cn,
   ConfirmDialog,
   Field,
   FieldDescription,
@@ -14,7 +15,7 @@ import {
   useIsMobile,
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CheckIcon, Link2Icon, MailIcon, UserIcon, XIcon } from 'lucide-react'
+import { CheckIcon, Link2Icon, UserIcon, XIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from '#/lib/toast'
 import type { ContactDto, IncomingLinkDto } from '#/api/types.gen'
@@ -250,15 +251,18 @@ export function LinkStatus({ contact }: { contact: ContactDto }) {
   const linked = link.state === 'linked'
   return (
     <div className="flex min-h-11 items-center gap-3 px-1">
-      <ContactAvatar name={contact.name} linked={linked} />
+      <Link2Icon
+        aria-hidden
+        className={cn(
+          'size-5 shrink-0',
+          linked ? 'text-primary' : 'text-muted-foreground',
+        )}
+      />
       <p className="text-muted-foreground min-w-0 flex-1 text-sm break-normal">
         {linked ? (
           <>Relié{link.userName ? ` à ${link.userName}` : ''}</>
         ) : (
-          <span className="inline-flex items-center gap-1">
-            <MailIcon aria-hidden className="size-3.5" />
-            En attente de {link.email}
-          </span>
+          <>En attente de {link.email}</>
         )}
       </p>
       <Button

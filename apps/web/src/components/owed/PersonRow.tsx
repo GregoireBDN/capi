@@ -47,7 +47,7 @@ export function PersonLink({ person }: { person: PersonLine }) {
       data-settled={settled}
       className={cn(
         ROW_BUTTON,
-        'block min-w-0 space-y-2 px-3 py-2 data-[settled=true]:opacity-60',
+        'block min-w-0 px-3 py-1 text-sm data-[settled=true]:opacity-60',
       )}
     >
       <span className="flex min-h-10 min-w-0 items-center gap-2.5">

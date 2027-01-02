@@ -1,25 +1,13 @@
 import { PageHeader } from '#/components/app-shell'
-import {
-  EmptyState,
-  Sheet,
-  SheetContent,
-  SheetTitle,
-  Skeleton,
-  useIsMobile,
-} from '@capi/ui'
+import { EmptyState, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { UsersIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { ComponentType } from 'react'
 import type { ContactDto } from '#/api/types.gen'
-import {
-  editorSide,
-  FORM_SHEET_SCREEN,
-  FORM_SHEET_SIDE,
-} from '#/components/sheets'
 import { SectionTitle } from '#/components/shared'
 import { ContactCard } from './ContactCard'
-import { ContactForm } from './ContactForm'
+import { ContactEditor } from './ContactEditor'
 import { contactsQuery } from './queries'
 
 /**
@@ -84,34 +72,5 @@ export function ContactsSettings({
       )}
       <ContactEditor editing={editing} onClose={() => setEditing(null)} />
     </div>
-  )
-}
-
-function ContactEditor({
-  editing,
-  onClose,
-}: {
-  editing: ContactDto | 'new' | null
-  onClose: () => void
-}) {
-  const isMobile = useIsMobile()
-  return (
-    <Sheet open={editing !== null} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent
-        side={editorSide(isMobile)}
-        className={isMobile ? FORM_SHEET_SCREEN : FORM_SHEET_SIDE}
-      >
-        {editing === null && (
-          <SheetTitle className="sr-only">Contact</SheetTitle>
-        )}
-        {editing !== null && (
-          <ContactForm
-            key={editing === 'new' ? 'new' : editing.id}
-            contact={editing === 'new' ? null : editing}
-            onDone={onClose}
-          />
-        )}
-      </SheetContent>
-    </Sheet>
   )
 }

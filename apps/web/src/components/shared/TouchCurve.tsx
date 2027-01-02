@@ -79,7 +79,7 @@ const CURVE_H = 80
  * The dashboard's curve (#1177), shared with the account pages (#1093):
  * the month ends as a line over a soft area. Touched, dragged, hovered or
  * moved with the arrow keys, it marks the nearest month end and hands it to
- * `onActive`; let go, `null` (owner, 2026-12-17, #1177 « B · Le grand
+ * `onActive`, a dot on today until then; let go, `null` (owner, 2026-12-17, #1177 « B · Le grand
  * chiffre change »). Vertical swipes still scroll the page.
  */
 export function TouchCurve({
@@ -164,6 +164,19 @@ export function TouchCurve({
           stroke="currentColor"
         />
       </svg>
+      {active === null && (
+        // Today, where the curve ends, as in the phone app (#1557).
+        <span
+          aria-hidden
+          data-testid={`${testId}-end`}
+          className="border-card pointer-events-none absolute size-[11px] -translate-1/2 rounded-full border-2"
+          style={{
+            left: '100%',
+            top: `${(y(values[last]) / CURVE_H) * 100}%`,
+            backgroundColor: color,
+          }}
+        />
+      )}
       {active !== null && (
         // In HTML, so the dot stays round on a stretched curve.
         <span

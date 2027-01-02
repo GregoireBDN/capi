@@ -21,6 +21,7 @@ import { SliceBar } from '#/amount/SliceBar'
 import type { ContactOwedDto } from '#/api/types.gen'
 import { shortDay } from '#/lib/days'
 import { deep, useTheme } from '#/lib/theme'
+import { TILE } from '#/nav/head-places'
 import { PageHeader } from '#/nav/PageHeader'
 import { BigFigure } from '#/ui/BigFigure'
 import { Button } from '#/ui/Button'
@@ -157,15 +158,15 @@ export function PersonHeader({
   ComponentProps<typeof PageHeader>,
   'back' | 'main'
 >) {
-  const { name, link } = data.contact
+  const { name } = data.contact
+  const way = wayWords(useRefund(data)) ?? undefined
   return (
     <PageHeader
       title={name}
-      subtitle={wayWords(useRefund(data)) ?? undefined}
-      // Their disc is the way back, with the small « ‹ ».
-      picture={
-        <PersonDisc name={name} size={54} linked={link?.state === 'linked'} />
-      }
+      subtitle={way}
+      words={way}
+      // Their tile is the way back, with the small « ‹ ».
+      picture={<PersonDisc name={name} size={TILE} tile />}
       back={back}
       main={main}
     />
