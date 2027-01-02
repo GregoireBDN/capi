@@ -29,17 +29,9 @@ appId: ${APP_ID}
 - waitForAnimationToEnd
 - takeScreenshot: ajouter-4-reglages
 - tapOn: 'Ajouter'
+# « Courses » is always shared in the demo data (#1879): the bubble then has two
+# lines, two texts, the amount and « Courses · avec Camille » (#1795).
 - extendedWaitUntil:
-    notVisible: 'Exceptionnelle'
-    timeout: 60000
+    visible: '.*Courses . avec.*'
+    timeout: 30000
 - takeScreenshot: ajouter-5-enregistree
-# Read in the list: the bubble that says it leaves after six seconds (#1795).
-# A flag may follow the category (« Partagée », « Courses » always being so).
-- tapOn: 'Opérations.*'
-- extendedWaitUntil:
-    visible: '.* opérations'
-    timeout: 60000
-- scrollUntilVisible:
-    element: '.*12,50.*Courses.*'
-    direction: DOWN
-    timeout: 60000

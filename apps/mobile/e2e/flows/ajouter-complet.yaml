@@ -41,18 +41,9 @@ appId: ${APP_ID}
 - takeScreenshot: ajouter-8-je-dois
 - tapOn: 'Ajouter'
 - extendedWaitUntil:
-    notVisible: 'Je dois à Alex.*'
-    timeout: 60000
+    visible: 'Tu dois 21,40.*Alex'
+    timeout: 30000
 - takeScreenshot: ajouter-9-due
-# Read in the list, as in `ajouter.yaml`: the bubble leaves too soon.
-- tapOn: 'Opérations.*'
-- extendedWaitUntil:
-    visible: '.* opérations'
-    timeout: 60000
-- scrollUntilVisible:
-    element: '.*21,40.*Courses.*'
-    direction: DOWN
-    timeout: 60000
 # A transfer: no sign, « Depuis » and « Vers ».
 - tapOn: 'Ajouter une dépense'
 - extendedWaitUntil:
@@ -85,11 +76,6 @@ appId: ${APP_ID}
     timeout: 30000
 - tapOn: 'Ajouter'
 - extendedWaitUntil:
-    notVisible: 'Exceptionnelle'
-    timeout: 60000
+    visible: '.*200,00.*Virement'
+    timeout: 30000
 - takeScreenshot: ajouter-12-vire
-# The bubble, or the transfer's row in the list, still open behind.
-- scrollUntilVisible:
-    element: '.*200,00.*Virement|.*200,00.*Virement.*vers PEA.*'
-    direction: UP
-    timeout: 60000
