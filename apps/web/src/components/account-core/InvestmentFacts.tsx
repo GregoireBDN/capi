@@ -21,6 +21,7 @@ export function InvestmentFacts({
   performance,
   writable,
   asOf,
+  due,
   onEditInvested,
   children,
 }: {
@@ -29,6 +30,8 @@ export function InvestmentFacts({
   writable: boolean
   /** After the label, on its line: « au 31 oct. ». */
   asOf?: string
+  /** Under the value: « Prix à mettre à jour ». */
+  due?: ReactNode
   onEditInvested: () => void
   /** The account's own rows: a PEA's ceiling, a compte-titres' dividends. */
   children?: ReactNode
@@ -53,6 +56,7 @@ export function InvestmentFacts({
           )
         }
       />
+      {due}
       <div className={SETTING_GROUP_CLASS}>
         <FactRow
           icon={PiggyBankIcon}

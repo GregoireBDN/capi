@@ -11,6 +11,7 @@ import type { AmountsAsked } from '@capi/shared/account-values'
 import { LARGE_AMOUNT_CENTS } from '@capi/shared/amounts'
 import { currentDay } from '@capi/shared/calendar'
 import { lastBalanceFacts, lastValueFacts } from '@capi/shared/panel-facts'
+import { PRICES } from '@capi/shared/title-prices'
 import { itemNow } from '@capi/shared/todo-run'
 import { useQuery } from '@tanstack/react-query'
 import { useId, useState } from 'react'
@@ -18,6 +19,7 @@ import type { DashboardAccountDto } from '#/api/types.gen'
 import { useBalancesSave } from '#/components/account-core'
 import { BigAmountField, useSignedText } from '#/components/amount'
 import { dashboardOverviewQuery } from '#/components/dashboard'
+import { PricesSheet, usePricedByHand } from '#/components/positions'
 import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
 import { ROUTES } from '#/lib/routes'
 import { useTaskPlace } from '../task-place'
@@ -48,7 +50,10 @@ export function AmountsTask({ what }: { what: AmountsAsked }) {
   )
 }
 
-/** A PEA or a compte-titres (#1955): its titles' prices, on its page. */
+/**
+ * A PEA or a compte-titres (#1955): its titles' prices, typed here in one
+ * panel (#1990); its page when they all come by themselves.
+ */
 function TitlesTask({
   account,
   count,
@@ -57,6 +62,8 @@ function TitlesTask({
   count: number
 }) {
   const last = { valueCents: account.balanceCents }
+  const [typing, setTyping] = useState(false)
+  const byHand = usePricedByHand(account.id).length > 0
   return (
     <TaskCard
       icon={ACCOUNT_TYPE_ICONS[account.type].icon}
@@ -68,9 +75,20 @@ function TitlesTask({
         currentDay(),
       )}
     >
-      <OpenKey
-        label={TITLES_DUE.open}
-        link={{ to: ROUTES.account, params: { accountId: account.id } }}
+      {byHand ? (
+        <TaskKey className="w-full" onClick={() => setTyping(true)}>
+          {PRICES.open}
+        </TaskKey>
+      ) : (
+        <OpenKey
+          label={TITLES_DUE.open}
+          link={{ to: ROUTES.account, params: { accountId: account.id } }}
+        />
+      )}
+      <PricesSheet
+        accountId={account.id}
+        open={typing}
+        onOpenChange={setTyping}
       />
     </TaskCard>
   )

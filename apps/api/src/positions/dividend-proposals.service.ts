@@ -22,7 +22,7 @@ import { type Announced, proposalsOf } from './dividend-proposals'
 import type { DividendProposalDto } from './dto/dividend-proposals.dto'
 import { DIVIDENDS_ONLY_MESSAGE } from './dividends.service'
 import { loadSecurities, loadStatements } from './positions.repository'
-import { takesPositions } from './positions.service'
+import { takesPositions } from './valuation'
 
 /**
  * The dividends Capi found and asks about in « À faire » (#1658): computed on

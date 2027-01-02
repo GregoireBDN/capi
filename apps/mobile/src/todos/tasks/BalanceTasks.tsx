@@ -10,6 +10,7 @@ import type { AmountsAsked } from '@capi/shared/account-values'
 import { currentDay } from '@capi/shared/calendar'
 import { lastBalanceFacts, lastValueFacts } from '@capi/shared/panel-facts'
 import { plural } from '@capi/shared/plural'
+import { pricedByHand, PRICES } from '@capi/shared/title-prices'
 import { itemNow } from '@capi/shared/todo-run'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -18,6 +19,7 @@ import { saveSnapshot } from '#/accounts/queries'
 import { MoneyFigure } from '#/amount/MoneyFigure'
 import type { TypedAmount } from '#/amount/MoneyFigure'
 import type { DashboardAccountDto } from '#/api/types.gen'
+import { positionsQuery } from '#/investments/queries'
 import { ACCOUNT_ICONS } from '#/lib/icons'
 import { overviewQuery, refreshAll } from '#/lib/queries'
 import { TaskCard, TaskKey, TaskKeys, TaskWaiting } from '../TaskCard'
@@ -45,7 +47,10 @@ export function AmountsTask({ what }: { what: AmountsAsked }) {
   return <LinkTask label="Ouvrir" to="/accounts" />
 }
 
-/** A PEA or a compte-titres (#1955): its titles' prices, on its page. */
+/**
+ * A PEA or a compte-titres (#1955): its titles' prices, typed in one panel
+ * (#1990); its page when they all come by themselves.
+ */
 function TitlesTask({
   account,
   count,
@@ -54,6 +59,8 @@ function TitlesTask({
   count: number
 }) {
   const last = { valueCents: account.balanceCents }
+  const positions = useQuery(positionsQuery(account.id))
+  const byHand = pricedByHand(positions.data?.lines ?? []).length > 0
   return (
     <TaskCard
       icon={ACCOUNT_ICONS[account.type].icon}
@@ -65,7 +72,10 @@ function TitlesTask({
         currentDay(),
       )}
     >
-      <OpenKey label={TITLES_DUE.open} to={`/accounts/${account.id}`} />
+      <OpenKey
+        label={byHand ? PRICES.open : TITLES_DUE.open}
+        to={byHand ? `/prix?account=${account.id}` : `/accounts/${account.id}`}
+      />
     </TaskCard>
   )
 }

@@ -28,8 +28,8 @@ import {
   revalue,
   type StoredStatement,
 } from '#/positions/positions.repository'
-import { takesPositions } from '#/positions/positions.service'
-import { linesInvestedOn, type Statement } from '#/positions/valuation'
+import { linesInvestedOn, takesPositions } from '#/positions/valuation'
+import type { Statement } from '#/positions/valuation'
 import type {
   AccountPerformanceDto,
   BulkSnapshotRowDto,
@@ -69,8 +69,6 @@ import {
   toDto,
   writableAccount,
 } from './snapshot-store'
-
-
 
 /**
  * Dated value snapshots of an account (statements of investment accounts,

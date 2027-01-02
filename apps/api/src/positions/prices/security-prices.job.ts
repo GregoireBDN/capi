@@ -260,7 +260,7 @@ export class SecurityPricesJob extends TimerJob {
         .onConflictDoNothing({ target: [p.userId, p.securityId, p.day] })
         .returning({ id: p.id })
       if (rows.length === 0) return false
-      for (const accountId of await accountsHolding(tx, securityId)) {
+      for (const accountId of await accountsHolding(tx, [securityId])) {
         await revalue(tx, accountId, close.day, today)
       }
       return true

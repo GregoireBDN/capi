@@ -1,22 +1,28 @@
 import { holdsTitles } from '@capi/shared/accounts'
+import { pricedByHand, PRICES } from '@capi/shared/title-prices'
 import { useQuery } from '@tanstack/react-query'
 import { Coins, LineChart, Pencil, Plus } from 'lucide-react-native'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import { openValue } from '#/accounts/open'
 import { performanceQuery } from '#/accounts/queries'
-import type { AccountDto, AccountPerformanceDto } from '#/api/types.gen'
+import type {
+  AccountDto,
+  AccountPerformanceDto,
+  PositionsDto,
+} from '#/api/types.gen'
 import { useTheme } from '#/lib/theme'
 import { HeadMain } from '#/nav/HeadMain'
 import { PageEnd } from '#/nav/PageEnd'
 import { Button } from '#/ui/Button'
 import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
+import { DueNote } from './DueNote'
 import { History } from './History'
 import { PeaFacts, DividendsFact } from './Facts'
 import { Lines } from './Lines'
 import { MoreInformation } from './More'
-import { openDividends } from './open'
+import { openDividends, openPrices } from './open'
 import { positionsQuery } from './queries'
 import { InvestmentResult, InvestmentValue } from './Summary'
 import { radii } from '#/lib/tokens'
@@ -40,22 +46,43 @@ function Loading() {
   )
 }
 
+/**
+ * What the page's round key brings up to date, and an old value's note with
+ * it: a value, or the prices typed by hand of a PEA or a compte-titres
+ * (#1955: no value is typed there); none when they all come by themselves.
+ */
+function updateOf(
+  account: AccountDto,
+  positions: PositionsDto | undefined,
+): { label: string; open: () => void } | null {
+  if (account.archivedAt !== null) return null
+  if (!holdsTitles(account.type))
+    return {
+      label: 'Mettre à jour la valeur',
+      open: () => openValue(account.id),
+    }
+  return pricedByHand(positions?.lines ?? []).length > 0
+    ? { label: PRICES.open, open: () => openPrices(account.id) }
+    : null
+}
+
 /** The value and the result, or the first value to add. */
 function Summary({
   account,
   figures,
+  positions,
   today,
-  writable,
 }: {
   account: AccountDto
   figures: AccountPerformanceDto
+  positions: PositionsDto | undefined
   today: string
-  writable: boolean
 }) {
+  const update = updateOf(account, positions)
   if (figures.valueCents === null)
     return (
       <EmptyState icon={LineChart} title="Pas encore de valeur">
-        {writable && (
+        {account.archivedAt === null && (
           <Button
             icon={Plus}
             label="Ajouter une valeur"
@@ -66,16 +93,11 @@ function Summary({
     )
   return (
     <View style={{ gap: 14 }}>
-      {/* A PEA or a compte-titres has no value to type (#1955): its titles
-          are added where they are listed. */}
-      {writable && !holdsTitles(account.type) && (
-        <HeadMain
-          icon={Pencil}
-          label="Mettre à jour la valeur"
-          onPress={() => openValue(account.id)}
-        />
+      {update && (
+        <HeadMain icon={Pencil} label={update.label} onPress={update.open} />
       )}
       <InvestmentValue performance={figures} today={today} />
+      {figures.stale && <DueNote type={account.type} onUpdate={update?.open} />}
       <InvestmentResult account={account} performance={figures}>
         {account.type === 'brokerage' && (
           <PeaFacts
@@ -140,8 +162,8 @@ export function InvestmentPage({
         <Summary
           account={account}
           figures={figures}
+          positions={lines}
           today={today}
-          writable={writable}
         />
       )}
       {lines && (

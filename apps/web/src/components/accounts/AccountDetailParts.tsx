@@ -1,31 +1,17 @@
 import { holdsTitles } from '@capi/shared/accounts'
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-  Badge,
-  Button,
-  EmptyState,
-} from '@capi/ui'
-import {
-  ClockAlertIcon,
-  PencilIcon,
-  PlusIcon,
-  LineChartIcon,
-} from 'lucide-react'
+import { Badge, Button, EmptyState } from '@capi/ui'
+import { PencilIcon, PlusIcon, LineChartIcon } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
-import type {
-  AccountDto,
-  AccountPerformanceDto,
-  AccountType,
-} from '#/api/types.gen'
-import { AccountLogo, PageHeader } from '#/components/app-shell'
+import type { AccountDto, AccountPerformanceDto } from '#/api/types.gen'
+import { AccountLogo, PageBack, PageHeader } from '#/components/app-shell'
 import type { PageAction, PageBackLink, PageMain } from '#/components/app-shell'
 import { ExchangeImportSheet, useCryptoSourceDetail } from '#/components/crypto'
 import { useMovementsDetail, AccountDetails } from '#/components/account-core'
 import type { AccountDetail } from '#/components/account-core'
+import { LoadError } from '#/components/errors'
+import { ROUTES } from '#/lib/routes'
 import { AccountEditor } from './AccountEditor'
-import { valueAgeText } from './labels'
 import { useLinkedTransfersDetail } from './LinkedTransfers'
 import { useDividendsDetail } from '#/components/positions'
 
@@ -81,37 +67,30 @@ export function AccountHeader({
   )
 }
 
-const STALE_TITLES =
-  'Mettez à jour le prix de vos titres pour garder votre patrimoine à jour.'
-
-/** What brings a value up to date, where it is not typed from a statement. */
-const STALE_ADVICE: Partial<Record<AccountType, string>> = {
-  crypto:
-    'Mettez à jour vos avoirs ou les cours pour garder votre patrimoine à jour.',
-  brokerage: STALE_TITLES,
-  securities: STALE_TITLES,
-}
-
-/** An investment whose latest value is old: a nudge to update it. */
-export function StaleValueAlert({
-  performance,
-  type,
+/** The account could not be read, or is no longer there. */
+export function AccountFailed({
+  back,
+  error,
+  onRetry,
 }: {
-  performance: AccountPerformanceDto
-  type: AccountType
+  back: PageBackLink
+  error: unknown
+  onRetry: () => Promise<unknown>
 }) {
-  if (!performance.stale || !performance.valueDate) return null
   return (
-    <Alert variant="warning">
-      <ClockAlertIcon aria-hidden />
-      <AlertTitle>
-        {valueAgeText(performance.valueDate, performance.daysSinceLatest ?? 0)}
-      </AlertTitle>
-      <AlertDescription>
-        {STALE_ADVICE[type] ??
-          'Ajoutez la valeur de votre dernier relevé pour garder votre patrimoine à jour.'}
-      </AlertDescription>
-    </Alert>
+    <div>
+      <PageBack back={back} className="mb-3" />
+      <LoadError
+        error={error}
+        onRetry={onRetry}
+        goneTitle="Compte introuvable"
+        fallback={
+          <Button asChild size="lg">
+            <Link to={ROUTES.accounts}>Mes comptes</Link>
+          </Button>
+        }
+      />
+    </div>
   )
 }
 

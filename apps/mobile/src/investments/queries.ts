@@ -17,6 +17,7 @@ import {
   positionsControllerRemoveLine,
   positionsControllerRemoveStatement,
   positionsControllerSetCash,
+  positionsControllerSetPrices,
   positionsControllerTrade,
   positionsControllerUpsertLine,
   securitiesControllerSetPrice,
@@ -27,6 +28,7 @@ import type {
   InvestedBaseDto,
   DividendProposalDto,
   SaveDividendDto,
+  SetPricesDto,
   TradeDto,
   UpsertLineDto,
 } from '#/api/types.gen'
@@ -118,6 +120,10 @@ export const saveCash = (accountId: string, cashCents: number) =>
       body: { cashCents },
     }),
   )
+
+/** Today's prices of several titles held, all or none (#1990). */
+export const savePrices = (accountId: string, body: SetPricesDto) =>
+  dataOf(positionsControllerSetPrices<true>({ path: { id: accountId }, body }))
 
 /** A statement of the lines taken away, with the value it gave. */
 export const removeStatement = (accountId: string, asOf: string) =>

@@ -15214,6 +15214,56 @@
         ]
       }
     },
+    "/api/accounts/{id}/positions/prices": {
+      "put": {
+        "description": "In euros, exact; all of them or none. Every account holding one gets its values computed again. Session only.",
+        "operationId": "PositionsController_setPrices",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPricesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid or repeated price."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown account, or no such line."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Set the manual prices of several lines, as of today",
+        "tags": [
+          "Positions"
+        ]
+      }
+    },
     "/api/securities/search": {
       "get": {
         "description": "In the user's own securities, then in the list kept with the app: nothing is asked outside. Without a text, the whole list, the most common first. A page at a time, each with the latest price the user has for it.",
@@ -37445,6 +37495,39 @@
         },
         "required": [
           "cashCents"
+        ]
+      },
+      "TitlePriceDto": {
+        "type": "object",
+        "properties": {
+          "priceEur": {
+            "type": "string",
+            "example": "498.32"
+          },
+          "isin": {
+            "type": "string",
+            "example": "ZZ00MSCIWD03"
+          }
+        },
+        "required": [
+          "priceEur",
+          "isin"
+        ]
+      },
+      "SetPricesDto": {
+        "type": "object",
+        "properties": {
+          "prices": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TitlePriceDto"
+            }
+          }
+        },
+        "required": [
+          "prices"
         ]
       },
       "FoundSecurityDto": {

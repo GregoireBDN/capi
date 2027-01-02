@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   accountsDue,
   balanceOnlyAccounts,
+  dueText,
   isValuedByHand,
   savesBalancesAt,
   titlesDue,
@@ -122,5 +123,14 @@ describe('valueRemoval (#1955)', () => {
     expect(valueRemoval('computed', true)).toBe('statement')
     expect(valueRemoval('computed', false)).toBeNull()
     expect(valueRemoval('estimated', false)).toBeNull()
+  })
+})
+
+describe('dueText', () => {
+  it('says what is old in a few words, and whether it is typed by hand', () => {
+    expect(dueText('brokerage', true)).toBe('Prix à mettre à jour')
+    expect(dueText('securities', false)).toBe('Prix pas à jour')
+    expect(dueText('life_insurance', true)).toBe('Valeur à mettre à jour')
+    expect(dueText('crypto', false)).toBe('Cours pas à jour')
   })
 })

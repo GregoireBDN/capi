@@ -151,7 +151,6 @@
       "apps/api/src/investments/investments.service.ts → apps/api/src/crypto/cost-basis.service.ts",
       "apps/api/src/investments/investments.service.ts → apps/api/src/crypto/crypto.service.ts",
       "apps/api/src/investments/investments.service.ts → apps/api/src/positions/positions.repository.ts",
-      "apps/api/src/investments/investments.service.ts → apps/api/src/positions/positions.service.ts",
       "apps/api/src/investments/investments.service.ts → apps/api/src/positions/valuation.ts",
       "apps/api/src/investments/movements.service.ts → apps/api/src/crypto/cost-basis.service.ts",
       "apps/api/src/main.ts → apps/api/src/crypto/daily-close/crypto-daily-close.service.ts",
@@ -323,10 +322,10 @@
       "apps/mcp/src/tools/investment-writes.ts": 562,
       "apps/api/src/envelopes/dto/envelope.dto.ts": 527,
       "apps/api/src/crypto/dto/crypto.dto.ts": 557,
-      "apps/api/src/investments/investments.service.ts": 568,
+      "apps/api/src/investments/investments.service.ts": 566,
       "apps/api/src/crypto/cost-basis.ts": 565,
       "apps/api/src/spending/spending.service.ts": 583,
-      "apps/api/src/positions/positions.service.ts": 501,
+      "apps/api/src/positions/positions.service.ts": 448,
       "apps/api/src/accounts/accounts.service.ts": 540,
       "apps/web/src/components/owed/ReceivableSheet.tsx": 504,
       "apps/api/src/month-close/month-close.service.ts": 507,
@@ -522,7 +521,7 @@
         "apps/mcp/src/tools/transaction-writes.ts editManualTransaction": [150],
         "apps/mcp/src/tools/transaction-writes.ts run": [103],
         "apps/web/src/components/accounts/AccountDetailPage.tsx AccountDetailPage": [
-          315
+          308
         ],
         "apps/web/src/components/auth/use-reauthentication.ts useReauthentication": [
           87
@@ -560,7 +559,7 @@
       }
     },
     "manyParams": {
-      "count": 159,
+      "count": 158,
       "items": {
         "apps/api/src/accounts/balance-history.ts balanceHistory": [4],
         "apps/api/src/auth/admin-audit.ts recordAdminAction": [4],
@@ -789,9 +788,6 @@
         "apps/api/src/positions/positions.service.ts PositionsService.putStatement": [
           5
         ],
-        "apps/api/src/positions/positions.service.ts PositionsService.setPrice": [
-          4
-        ],
         "apps/api/src/positions/positions.service.ts PositionsService.upsertLine": [
           4
         ],
@@ -976,7 +972,7 @@
         "apps/mcp/src/tools/transaction-writes.ts run": [28],
         "apps/mcp/src/tools/transactions.ts run": [25],
         "apps/web/src/components/accounts/AccountDetailPage.tsx AccountDetailPage": [
-          49
+          48
         ],
         "apps/web/src/components/crypto/CryptoSourceFields.tsx CryptoSourceFields": [
           17

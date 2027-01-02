@@ -16,7 +16,7 @@ import {
   securityLabelsTable,
 } from '#/database/schema'
 import { nameSecurity } from './positions.repository'
-import { takesPositions } from './positions.service'
+import { takesPositions } from './valuation'
 import type {
   DividendDto,
   DividendsDto,
