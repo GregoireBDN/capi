@@ -25,7 +25,19 @@ export function openCash(accountId: string) {
   router.push({ pathname: '/liquidites', params: { account: accountId } })
 }
 
-/** A compte-titres' dividends, a half panel: their list, or a new one. */
+/** A dividend found on a title held (#1658), to confirm, a half panel. */
+export function openFoundDividend(found: {
+  accountId: string
+  announcedId: string
+}) {
+  haptic.open()
+  router.push({
+    pathname: '/dividendes',
+    params: { account: found.accountId, trouve: found.announcedId },
+  })
+}
+
+/** A PEA's or a compte-titres' dividends, a half panel: their list, or a new one. */
 export function openDividends(accountId: string, add = false) {
   haptic.open()
   router.push({

@@ -44,6 +44,7 @@ export type Todo =
     }
   | { kind: 'renewal'; id: string; name: string; renewalDate: string }
   | { kind: 'subscriptions'; count: number }
+  | { kind: 'dividends'; count: number }
   | { kind: 'values'; count: number }
   | { kind: 'balances'; count: number }
 
@@ -59,6 +60,7 @@ export const TODO_KINDS: readonly TodoKind[] = [
   'repayment',
   'renewal',
   'subscriptions',
+  'dividends',
   'values',
   'balances',
 ]
@@ -92,6 +94,8 @@ export interface TodoInput {
   renewals: Array<{ id: string; name: string; renewalDate: string }>
   /** Recurring series detected and not confirmed or dismissed yet. */
   suggestedSubscriptions: number
+  /** Dividends found on the titles held, not confirmed or refused (#1658). */
+  foundDividends: number
   /** Investment accounts whose value is older than their update rhythm. */
   staleValues: number
   /**
@@ -105,13 +109,19 @@ function consentTodo({ id, bankName, endsOn, ended }: ConsentToRenew): Todo {
   return { kind: 'bank_consent', id, name: bankName, endsOn, ended }
 }
 
+/** A to-do that is a count, when there is one. */
+const some = (
+  kind: 'subscriptions' | 'dividends' | 'values',
+  count: number,
+): Todo[] => (count > 0 ? [{ kind, count }] : [])
+
 /**
  * The things to do, in the order they are done: typed balances due (« Mes
  * soldes », #775), a bank consent to renew (#1315) and a stale import
  * (every figure below depends on them), the review queue, the payments
  * captured on the phone (« Paiements notés »), repayments to link, prepaid
- * renewals, detected subscriptions to check, investment values to update,
- * then last month to close, or the current month's budget once it is
+ * renewals, detected subscriptions to check, dividends found (#1658),
+ * investment values to update, then last month to close, or the current month's budget once it is
  * (#1868: the apps walk through this list step by step). Empty when all is
  * done.
  */
@@ -154,12 +164,11 @@ export function buildTodos(input: TodoInput): Todo[] {
   )) {
     todos.push({ kind: 'renewal', ...renewal })
   }
-  if (input.suggestedSubscriptions > 0) {
-    todos.push({ kind: 'subscriptions', count: input.suggestedSubscriptions })
-  }
-  if (input.staleValues > 0) {
-    todos.push({ kind: 'values', count: input.staleValues })
-  }
+  todos.push(
+    ...some('subscriptions', input.suggestedSubscriptions),
+    ...some('dividends', input.foundDividends),
+    ...some('values', input.staleValues),
+  )
   // Last (#1868): a month is closed, and the next one planned, once the rest
   // is in it.
   const previous = input.previous

@@ -132,6 +132,14 @@ describe.skipIf(!process.env.DATABASE_URL)('deleting an account (#547)', () => {
         and t.account_id is not null
       limit 1
     `)
+    // A dividend found, said not received (#1658).
+    await tx.execute(sql`
+      insert into dividend_refusals (user_id, account_id, announced_id)
+      select ${friend}, a.id, d.id from accounts a
+      join announced_dividends d on d.user_id = a.user_id
+      where a.user_id = ${friend} and a.type = 'brokerage'
+      limit 1
+    `)
     // A phone card placed on an account (#1018).
     await tx.execute(sql`
       insert into capture_cards (user_id, name, account_id)

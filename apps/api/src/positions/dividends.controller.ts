@@ -36,13 +36,13 @@ const DIVIDEND_PARAM = {
   format: 'uuid',
 } as const
 
-/** A compte-titres' dividends (#414), typed in the app, session only. */
+/** A PEA's or a compte-titres' dividends (#414, #1658), session only. */
 @ApiTags('Positions')
 @ApiCookieAuth('token')
 @ApiUnauthorizedResponse()
 @UseGuards(JwtGuard)
 @RequiresModule('investments')
-@RequiresOneOpen('securities')
+@RequiresOneOpen('pea', 'securities')
 @Controller('accounts/:id/dividends')
 export class DividendsController {
   constructor(
@@ -51,13 +51,13 @@ export class DividendsController {
 
   @Get()
   @ApiOperation({
-    summary: "A compte-titres' dividends (#414)",
+    summary: "A PEA's or a compte-titres' dividends (#414)",
     description:
       'Information only: they change neither the value nor what was invested. Newest first, with the total and the last twelve months.',
   })
   @ApiParam(ID_PARAM)
   @ApiOkResponse({ type: DividendsDto })
-  @ApiBadRequestResponse({ description: 'Not a compte-titres.' })
+  @ApiBadRequestResponse({ description: 'Neither a PEA nor a compte-titres.' })
   @ApiNotFoundResponse()
   list(@Param('id', ParseUUIDPipe) id: string): Promise<DividendsDto> {
     return this.dividends.list(id)
@@ -71,7 +71,7 @@ export class DividendsController {
   @ApiOkResponse({ type: DividendsDto })
   @ApiBadRequestResponse({
     description:
-      'Invalid body, future day, unknown security, archived account, not a compte-titres.',
+      'Invalid body, future day, unknown security, archived account, neither a PEA nor a compte-titres.',
   })
   @ApiNotFoundResponse()
   create(

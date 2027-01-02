@@ -23,6 +23,7 @@ const quiet: TodoInput = {
   repayments: [],
   renewals: [],
   suggestedSubscriptions: 0,
+  foundDividends: 0,
   staleValues: 0,
   staleBalances: 0,
 }
@@ -87,6 +88,7 @@ describe('buildTodos', () => {
         { id: 'a', name: 'Serveur test', renewalDate: '2026-11-28' },
       ],
       suggestedSubscriptions: 5,
+      foundDividends: 2,
       staleValues: 1,
     })
     expect(todos.map((todo) => todo.kind)).toEqual([
@@ -97,6 +99,7 @@ describe('buildTodos', () => {
       'renewal',
       'renewal',
       'subscriptions',
+      'dividends',
       'values',
       'close',
     ])

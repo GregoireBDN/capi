@@ -205,7 +205,7 @@ export const PRIVACY_POLICY: readonly LegalSection[] = [
             text: 'sont demandés à CoinGecko sans rien qui te concerne : ni quantité, ni montant.',
           },
           {
-            lead: 'Les cours des actions et des fonds',
+            lead: 'Les cours et les dividendes des actions et des fonds',
             text: 'peuvent être demandés à EODHD, avec le code public du titre seulement : ni quantité, ni montant, ni nom. Ce service n’est pas ouvert à tous les comptes Capi.',
           },
           {

@@ -207,7 +207,7 @@ function holdingLines(data: AccountHoldingsDto | undefined): string[] {
 }
 
 /**
- * A compte-titres' dividends (#414, #535): information only, never in a
+ * A PEA's or a compte-titres' dividends (#414, #535, #1658): information only, never in a
  * value, an invested amount or a statistic. With `detail`, each one of the
  * last twelve months (newest first).
  */
@@ -324,20 +324,16 @@ export const listInvestmentAccountsTool = defineTool({
         ),
       ),
     )
-    // A compte-titres' dividends (#414, #535): information only.
+    // A PEA's or a compte-titres' dividends (#414, #535, #1658): information only.
     const dividends = new Map(
       await Promise.all(
-        rows
-          .filter((row) => row.type === 'securities')
-          .map(
-            async (row) =>
-              [
-                row.id,
-                await api.get<DividendsDto>(
-                  `/api/accounts/${row.id}/dividends`,
-                ),
-              ] as const,
-          ),
+        withLines.map(
+          async (row) =>
+            [
+              row.id,
+              await api.get<DividendsDto>(`/api/accounts/${row.id}/dividends`),
+            ] as const,
+        ),
       ),
     )
     const cryptoRows = rows.filter((row) => row.type === 'crypto')

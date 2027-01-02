@@ -12,6 +12,8 @@ const COUNTED: Partial<Record<TodoDto['kind'], (count: number) => string>> = {
     `${count} paiement${s(count)} noté${s(count)} sur le téléphone à confirmer. Outils : review_queue puis categorize_transactions · app : À faire, « Paiements notés ».`,
   subscriptions: (count) =>
     `${count} abonnement${s(count)} détecté${s(count)} à confirmer ou écarter. Outil : review_subscriptions · app : Abonnements.`,
+  dividends: (count) =>
+    `${count} dividende${s(count)} trouvé${s(count)} à confirmer ou écarter. App : À faire.`,
   values: (count) =>
     `${count} placement${s(count)} à mettre à jour (valeur ancienne). Outils : list_investment_accounts puis add_investment_snapshots · app : Comptes.`,
   balances: (count) =>

@@ -98,14 +98,22 @@ export function PeaFacts({
 }
 
 /**
- * A compte-titres' own fact (#414), a row of its summary card (#1340): the
- * dividends of the last twelve months. Information only: no tax is computed.
+ * The dividends of the last twelve months (#414), a row of the summary card
+ * (#1340): always on a compte-titres, on a PEA once it has some (#1658).
+ * Information only: no tax is computed.
  */
-export function SecuritiesFacts({ accountId }: { accountId: string }) {
+export function DividendsFact({
+  accountId,
+  quiet = false,
+}: {
+  accountId: string
+  /** Absent rather than « Aucun ». */
+  quiet?: boolean
+}) {
   const theme = useTheme()
   const dividends = useQuery(dividendsQuery(accountId))
   const data = dividends.data
-  if (!data) return null
+  if (!data || (quiet && data.dividends.length === 0)) return null
   const some = data.last12MonthsCents > 0
   return (
     <FactRow

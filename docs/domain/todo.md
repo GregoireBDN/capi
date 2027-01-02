@@ -22,6 +22,7 @@ The owner's choice (2026-12-31, « fait sur place »): a white card per task tha
 | Paiements notés                   | The same; a card seen for the first time is asked its account          |
 | Remboursement trouvé              | « C’est remboursé », undone from its toast                             |
 | Renouveler … ?, Abonnement trouvé | « Garder » / « Résilier », « Oui » / « Non »                           |
+| Dividende trouvé (#1658)          | « Reçu » opens its panel filled in, « Pas reçu »                       |
 | Renouveler (a bank)               | Off to the bank's page                                                 |
 | Clôturer novembre, Budget         | What the month left; the page opens, since it says what is missing     |
 

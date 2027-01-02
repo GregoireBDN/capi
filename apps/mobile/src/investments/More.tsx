@@ -1,3 +1,4 @@
+import { holdsTitles } from '@capi/shared/accounts'
 import { currentDay } from '@capi/shared/calendar'
 import { formatShortDay } from '@capi/shared/period'
 import { dividendsSummary } from '@capi/shared/positions'
@@ -14,8 +15,8 @@ import { dividendsQuery, linkedTransfersQuery } from './queries'
 
 /**
  * « Plus d’informations » of a PEA, a compte-titres, a life insurance or
- * employee savings (#447): the linked transfers once there are some, a
- * compte-titres' dividends (#414), then the values, where the statements
+ * employee savings (#447): the linked transfers once there are some,
+ * the dividends (#414; a PEA's once it has some, #1658), then the values, where the statements
  * of the lines are too (#1281).
  */
 export function MoreInformation({
@@ -33,11 +34,12 @@ export function MoreInformation({
   const transfers = useQuery(linkedTransfersQuery(account.id))
   const dividends = useQuery({
     ...dividendsQuery(account.id),
-    enabled: securities,
+    enabled: holdsTitles(account.type),
   })
   const linked = transfers.data?.items ?? []
   const paid = dividends.data?.dividends
-  const withDividends = paid !== undefined && (paid.length > 0 || writable)
+  const withDividends =
+    paid !== undefined && (paid.length > 0 || (writable && securities))
   const withValues = writable || (valueCount ?? 0) > 0
   if (linked.length === 0 && !withDividends && !withValues) return null
   return (
