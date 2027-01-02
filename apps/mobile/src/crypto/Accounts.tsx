@@ -66,7 +66,7 @@ function AccountLine({
       >
         <Disc
           icon={SOURCE_ICONS[account.source ?? 'manual']}
-          color={theme.chart4}
+          color={theme.primary}
         />
         <View style={{ flex: 1 }}>
           <T weight={500} numberOfLines={1}>

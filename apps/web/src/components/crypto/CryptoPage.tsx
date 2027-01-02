@@ -87,7 +87,8 @@ function FiatItem({ cents, share }: { cents: number; share: number | null }) {
     <li className="@container">
       <VividCard
         value={share}
-        color="var(--chart-other)"
+        color="var(--primary)"
+        tint="flat"
         label="Part des euros"
         className="p-1"
       >

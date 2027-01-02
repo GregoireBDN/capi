@@ -8,11 +8,10 @@ import {
   canRefresh,
   cryptoCurve,
   cryptoMonthEnds,
-  heroParts,
   placeShare,
+  putAndGained,
   refreshedToast,
   shareText,
-  sinceBought,
   splitParts,
   unknownCostNote,
 } from './crypto-portfolio'
@@ -168,37 +167,71 @@ describe('the split', () => {
     ])
   })
 
-  it('ends the card with the euros waiting', () => {
-    const portfolio = {
-      assets: [{ assetId: 'bitcoin', symbol: 'BTC', valueCents: 900 }],
-      totals: { fiatCents: 100 },
-    }
-    expect(heroParts(portfolio, PALETTE).map((p) => p.label)).toEqual([
-      'BTC',
-      '€',
-    ])
+  it('writes a share, never rounded to nothing', () => {
     expect(shareText(100, 1000)).toBe('10 %')
     expect(shareText(1, 1000)).toBe('< 1 %')
   })
 })
 
-describe('sinceBought', () => {
-  it('leaves the euros waiting out of what was invested', () => {
-    expect(
-      sinceBought({
-        investedCents: 120_000,
-        fiatCents: 20_000,
-        gainCents: 25_000,
-      }),
-    ).toEqual({ gainCents: 25_000, rate: 0.25 })
+describe('putAndGained', () => {
+  const bar = (
+    valueCents: number,
+    investedCents: number,
+    gainCents: number,
+    fiatCents = 0,
+  ) => {
+    const made = putAndGained({
+      valueCents,
+      investedCents,
+      gainCents,
+      fiatCents,
+    })
+    return { ...made, label: made?.label.replace(/\s/g, ' ') }
+  }
+
+  it('counts the euros waiting as put in, then what was gained', () => {
+    expect(bar(145_000, 120_000, 25_000, 20_000)).toMatchObject({
+      lost: false,
+      keptCents: 120_000,
+      changeCents: 25_000,
+      label: '1 200 € mis, 250 € gagnés',
+    })
+  })
+
+  it('shows what is left, then what was lost', () => {
+    expect(bar(90_000, 120_000, -30_000)).toMatchObject({
+      lost: true,
+      keptCents: 90_000,
+      changeCents: 30_000,
+      label: '1 200 € mis, 300 € perdus',
+    })
+  })
+
+  it('never says « mis » when a coin has no known cost', () => {
+    expect(bar(200_000, 120_000, 25_000)).toMatchObject({
+      keptCents: 175_000,
+      changeCents: 25_000,
+      whole: false,
+      label: '1 750 € hors gain, 250 € gagnés',
+    })
   })
 
   it('says nothing without a known cost', () => {
     expect(
-      sinceBought({ investedCents: null, fiatCents: 0, gainCents: null }),
+      putAndGained({
+        valueCents: 900,
+        investedCents: null,
+        fiatCents: 0,
+        gainCents: null,
+      }),
     ).toBeNull()
     expect(
-      sinceBought({ investedCents: 500, fiatCents: 500, gainCents: 0 }),
+      putAndGained({
+        valueCents: 500,
+        investedCents: 500,
+        fiatCents: 500,
+        gainCents: 0,
+      }),
     ).toBeNull()
   })
 })

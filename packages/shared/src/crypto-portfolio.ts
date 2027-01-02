@@ -2,7 +2,7 @@ import { formatShortMonth } from './calendar'
 import { assetColor } from './crypto-colors'
 import { coins, formatPriceAge, formatQuantity } from './crypto-format'
 import { DAY_MS } from './durations'
-import { formatCents, formatSignedWholeEuros } from './money'
+import { formatCents, formatSignedWholeEuros, formatWholeEuros } from './money'
 
 /*
  * What the Crypto page (#295) says about its figures and accounts, on the
@@ -86,44 +86,42 @@ export function splitParts(
   ]
 }
 
-/** The split on the page's card: the coins, then the euros waiting. */
-export function heroParts(
-  portfolio: {
-    assets: readonly SplitAsset[]
-    totals: { fiatCents: number }
-  },
-  palette: SplitPalette,
-): SplitPart[] {
-  const fiat = portfolio.totals.fiatCents
-  return [
-    ...splitParts(portfolio.assets, palette),
-    ...(fiat > 0
-      ? [{ key: 'fiat', label: '€', valueCents: fiat, color: palette.other }]
-      : []),
-  ]
-}
-
-/** A part's name read aloud. */
-export const partName = (part: SplitPart) =>
-  part.label === '€' ? 'Euros' : part.label
+/** Under a euro, what rounding each line leaves between two sums. */
+const ROUNDING_CENTS = 100
 
 /**
- * What the coins gained since bought, and at what rate. Null when the cost
- * is unknown. The euros waiting on the exchanges are never « invested »
- * (#373).
+ * What the coins are worth, cut into what was put in and what it gained,
+ * as one bar under the big figure with its amounts inside (#2006). On a
+ * loss its second part is what was lost. The euros waiting on the exchanges
+ * were put in and gain nothing (#373). The two amounts always add up to the
+ * big figure: when a coin's cost is unknown the first one is more than what
+ * was put in, so it loses its word. Null when no cost is known.
  */
-export function sinceBought(totals: {
+export function putAndGained(totals: {
+  valueCents: number
   investedCents: number | null
   fiatCents: number
   gainCents: number | null
-}): { gainCents: number; rate: number } | null {
-  const invested =
-    totals.investedCents === null
-      ? null
-      : totals.investedCents - totals.fiatCents
-  const gain = totals.gainCents
-  if (invested === null || invested <= 0 || gain === null) return null
-  return { gainCents: gain, rate: gain / invested }
+}) {
+  const { valueCents: value, investedCents: put, gainCents: gain } = totals
+  if (put === null || put - totals.fiatCents <= 0 || gain === null) return null
+  const lost = gain < 0
+  const whole = Math.abs(value - put - gain) < ROUNDING_CENTS
+  const before = formatWholeEuros(value - gain)
+  const change = formatWholeEuros(Math.abs(gain))
+  return {
+    lost,
+    /** The first part: what was put in, or what is left of it. */
+    keptCents: lost ? value : Math.max(0, value - gain),
+    /** The second part: what was gained, or lost. */
+    changeCents: Math.abs(gain),
+    before,
+    /** Whether that amount is exactly what was put in: « mis ». */
+    whole,
+    change,
+    /** Read aloud. */
+    label: `${before} ${whole ? 'mis' : 'hors gain'}, ${change} ${lost ? 'perdus' : 'gagnés'}`,
+  }
 }
 
 export interface WorthPoint {
