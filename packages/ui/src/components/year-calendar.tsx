@@ -132,7 +132,7 @@ function FigureBody({ item }: { item: YearCalendarMonth }) {
       <span
         aria-hidden
         className={cn(
-          'cap-trim block text-[0.72rem] font-medium @min-[120px]:text-[0.8rem]',
+          'cap-trim block text-[min(0.72rem,26cqi)] font-medium',
           nameTone(item),
           current && 'font-bold',
         )}
@@ -142,7 +142,7 @@ function FigureBody({ item }: { item: YearCalendarMonth }) {
       <span
         aria-hidden
         className={cn(
-          'flex h-[0.9rem] items-center gap-0.5 text-[min(0.74rem,21cqi)] leading-none font-bold whitespace-nowrap tabular-nums @min-[120px]:gap-1 @min-[120px]:text-[0.85rem]',
+          'flex h-[0.9rem] items-center gap-1 text-[min(0.9rem,18cqi)] leading-none font-bold whitespace-nowrap tabular-nums',
           (empty || (!mark && amount === undefined)) &&
             'text-muted-foreground font-medium',
         )}
@@ -153,7 +153,7 @@ function FigureBody({ item }: { item: YearCalendarMonth }) {
             data-mark={mark}
             className={cn(
               'grid shrink-0 place-items-center',
-              amount === undefined ? '[&_svg]:size-4' : '[&_svg]:size-3',
+              amount === undefined ? '[&_svg]:size-4' : '[&_svg]:size-[0.7rem]',
               selected && '[&_svg]:text-primary-foreground',
             )}
           >
@@ -172,20 +172,22 @@ function nameTone({ selected, current }: YearCalendarMonth): string {
   return current ? 'text-primary' : 'text-muted-foreground'
 }
 
-const MONTH = 'flex w-full flex-col items-center rounded-2xl text-foreground'
-const FIGURE = 'min-h-12 justify-center gap-2'
+const PLAIN = 'flex w-full flex-col items-center rounded-2xl text-foreground'
+const CARD =
+  'flex min-h-[3.3rem] w-full flex-col items-start justify-center gap-2 rounded-[0.9rem] pl-[min(0.7rem,12cqi)] text-left disabled:opacity-100'
 const TAPPED =
   'focus-visible:ring-ring/50 outline-none transition-transform duration-150 ease-out focus-visible:ring-[3px] active:scale-[0.96] disabled:pointer-events-none disabled:opacity-60 motion-reduce:transition-none'
+
+/** Blue once chosen, white with something in it, else faint and flat. */
+function cardLook({ selected, empty }: YearCalendarMonth): string {
+  if (selected) return 'bg-primary text-primary-foreground key-shadow'
+  return empty ? 'bg-card/45' : 'bg-card shadow-glass-md'
+}
 
 /** A link, a button or a plain picture, as the screen asks. */
 function Month({ item, plain }: { item: YearCalendarMonth; plain: boolean }) {
   const body = plain ? <PlainBody item={item} /> : <FigureBody item={item} />
-  const look = cn(
-    MONTH,
-    !plain && FIGURE,
-    !plain && 'disabled:opacity-100',
-    !plain && item.selected && 'bg-primary text-primary-foreground',
-  )
+  const look = cn(plain ? PLAIN : CARD, !plain && cardLook(item))
   if (item.link) {
     return React.cloneElement(item.link, {
       className: cn(look, TAPPED),
@@ -221,9 +223,10 @@ function Month({ item, plain }: { item: YearCalendarMonth; plain: boolean }) {
 
 /**
  * YearCalendar
- * The one way to show a year as a calendar (#1272; « Les mois », #2007, the
- * owner, 2027-01-02: the rings in colours were too much): twelve months in
- * one white card, four a row on every screen, each its name over its figure.
+ * The one way to show a year as a calendar (#1272; « Petites cartes », #2007, the
+ * owner, 2027-01-02: the rings in colours were too much): a small white card
+ * a month, three a row on a phone and six on a computer, its name over its
+ * figure; a month with nothing in it is faint and flat.
  * The screen says what a month carries: a figure, a sign only where there is
  * something to say, a tap. The chosen month is solid blue. `plain` is the
  * one to choose a month: names alone, without the card.
@@ -252,10 +255,10 @@ function YearCalendar({
       data-slot="year-calendar"
       aria-label={label}
       className={cn(
-        'grid grid-cols-4',
+        'grid',
         plain
-          ? 'gap-x-1.5 gap-y-3'
-          : 'card-surface rounded-card gap-x-0.5 gap-y-1.5 px-2 py-3',
+          ? 'grid-cols-4 gap-x-1.5 gap-y-3'
+          : 'grid-cols-3 gap-2 md:grid-cols-6',
         className,
       )}
       {...props}

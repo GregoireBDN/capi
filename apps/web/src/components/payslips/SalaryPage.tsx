@@ -33,7 +33,7 @@ type Editing = { kind: 'payslip'; payslip?: PayslipDto; month?: string } | null
 /**
  * « Salaire » (#791; « Les mois », #2007, calmer than the cheque and the
  * rings of #1095): the chosen month's net paid in large, the years as pills,
- * the year's twelve months in one white card, then its gross and net
+ * a small card for each of its months, then its gross and net
  * taxable. A month opens on its payslip
  * from the gross down to the net (« A · Cascade »). Information only:
  * income is the bank rows. The salary set by hand (the budget's planned

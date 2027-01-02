@@ -28,7 +28,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'The one way to show a year as a calendar (#1272, « Les mois » #2007): twelve months in one white card, four a row. A name over its figure, a sign only where there is something to say, the chosen month solid blue, an empty month its name alone.',
+          'The one way to show a year as a calendar (#1272, « Petites cartes » #2007): a small white card a month, three a row on a phone, six on a computer. A name over its figure, a sign only where there is something to say, the chosen month solid blue, an empty month faint.',
       },
     },
   },

@@ -1,10 +1,9 @@
 import { Check, Clock, Contrast, Plus } from 'lucide-react-native'
-import { View } from 'react-native'
+import { useWindowDimensions, View } from 'react-native'
 import { haptic } from '#/lib/haptics'
 import { monthShort } from '#/lib/months'
-import { useTheme } from '#/lib/theme'
+import { mix, useTheme } from '#/lib/theme'
 import type { Theme } from '#/lib/theme'
-import { Card } from './Card'
 import { Press } from './Press'
 import { T, TIGHT_TEXT } from './T'
 
@@ -28,14 +27,20 @@ export interface CalendarMonth {
 }
 
 const DISC = 52
-const CELL = 54
-const LINE = 20
-const A_LINE = 4
+const CARD = 68
+const LINE = 22
+const GAP = 9
+/** Under this width « +1 527 € » is written smaller, to stay whole. */
+const NARROW = 360
+/** Names alone, to choose a month; then the small cards. */
+const PLAIN_A_LINE = 4
+const CARDS_A_LINE = 3
 
 /**
- * A year as twelve months, four a line (#1272; « Les mois », #2007), in one
- * white card: each its name over its figure, a sign only where there is
- * something to say, the chosen one solid blue.
+ * A year as twelve months (#1272; « Petites cartes », #2007): a small white
+ * card each, three a line, its name over its figure, a sign only where there
+ * is something to say. The chosen one is solid blue, one with nothing in it
+ * faint and flat.
  */
 export function YearCalendar({
   months,
@@ -49,31 +54,37 @@ export function YearCalendar({
    */
   plain?: boolean
 }) {
-  const grid = (
-    <View
-      style={{
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        rowGap: plain ? 14 : 8,
-      }}
-    >
-      {months.map((month) => (
-        <Month key={month.month} month={month} plain={plain} />
+  if (plain)
+    return (
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 }}>
+        {months.map((month) => (
+          <Month key={month.month} month={month} plain />
+        ))}
+      </View>
+    )
+  // Lines of three rather than a wrap: each card takes a third, less the gaps.
+  const lines = Array.from(
+    { length: Math.ceil(months.length / CARDS_A_LINE) },
+    (_, i) => months.slice(i * CARDS_A_LINE, (i + 1) * CARDS_A_LINE),
+  )
+  return (
+    <View style={{ gap: GAP }}>
+      {lines.map((line) => (
+        <View key={line[0].month} style={{ flexDirection: 'row', gap: GAP }}>
+          {line.map((month) => (
+            <Month key={month.month} month={month} plain={false} />
+          ))}
+        </View>
       ))}
     </View>
-  )
-  if (plain) return grid
-  return (
-    <Card style={{ paddingHorizontal: 5, paddingVertical: 12 }}>{grid}</Card>
   )
 }
 
 function Month({ month, plain }: { month: CalendarMonth; plain: boolean }) {
   const { chosen = false, onPress } = month
-  const layout = {
-    width: `${100 / A_LINE}%` as const,
-    alignItems: 'center' as const,
-  }
+  const layout = plain
+    ? ({ width: `${100 / PLAIN_A_LINE}%`, alignItems: 'center' } as const)
+    : ({ flex: 1, minWidth: 0 } as const)
   const body = plain ? <MonthDisc month={month} /> : <MonthCell month={month} />
   if (!onPress)
     return (
@@ -100,20 +111,23 @@ function Month({ month, plain }: { month: CalendarMonth; plain: boolean }) {
 /** The name in grey over the month's figure, its sign before the figure. */
 function MonthCell({ month }: { month: CalendarMonth }) {
   const theme = useTheme()
+  const narrow = useWindowDimensions().width < NARROW
   const { chosen = false, current = false, amount, mark } = month
+  const flat = month.empty && !chosen
   const none = month.empty || (!mark && amount === undefined)
   // Never a hole under a name (the owner, 2027-01-02).
   const figure = amount ?? (mark ? undefined : '–')
   return (
     <View
       style={{
-        alignSelf: 'stretch',
-        minHeight: CELL,
+        minHeight: CARD,
+        paddingLeft: 14,
+        paddingRight: 6,
         gap: 3,
-        borderRadius: 16,
-        alignItems: 'center',
+        borderRadius: 20,
         justifyContent: 'center',
-        backgroundColor: chosen ? theme.primary : undefined,
+        boxShadow: flat ? undefined : theme.shadow,
+        backgroundColor: cardGround(month, theme),
       }}
     >
       <T
@@ -136,13 +150,13 @@ function MonthCell({ month }: { month: CalendarMonth }) {
         {mark && (
           <Mark
             mark={mark}
-            size={amount === undefined ? 20 : 13}
+            size={amount === undefined ? 20 : 15}
             ink={chosen ? theme.onPrimary : undefined}
           />
         )}
         {figure !== undefined && (
           <T
-            size={15}
+            size={narrow ? 16 : 19}
             maxFontSizeMultiplier={TIGHT_TEXT}
             weight={none ? 500 : 700}
             tabular
@@ -157,6 +171,12 @@ function MonthCell({ month }: { month: CalendarMonth }) {
       </View>
     </View>
   )
+}
+
+/** Blue once chosen, white with something in it, else faint. */
+function cardGround({ chosen, empty }: CalendarMonth, theme: Theme) {
+  if (chosen) return theme.primary
+  return empty ? mix(theme.card, theme.background, 0.45) : theme.card
 }
 
 function figureInk({ chosen }: CalendarMonth, none: boolean, theme: Theme) {

@@ -25,7 +25,7 @@ export function ImportedMonths({
       label="Mois importés"
       // Twelve on one line on a computer (the owner, 2026-12-30: four a line
       // left too much room between them).
-      className="md:grid-cols-12"
+      className="md:grid-cols-12 md:gap-1.5"
       months={months.map(({ month, coverage }, index) => {
         return {
           month,

@@ -23,8 +23,7 @@ function stateOf(
 }
 
 /**
- * The year's pay (« Les mois », #2007): the twelve months in one white card,
- * each its name over its net paid, a sign only where something waits (a
+ * The year's pay (« Les mois », #2007): a small white card a month, each its name over its net paid, a sign only where something waits (a
  * clock before it reaches the account, « ! » for a gap). A tap opens its
  * payslip, where « Reçu ? » is asked too. A month gone without one has a
  * blue +; a month to come has a grey « – ».

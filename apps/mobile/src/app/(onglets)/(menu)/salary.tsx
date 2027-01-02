@@ -29,7 +29,7 @@ const YEARS_SHOWN = 4
 
 /**
  * « Salaire » (#791; « Les mois », #2007): the chosen month's net paid in
- * large, the years as pills, the year's twelve months in one white card,
+ * large, the years as pills, a small card for each of its months,
  * then its gross and net taxable. A month opens on its payslip from the
  * gross down to the net. Information only: income is the bank rows.
  * `?year=` and `?month=` are the web's own.
