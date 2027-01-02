@@ -2,6 +2,7 @@ import { shortName } from '@capi/shared/positions'
 import { QUESTIONS } from '@capi/shared/questions'
 import {
   ADD_TITLE,
+  BY_HAND,
   handTitle,
   handTitleErrors,
   handTitleStart,
@@ -11,15 +12,18 @@ import {
   titleFigures,
 } from '@capi/shared/titles'
 import type { Title, TitleDraft } from '@capi/shared/titles'
+import { Pencil } from 'lucide-react-native'
 import { useState } from 'react'
 import type { PositionLineDto } from '#/api/types.gen'
 import { MoneyPage } from '#/amount/MoneyPage'
 import { ask } from '#/lib/ask'
 import { haptic } from '#/lib/haptics'
 import { HoldingCard } from '#/steps/HoldingAmount'
-import { HoldingsList } from '#/steps/HoldingsList'
+import { FoundHoldings, SearchBox } from '#/steps/HoldingsList'
 import { BlueContext } from '#/steps/ink'
+import { Button } from '#/ui/Button'
 import { SaveDock } from '#/ui/KeyboardDock'
+import { PanelListPage } from '#/ui/PanelListPage'
 import { PanelPage } from '#/ui/PanelPage'
 import { Refused } from '#/ui/PanelParts'
 import { backTo } from '#/ui/PanelTop'
@@ -63,10 +67,7 @@ export function LineForm({
       ),
     )
   }
-  const { search, typed } = useSecuritySearch({
-    onPick: pick,
-    onByHand: () => setByHand(true),
-  })
+  const { search, typed } = useSecuritySearch({ onPick: pick })
   return (
     // The page is the panel's, never the welcome's blue.
     <BlueContext value={false}>
@@ -86,9 +87,24 @@ export function LineForm({
           onBack={() => setByHand(false)}
         />
       ) : (
-        <PanelPage title="Ajouter un titre">
-          <HoldingsList held={[]} search={search} />
-        </PanelPage>
+        <PanelListPage
+          title="Ajouter un titre"
+          search={<SearchBox search={search} />}
+          turn={typed}
+          foot={
+            <Button
+              kind="card"
+              icon={Pencil}
+              label={BY_HAND}
+              onPress={() => {
+                haptic.open()
+                setByHand(true)
+              }}
+            />
+          }
+        >
+          <FoundHoldings search={search} />
+        </PanelListPage>
       )}
     </BlueContext>
   )

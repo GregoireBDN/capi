@@ -17897,9 +17897,18 @@
     },
     "/api/securities/search": {
       "get": {
-        "description": "In the user's own securities, then in the list kept with the app: nothing is asked outside. Without a text, the most common ones. Each with the latest price the user has for it.",
+        "description": "In the user's own securities, then in the list kept with the app: nothing is asked outside. Without a text, the whole list, the most common first. A page at a time, each with the latest price the user has for it.",
         "operationId": "SecuritiesSearchController_search",
         "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          },
           {
             "name": "q",
             "required": false,
@@ -17917,10 +17926,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/FoundSecurityDto"
-                  }
+                  "$ref": "#/components/schemas/FoundSecuritiesDto"
                 }
               }
             }
@@ -43369,6 +43375,26 @@
           "kind",
           "priceEur",
           "priceDay"
+        ]
+      },
+      "FoundSecuritiesDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FoundSecurityDto"
+            }
+          },
+          "nextPage": {
+            "type": "number",
+            "nullable": true,
+            "description": "The page after this one; null on the last."
+          }
+        },
+        "required": [
+          "items",
+          "nextPage"
         ]
       },
       "SecurityDto": {

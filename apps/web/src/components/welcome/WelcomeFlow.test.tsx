@@ -605,7 +605,9 @@ describe('WelcomeFlow (#1536)', () => {
       Promise.resolve(ok([...accounts])),
     )
     api.modulesControllerSwitch.mockResolvedValue(ok({}))
-    api.securitiesSearchControllerSearch.mockResolvedValue(ok([world]))
+    api.securitiesSearchControllerSearch.mockResolvedValue(
+      ok({ items: [world], nextPage: null }),
+    )
     api.positionsControllerGet.mockImplementation(() =>
       Promise.resolve(
         ok({

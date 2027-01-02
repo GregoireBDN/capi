@@ -56,7 +56,6 @@ export function TitlesStep({
   const { search, typed, clear } = useSecuritySearch({
     placeholder: lines.length > 0 ? 'En ajouter un autre' : undefined,
     onPick: open,
-    onByHand: () => setByHand(true),
   })
   const close = () => {
     setDraft(null)
@@ -100,6 +99,7 @@ export function TitlesStep({
       held={lines.map(heldTitle)}
       onOpen={(isin) => open(lines.find((line) => line.isin === isin)!)}
       search={search}
+      onByHand={() => setByHand(true)}
       onBack={onBack}
       onDone={onDone}
     />

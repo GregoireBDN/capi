@@ -1,4 +1,8 @@
-import { keepPreviousData, queryOptions } from '@tanstack/react-query'
+import {
+  infiniteQueryOptions,
+  keepPreviousData,
+  queryOptions,
+} from '@tanstack/react-query'
 import {
   accountSnapshotsControllerClearInvestedBase,
   accountSnapshotsControllerSetInvestedBase,
@@ -31,12 +35,18 @@ export const positionsQuery = (accountId: string) =>
     staleTime: 0,
   })
 
-/** What a name, a ticker or an ISIN finds; the most common ones for ''. */
+/** What a name, a ticker or an ISIN finds, page by page; all of them for ''. */
 export const securitySearchQuery = (typed: string) =>
-  queryOptions({
+  infiniteQueryOptions({
     queryKey: ['securities', 'search', typed],
-    queryFn: () =>
-      dataOf(securitiesSearchControllerSearch<true>({ query: { q: typed } })),
+    queryFn: ({ pageParam }) =>
+      dataOf(
+        securitiesSearchControllerSearch<true>({
+          query: { q: typed, page: pageParam },
+        }),
+      ),
+    initialPageParam: 1,
+    getNextPageParam: (last) => last.nextPage,
     placeholderData: keepPreviousData,
   })
 

@@ -1,8 +1,10 @@
 import {
   BadRequestException,
   Controller,
+  DefaultValuePipe,
   Get,
   Inject,
+  ParseIntPipe,
   Query,
   UseGuards,
 } from '@nestjs/common'
@@ -17,7 +19,7 @@ import {
 } from '@nestjs/swagger'
 import { JwtGuard } from '#/auth'
 import { RequiresOneOpen } from '#/database/request-scope/requires-module.decorator'
-import { FoundSecurityDto } from './dto/securities-search.dto'
+import { FoundSecuritiesDto } from './dto/securities-search.dto'
 import { SecuritiesSearchService } from './securities-search.service'
 
 const SEARCH_MAX = 60
@@ -43,7 +45,7 @@ export class SecuritiesSearchController {
   @ApiOperation({
     summary: 'Find a share or a fund by its name, ticker or ISIN',
     description:
-      "In the user's own securities, then in the list kept with the app: nothing is asked outside. Without a text, the most common ones. Each with the latest price the user has for it.",
+      "In the user's own securities, then in the list kept with the app: nothing is asked outside. Without a text, the whole list, the most common first. A page at a time, each with the latest price the user has for it.",
   })
   @ApiQuery({
     name: 'q',
@@ -52,15 +54,20 @@ export class SecuritiesSearchController {
     description: 'A name, a ticker or an ISIN (60 characters at most).',
     example: 'msci world',
   })
-  @ApiOkResponse({ type: [FoundSecurityDto] })
+  @ApiQuery({ name: 'page', type: Number, required: false, example: 1 })
+  @ApiOkResponse({ type: FoundSecuritiesDto })
   @ApiBadRequestResponse()
-  search(@Query('q') q?: unknown): Promise<FoundSecurityDto[]> {
+  search(
+    @Query('q') q: unknown,
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+  ): Promise<FoundSecuritiesDto> {
     const text = typeof q === 'string' ? q.trim() : ''
     if (text.length > SEARCH_MAX) {
       throw new BadRequestException(
         `q must be at most ${SEARCH_MAX} characters`,
       )
     }
-    return this.securities.search(text)
+    if (page < 1) throw new BadRequestException('page starts at 1')
+    return this.securities.search(text, page)
   }
 }

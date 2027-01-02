@@ -1,11 +1,6 @@
 import { heldText } from '@capi/shared/holding'
 import { formatWholeEuros } from '@capi/shared/money'
-import {
-  BY_HAND,
-  titleCode,
-  titleDraft,
-  titleFigures,
-} from '@capi/shared/titles'
+import { titleCode, titleDraft, titleFigures } from '@capi/shared/titles'
 import type { Title } from '@capi/shared/titles'
 import { useState } from 'react'
 import { TitleBadge, titleBadge } from '#/investments/TitleBadge'
@@ -63,7 +58,6 @@ export function Holdings() {
     waiting: false,
     failed: false,
     onPick: nothing,
-    otherwise: { ...BY_HAND, onSelect: nothing },
   }
   return (
     <BlueContext value={false}>

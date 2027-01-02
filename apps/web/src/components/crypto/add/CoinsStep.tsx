@@ -16,9 +16,6 @@ import { holdingsQuery } from '../queries'
 import { OwnPage, useInPanel } from './frame'
 import { PlaceMark } from './PlaceMark'
 
-/** What a search shows at once; the rest comes with more letters. */
-const SHOWN = 8
-
 function CoinBadge({ symbol }: { symbol: string }) {
   return (
     <AssetBadge symbol={symbol} size="sm" className="size-[44px] text-[12px]" />
@@ -57,7 +54,7 @@ function useCoinSearch(typed: string) {
   )
   return {
     // The common ones answer before the network does, and without it.
-    coins: search.data?.slice(0, SHOWN) ?? common,
+    coins: search.data ?? common,
     waiting: query !== asked || search.isFetching,
     failed: search.isError && common.length === 0,
   }

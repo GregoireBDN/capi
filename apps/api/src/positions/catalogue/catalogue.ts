@@ -78,9 +78,22 @@ export function withTicker<T extends { isin: string; ticker: string | null }>(
   return { ...security, ticker }
 }
 
-/** What is offered before anything is typed, the most common first. */
-export function commonSecurities(): CatalogueEntry[] {
-  return catalogue().slice(0, linesOf(COMMON).length).map(plain)
+let offers: CatalogueEntry[] | undefined
+
+/**
+ * The whole list as it is read before a word is typed: the ones offered and
+ * the well known, then those of France, then the others.
+ */
+function offered(): CatalogueEntry[] {
+  const known = linesOf(COMMON).length + linesOf(KNOWN).length
+  const first = catalogue().slice(0, known)
+  const rest = catalogue().slice(known)
+  const french = ({ isin }: Indexed) => isin.startsWith('FR')
+  return [
+    ...first,
+    ...rest.filter(french),
+    ...rest.filter((entry) => !french(entry)),
+  ].map(plain)
 }
 
 /** Fewer letters in a row would match about anything. */
@@ -117,11 +130,12 @@ export function matchesSecurity(
 /**
  * The entries whose name, ticker or ISIN holds what is typed: the one of that
  * very ticker, then those with each word from its start, then those that only
- * hold its letters in a row; each time in the order of the list.
+ * hold its letters in a row; each time in the order of the list. Without a
+ * text, the whole list, the most common first.
  */
-export function searchCatalogue(text: string, limit: number): CatalogueEntry[] {
+export function searchCatalogue(text: string): CatalogueEntry[] {
   const typed = foldForMatch(text).split(' ').filter(Boolean)
-  if (typed.length === 0) return []
+  if (typed.length === 0) return (offers ??= offered())
   const ticker = typed.join('')
   const distance = ({ ticker: own, words, isin }: Indexed) => {
     if (own?.toLowerCase() === ticker) return 0
@@ -131,6 +145,5 @@ export function searchCatalogue(text: string, limit: number): CatalogueEntry[] {
     .filter((entry) => matchesSecurity(typed, entry.words, entry.isin))
     .map((entry) => ({ entry, far: distance(entry) }))
     .sort((a, b) => a.far - b.far)
-    .slice(0, limit)
     .map(({ entry }) => plain(entry))
 }

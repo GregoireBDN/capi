@@ -1,5 +1,9 @@
 import { useModuleQuery } from '#/lib/modules'
-import { keepPreviousData, queryOptions } from '@tanstack/react-query'
+import {
+  infiniteQueryOptions,
+  keepPreviousData,
+  queryOptions,
+} from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import {
   dividendsControllerCreate,
@@ -42,17 +46,19 @@ export function positionsQuery(accountId: string) {
   })
 }
 
-/** What a name, a ticker or an ISIN finds; the most common ones for ''. */
+/** What a name, a ticker or an ISIN finds, page by page; all of them for ''. */
 export const securitySearchQuery = (typed: string) =>
-  queryOptions({
+  infiniteQueryOptions({
     queryKey: positionKeys.found(typed),
-    queryFn: () =>
+    queryFn: ({ pageParam }) =>
       unwrap(
         securitiesSearchControllerSearch({
-          query: { q: typed },
+          query: { q: typed, page: pageParam },
           throwOnError: false,
         }),
       ),
+    initialPageParam: 1,
+    getNextPageParam: (last) => last.nextPage,
     placeholderData: keepPreviousData,
   })
 

@@ -7,7 +7,10 @@ import { AccountsService } from '#/accounts/accounts.service'
 import * as schema from '#/database/schema'
 import { accountsTable } from '#/database/schema'
 import { PositionsService } from './positions.service'
-import { SecuritiesSearchService } from './securities-search.service'
+import {
+  FOUND_PAGE,
+  SecuritiesSearchService,
+} from './securities-search.service'
 
 const ROLLBACK = Symbol('rollback')
 const NOW = new Date('2026-11-05T10:00:00Z')
@@ -59,9 +62,8 @@ describe.skipIf(!process.env.DATABASE_URL)('securities by name (#1955)', () => {
 
   it('offers the common ones before anything is typed', async () => {
     await holding({}, async (search) => {
-      const found = await search.search('', NOW)
-      expect(found.length).toBeGreaterThan(5)
-      expect(found[0]).toEqual({
+      const { items } = await search.search('', 1, NOW)
+      expect(items[0]).toEqual({
         isin: 'FR001400U5Q4',
         name: 'Amundi PEA Monde',
         ticker: 'DCAM',
@@ -79,7 +81,7 @@ describe.skipIf(!process.env.DATABASE_URL)('securities by name (#1955)', () => {
         [LVMH]: { name: 'Mes sacs' },
       },
       async (search) => {
-        expect((await search.search('monde', NOW))[0]).toEqual({
+        expect((await search.search('monde', 1, NOW)).items[0]).toEqual({
           isin: OWN,
           name: 'Fonds du Monde fictif',
           ticker: null,
@@ -88,7 +90,7 @@ describe.skipIf(!process.env.DATABASE_URL)('securities by name (#1955)', () => {
           priceDay: '2026-11-05',
         })
         // Found by the list's name too, once, and said as the user says it.
-        const lvmh = await search.search('lvmh', NOW)
+        const { items: lvmh } = await search.search('lvmh', 1, NOW)
         expect(
           lvmh.map(({ isin, name, ticker }) => ({ isin, name, ticker })),
         ).toEqual([{ isin: LVMH, name: 'Mes sacs', ticker: 'MC' }])
@@ -98,7 +100,27 @@ describe.skipIf(!process.env.DATABASE_URL)('securities by name (#1955)', () => {
 
   it('finds nothing for a name nobody knows', async () => {
     await holding({}, async (search) => {
-      expect(await search.search('zzzz', NOW)).toEqual([])
+      const none = { items: [], nextPage: null }
+      expect(await search.search('zzzz', 1, NOW)).toEqual(none)
     })
   })
+
+  it.each(['', 'amundi'])(
+    'goes to the end of « %s » a page at a time, each once',
+    async (typed) => {
+      await holding({ [LVMH]: { name: 'Mes sacs' } }, async (search) => {
+        const first = await search.search(typed, 1, NOW)
+        expect(first).toMatchObject({ nextPage: 2 })
+        expect(first.items).toHaveLength(FOUND_PAGE)
+        const isins: string[] = []
+        for (let page: number | null = 1; page; ) {
+          const found = await search.search(typed, page, NOW)
+          isins.push(...found.items.map(({ isin }) => isin))
+          page = found.nextPage
+        }
+        expect(new Set(isins).size).toBe(isins.length)
+        expect(isins.length).toBeGreaterThan(2 * FOUND_PAGE)
+      })
+    },
+  )
 })

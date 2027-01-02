@@ -337,7 +337,9 @@ describe('AccountDetailPage', () => {
     navigate.mockReset()
     api.accountsControllerFindOne.mockImplementation(() => ok(account()))
     api.positionsControllerGet.mockImplementation(() => ok(emptyPositions))
-    api.securitiesSearchControllerSearch.mockImplementation(() => ok([]))
+    api.securitiesSearchControllerSearch.mockImplementation(() =>
+      ok({ items: [], nextPage: null }),
+    )
     api.accountSnapshotsControllerPerformance.mockImplementation(() =>
       ok(performance()),
     )
@@ -653,16 +655,19 @@ describe('AccountDetailPage', () => {
   it('adds a title found by its name, then how many (#1955)', async () => {
     api.positionsControllerUpsertLine.mockImplementation(() => ok(positions))
     api.securitiesSearchControllerSearch.mockImplementation(() =>
-      ok([
-        {
-          isin: 'ZZ00FICTIF15',
-          name: 'ETF Europe (test)',
-          ticker: 'EUR',
-          kind: 'etf',
-          priceEur: '50.5',
-          priceDay: '2026-11-05',
-        },
-      ]),
+      ok({
+        items: [
+          {
+            isin: 'ZZ00FICTIF15',
+            name: 'ETF Europe (test)',
+            ticker: 'EUR',
+            kind: 'etf',
+            priceEur: '50.5',
+            priceDay: '2026-11-05',
+          },
+        ],
+        nextPage: null,
+      }),
     )
     const user = userEvent.setup()
     renderPage()
@@ -676,7 +681,7 @@ describe('AccountDetailPage', () => {
     await user.type(within(dialog).getByRole('searchbox'), 'europe')
     await waitFor(() =>
       expect(api.securitiesSearchControllerSearch).toHaveBeenLastCalledWith(
-        expect.objectContaining({ query: { q: 'europe' } }),
+        expect.objectContaining({ query: { q: 'europe', page: 1 } }),
       ),
     )
     await user.click(

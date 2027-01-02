@@ -3,6 +3,11 @@
 // panels that ask the same things. It knows nothing of what is asked, so
 // any folder may use it. Import it through this file only (#971).
 export { HoldingAmount, HoldingCard, HoldingField } from './HoldingAmount'
-export { HoldingsList } from './HoldingsList'
+export {
+  ByHandKey,
+  FoundHoldings,
+  HoldingsList,
+  HoldingsSearchField,
+} from './HoldingsList'
 export type { Holding, HoldingsSearch } from './HoldingsList'
 export { PickRow, PickRows, PickTick, StepTitle, Way } from './parts'

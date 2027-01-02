@@ -33,3 +33,16 @@ export class FoundSecurityDto {
   @ApiProperty({ type: String, format: 'date', nullable: true })
   priceDay!: string | null
 }
+
+/** One page of what a search finds: a list is read on and on. */
+export class FoundSecuritiesDto {
+  @ApiProperty({ type: [FoundSecurityDto] })
+  items!: FoundSecurityDto[]
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: 'The page after this one; null on the last.',
+  })
+  nextPage!: number | null
+}

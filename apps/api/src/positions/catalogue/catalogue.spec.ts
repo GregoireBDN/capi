@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { isValidIsin } from '../isin'
 import { CATALOGUE } from './catalogue.gen'
-import {
-  commonSecurities,
-  kindOf,
-  searchCatalogue,
-  withTicker,
-} from './catalogue'
+import { kindOf, searchCatalogue, withTicker } from './catalogue'
 import { COMMON, KNOWN } from './common'
 
 const lines = (list: string) => list.trim().split('\n')
@@ -35,10 +30,18 @@ describe('the list of securities (#1955)', () => {
     expect(byHand.filter((line) => !traded.has(line.split('|')[0]))).toEqual([])
   })
 
-  it('offers the common ones in their order', () => {
-    expect(commonSecurities().map((security) => security.isin)).toEqual(
-      lines(COMMON).map((line) => line.split('|')[0]),
-    )
+  it('offers the whole list before a word, the common ones first', () => {
+    const offered = searchCatalogue('  ').map((security) => security.isin)
+    const known = [COMMON, KNOWN]
+      .flatMap(lines)
+      .map((line) => line.split('|')[0])
+    expect(offered.slice(0, known.length)).toEqual(known)
+    expect(new Set(offered).size).toBe(lines(CATALOGUE).length)
+    // Then the ones of France, then the others.
+    const rest = offered.slice(known.length)
+    const abroad = rest.findIndex((isin) => !isin.startsWith('FR'))
+    expect(abroad).toBeGreaterThan(500)
+    expect(rest.slice(abroad).some((isin) => isin.startsWith('FR'))).toBe(false)
   })
 
   it.each([
@@ -51,26 +54,23 @@ describe('the list of securities (#1955)', () => {
     ['the name of a company far from Paris', 'nvidia', 'US67066G1040'],
     ['the name of a small company of Paris', 'poujoulat', 'FR0000066441'],
   ])('finds one by %s', (_by, typed, isin) => {
-    expect(searchCatalogue(typed, 5).map((found) => found.isin)).toContain(isin)
+    const found = searchCatalogue(typed).slice(0, 5)
+    expect(found.map((security) => security.isin)).toContain(isin)
   })
 
   it('puts the very ticker first, then the common ones', () => {
-    expect(searchCatalogue('ai', 20)[0].isin).toBe('FR0000120073')
-    expect(searchCatalogue('amundi', 2).map((found) => found.ticker)).toEqual([
-      'DCAM',
-      'PSP5',
-    ])
+    expect(searchCatalogue('ai')[0].isin).toBe('FR0000120073')
+    const amundi = searchCatalogue('amundi').slice(0, 2)
+    expect(amundi.map((found) => found.ticker)).toEqual(['DCAM', 'PSP5'])
   })
 
   it('puts a name that starts so before one that holds the letters', () => {
-    expect(searchCatalogue('sap', 5)[0].isin).toBe('DE0007164600')
-    expect(searchCatalogue('apple', 5)[0].isin).toBe('US0378331005')
+    expect(searchCatalogue('sap')[0].isin).toBe('DE0007164600')
+    expect(searchCatalogue('apple')[0].isin).toBe('US0378331005')
   })
 
-  it('finds nothing for an unknown name or no text, and keeps to the limit', () => {
-    expect(searchCatalogue('zzzz', 5)).toEqual([])
-    expect(searchCatalogue('  ', 5)).toEqual([])
-    expect(searchCatalogue('a', 3)).toHaveLength(3)
+  it('finds nothing for an unknown name', () => {
+    expect(searchCatalogue('zzzz')).toEqual([])
   })
 
   it('tells a share from an ETF, and says nothing of one it has not', () => {

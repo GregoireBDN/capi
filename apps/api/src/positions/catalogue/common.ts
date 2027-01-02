@@ -1,7 +1,7 @@
 /**
  * The securities offered before anything is typed (#1955), in this order,
- * under the name people know them by. The first seven are shown: funds
- * that follow the big markets, then shares of the CAC 40. Kept by hand,
+ * under the name people know them by: funds that follow the big markets and
+ * shares of the CAC 40, then the rest of the list. Kept by hand,
  * `ISIN|ticker|name`, and `ETF` at the end for a fund; each wins over its
  * line of `catalogue.gen.ts`.
  */

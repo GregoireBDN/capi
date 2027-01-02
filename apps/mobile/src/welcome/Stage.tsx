@@ -1,5 +1,5 @@
 import { ChevronLeft } from 'lucide-react-native'
-import { useEffect, useRef } from 'react'
+import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   KeyboardAvoidingView,
@@ -7,7 +7,6 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native'
-import type { ScrollViewInstance } from 'react-native'
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -19,6 +18,8 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { haptic } from '#/lib/haptics'
 import { useTheme } from '#/lib/theme'
+import { PinsFoot } from '#/steps/layout'
+import { LongPage, useLongPage } from '#/ui/long-page'
 import { Press } from '#/ui/Press'
 import { T } from '#/ui/T'
 import { Name } from '#/ui/Wordmark'
@@ -172,7 +173,7 @@ export function Screen({
   onSkip,
   onBack,
   full = false,
-  foot,
+  foot: given,
   turn = 0,
   children,
 }: {
@@ -189,16 +190,20 @@ export function Screen({
 }) {
   const ink = useInk()
   const insets = useSafeAreaInsets()
-  const scroll = useRef<ScrollViewInstance>(null)
+  /** The keys of a list, which brings its own. */
+  const [pinned, setPinned] = useState<ReactNode>(null)
+  const foot = pinned || given
+  const { ref: scroll, value: near, props: watched } = useLongPage()
   useEffect(() => {
     scroll.current?.scrollTo({ y: 0, animated: false })
-  }, [turn])
+  }, [scroll, turn])
   return (
     <View style={{ flex: 1, backgroundColor: ink.page, overflow: 'hidden' }}>
       <Drifts />
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         <ScrollView
           ref={scroll}
+          {...watched}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
             flexGrow: 1,
@@ -215,7 +220,9 @@ export function Screen({
             style={{ flex: 1, gap: full ? 12 : 16, paddingTop: full ? 8 : 28 }}
           >
             <View style={{ flexGrow: 0.7, marginBottom: full ? -12 : -16 }} />
-            {children}
+            <PinsFoot value={setPinned}>
+              <LongPage value={near}>{children}</LongPage>
+            </PinsFoot>
           </View>
           {!foot && step && <Dots step={step} />}
         </ScrollView>

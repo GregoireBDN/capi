@@ -13,7 +13,7 @@ import type { Title, TitleDraft } from '@capi/shared/titles'
 import { Button, ConfirmDialog } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Trash2Icon } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { PositionLineDto } from '#/api/types.gen'
 import {
   FORM_SHEET_FORM,
@@ -24,7 +24,12 @@ import {
   SheetScroll,
 } from '#/components/sheets'
 import type { HalfSheetPage } from '#/components/sheets'
-import { HoldingCard, HoldingsList } from '#/components/steps'
+import {
+  ByHandKey,
+  FoundHoldings,
+  HoldingCard,
+  HoldingsSearchField,
+} from '#/components/steps'
 import type { HoldingsSearch } from '#/components/steps'
 import { toast } from '#/lib/toast'
 import {
@@ -75,16 +80,36 @@ function useTitleWrites({
 
 const ADD = 'Ajouter un titre'
 
-/** The first page of a new one: its name searched. */
-const searchPage = (search: HoldingsSearch): HalfSheetPage => ({
-  title: ADD,
-  tall: true,
-  content: (
-    <SheetScroll className="space-y-4 px-4 pt-1 pb-4">
-      <HoldingsList held={[]} search={search} />
-    </SheetScroll>
-  ),
-})
+/**
+ * The first page of a new one: its name searched, or found down the list;
+ * the field and « Ajouter à la main » stay while it scrolls.
+ */
+function SearchPage({
+  search,
+  onByHand,
+}: {
+  search: HoldingsSearch
+  onByHand: () => void
+}) {
+  const list = useRef<HTMLDivElement>(null)
+  // Other words, another list: read from its top.
+  useEffect(() => {
+    if (list.current) list.current.scrollTop = 0
+  }, [search.typed])
+  return (
+    <>
+      <div className="shrink-0 px-4 pt-1 pb-3">
+        <HoldingsSearchField search={search} />
+      </div>
+      <SheetScroll ref={list} className="px-4 pt-0 pb-3">
+        <FoundHoldings search={search} />
+      </SheetScroll>
+      <FormSheetFooter>
+        <ByHandKey className={FORM_SHEET_KEY} onSelect={onByHand} />
+      </FormSheetFooter>
+    </>
+  )
+}
 
 /**
  * Adds a title to a PEA or a compte-titres, or corrects one, as of today
@@ -121,7 +146,6 @@ export function LineEditor({
   const { search, typed, clear } = useSecuritySearch({
     enabled: open && !line,
     onPick: pick,
-    onByHand: () => setByHand(true),
   })
   // A fresh form on every opening, before the panel is drawn.
   const [wasOpen, setWasOpen] = useState(open)
@@ -148,6 +172,11 @@ export function LineEditor({
   const words = held
     ? { title: 'Modifier le titre' }
     : { title: ADD, saveLabel: addLabel }
+  const searchPage: HalfSheetPage = {
+    title: ADD,
+    tall: true,
+    content: <SearchPage search={search} onByHand={() => setByHand(true)} />,
+  }
   const byHandPage: HalfSheetPage = {
     title: 'Son nom et son code',
     onBack: () => setByHand(false),
@@ -165,7 +194,7 @@ export function LineEditor({
         onBack={line ? undefined : () => setDraft(undefined)}
         loading={save.isPending}
         disabled={!draft || !titleFigures(draft).ready}
-        page={draft ? undefined : byHand ? byHandPage : searchPage(search)}
+        page={draft ? undefined : byHand ? byHandPage : searchPage}
         second={
           held
             ? {

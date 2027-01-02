@@ -30,11 +30,8 @@ export const TITLES_IN = {
   securities: 'compte-titres',
 } as const
 
-/** Under what the search finds: the way to a title it does not know. */
-export const BY_HAND = {
-  name: 'Pas dans la liste\u00a0?',
-  detail: 'Ajoute-le à la main',
-} as const
+/** Always under the list: the way to a title it does not know. */
+export const BY_HAND = 'Ajouter à la main'
 
 /** The key that keeps a new title, where it says what it goes to. */
 export const ADD_TITLE = {
@@ -149,14 +146,6 @@ export function titleBody(draft: TitleDraft) {
     ...(typed ? { priceEur } : {}),
   }
 }
-
-/** What is offered before a word is typed, and what a search shows at once. */
-const OFFERED = 7
-const SHOWN = 12
-
-/** The titles shown of those `found`; the rest comes with more letters. */
-export const titlesShown = <T>(found: readonly T[], typed: string): T[] =>
-  found.slice(0, typed.trim() === '' ? OFFERED : SHOWN)
 
 /** What was searched, put where it goes: an ISIN is its code. */
 export function handTitleStart(searched: string): {
