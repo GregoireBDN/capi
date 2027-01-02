@@ -32,6 +32,8 @@ const LINE = 22
 const GAP = 9
 /** Under this width « +1 527 € » is written smaller, to stay whole. */
 const NARROW = 360
+const ROOMY = { left: 14, right: 6, figure: 19, sign: 15 }
+const TIGHT = { left: 11, right: 2, figure: 15, sign: 13 }
 /** Names alone, to choose a month; then the small cards. */
 const PLAIN_A_LINE = 4
 const CARDS_A_LINE = 3
@@ -111,7 +113,7 @@ function Month({ month, plain }: { month: CalendarMonth; plain: boolean }) {
 /** The name in grey over the month's figure, its sign before the figure. */
 function MonthCell({ month }: { month: CalendarMonth }) {
   const theme = useTheme()
-  const narrow = useWindowDimensions().width < NARROW
+  const fit = useWindowDimensions().width < NARROW ? TIGHT : ROOMY
   const { chosen = false, current = false, amount, mark } = month
   const flat = month.empty && !chosen
   const none = month.empty || (!mark && amount === undefined)
@@ -121,8 +123,8 @@ function MonthCell({ month }: { month: CalendarMonth }) {
     <View
       style={{
         minHeight: CARD,
-        paddingLeft: narrow ? 11 : 14,
-        paddingRight: narrow ? 2 : 6,
+        paddingLeft: fit.left,
+        paddingRight: fit.right,
         gap: 3,
         borderRadius: 20,
         justifyContent: 'center',
@@ -150,13 +152,13 @@ function MonthCell({ month }: { month: CalendarMonth }) {
         {mark && (
           <Mark
             mark={mark}
-            size={amount === undefined ? 20 : narrow ? 13 : 15}
+            size={amount === undefined ? 20 : fit.sign}
             ink={chosen ? theme.onPrimary : undefined}
           />
         )}
         {figure !== undefined && (
           <T
-            size={narrow ? 15 : 19}
+            size={fit.figure}
             maxFontSizeMultiplier={TIGHT_TEXT}
             weight={none ? 500 : 700}
             tabular
