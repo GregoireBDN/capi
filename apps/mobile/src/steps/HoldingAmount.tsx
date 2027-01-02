@@ -22,10 +22,14 @@ interface HoldingCardProps {
   name: string
   /** What it is, under its name: « AIR · Action ». */
   detail?: string
+  /** What the big figure is. */
+  worthLabel?: string
   /** What they are worth together; null while it is not known. */
   worthCents: number | null
   /** What was won or lost since it was bought. */
   gain?: { cents: number; text: string } | null
+  /** In its place, a few plain words: « Tu en auras 26 ». */
+  note?: string
   /** « BTC », after the quantity; none for titles. */
   unit?: string
   /** The quantity as typed. */
@@ -50,8 +54,10 @@ interface HoldingCardProps {
  */
 export function HoldingCard({
   detail,
+  worthLabel = 'Valeur',
   worthCents,
   gain,
+  note,
   unit,
   value,
   onChange,
@@ -79,18 +85,22 @@ export function HoldingCard({
         </View>
       }
     >
-      <Worth cents={worthCents} gain={gain} />
+      <Worth label={worthLabel} cents={worthCents} gain={gain} note={note} />
     </MoneyCard>
   )
 }
 
-/** « Valeur », the one big figure, and what was won or lost under it. */
+/** The one big figure, « Valeur », and what goes under it. */
 function Worth({
+  label,
   cents,
   gain,
+  note,
 }: {
+  label: string
   cents: number | null
   gain?: { cents: number; text: string } | null
+  note?: string
 }) {
   const theme = useTheme()
   const won = gain != null && gain.cents > 0
@@ -104,7 +114,7 @@ function Worth({
     >
       <View
         accessible
-        accessibilityLabel={`Valeur, ${shown}`}
+        accessibilityLabel={`${label}, ${shown}`}
         style={{ opacity: cents === null ? 0.35 : 1 }}
       >
         <T
@@ -113,7 +123,7 @@ function Worth({
           color={theme.muted}
           style={{ textAlign: 'center' }}
         >
-          Valeur
+          {label}
         </T>
         <T
           size={56}
@@ -146,6 +156,11 @@ function Worth({
             {gain.text}
           </T>
         </View>
+      )}
+      {note && (
+        <T size={17} color={theme.muted} tabular>
+          {note}
+        </T>
       )}
     </View>
   )

@@ -32,6 +32,19 @@ function scaled(value: string) {
   return { digits: BigInt(whole + fraction), places: fraction.length }
 }
 
+/** a + b, exact; `-…` for what is taken away, and below zero. */
+export function addQuantities(a: string, b: string): string {
+  const [one, other] = [scaled(a), scaled(b)]
+  const places = Math.max(one.places, other.places)
+  const at = ({ digits, places: own }: typeof one) =>
+    digits * 10n ** BigInt(places - own)
+  const sum = at(one) + at(other)
+  const text = String(sum < 0n ? -sum : sum).padStart(places + 1, '0')
+  const whole = text.slice(0, text.length - places)
+  const fraction = text.slice(text.length - places).replace(/0+$/, '')
+  return `${sum < 0n ? '-' : ''}${whole}${fraction && `.${fraction}`}`
+}
+
 /** quantity × price in cents, half to even: the API's own rule. */
 export function worthCents(quantity: string, priceEur: string): number {
   const a = scaled(quantity)

@@ -9,7 +9,15 @@ import {
   linesStatus,
   shortName,
 } from '@capi/shared/positions'
-import { Banknote, ListPlus, Pencil, Tag } from 'lucide-react-native'
+import { TRADE_WORDS } from '@capi/shared/trades'
+import {
+  Banknote,
+  ListPlus,
+  Minus,
+  Pencil,
+  Plus,
+  Tag,
+} from 'lucide-react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
 import type { PositionLineDto, PositionsDto } from '#/api/types.gen'
@@ -27,7 +35,7 @@ import { T } from '#/ui/T'
 import { openCash, openLine } from './open'
 import { TitleBadge } from './TitleBadge'
 
-/** More figures once unfolded (#413), then the two keys that change it. */
+/** More figures once unfolded (#413), then the keys that change it. */
 function LineDetails({
   accountId,
   line,
@@ -87,6 +95,21 @@ function LineDetails({
       )}
       {writable && (
         <View style={{ gap: 8, paddingTop: 4 }}>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Button
+              grow
+              icon={Plus}
+              label={TRADE_WORDS.buy.name}
+              onPress={() => openLine(accountId, line.isin, 'buy')}
+            />
+            <Button
+              grow
+              kind="quiet"
+              icon={Minus}
+              label={TRADE_WORDS.sell.name}
+              onPress={() => openLine(accountId, line.isin, 'sell')}
+            />
+          </View>
           <Button
             kind="quiet"
             icon={Pencil}

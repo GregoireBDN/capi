@@ -12,7 +12,14 @@ import {
   ItemRow,
 } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
-import { BanknoteIcon, ListPlusIcon, PencilIcon, TagIcon } from 'lucide-react'
+import {
+  BanknoteIcon,
+  ListPlusIcon,
+  MinusIcon,
+  PencilIcon,
+  PlusIcon,
+  TagIcon,
+} from 'lucide-react'
 import { useId, useState } from 'react'
 import type { PositionLineDto } from '#/api/types.gen'
 import { formatPrice, formatQuantity } from '#/components/crypto'
@@ -20,6 +27,8 @@ import { AddPill, SectionTitle } from '#/components/shared'
 import { heldText } from '@capi/shared/holding'
 import { formatCents, formatWholeEuros } from '@capi/shared/money'
 import { formatShortDay } from '@capi/shared/period'
+import { TRADE_WORDS } from '@capi/shared/trades'
+import type { PositionPanel } from './panel'
 import { positionsQuery } from './queries'
 import {
   lineRate,
@@ -97,15 +106,13 @@ function PositionLine({
   totalCents,
   asOf,
   writable,
-  onEdit,
-  onPrice,
+  onOpen,
 }: {
   line: PositionLineDto
   totalCents: number
   asOf: string
   writable: boolean
-  onEdit: () => void
-  onPrice: () => void
+  onOpen: (panel: PositionPanel) => void
 }) {
   const [open, setOpen] = useState(false)
   const id = useId()
@@ -171,10 +178,25 @@ function PositionLine({
           <div className="flex flex-wrap gap-2">
             <Button
               size="sm"
+              iconStart={<PlusIcon />}
+              onClick={() => onOpen({ on: 'buy', line })}
+            >
+              {TRADE_WORDS.buy.name}
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              iconStart={<MinusIcon />}
+              onClick={() => onOpen({ on: 'sell', line })}
+            >
+              {TRADE_WORDS.sell.name}
+            </Button>
+            <Button
+              size="sm"
               outline
               variant="secondary"
               iconStart={<PencilIcon />}
-              onClick={onEdit}
+              onClick={() => onOpen({ on: 'line', line })}
             >
               Modifier
             </Button>
@@ -183,7 +205,7 @@ function PositionLine({
               outline
               variant="secondary"
               iconStart={<TagIcon />}
-              onClick={onPrice}
+              onClick={() => onOpen({ on: 'price', line })}
             >
               {line.priceEur ? 'Nouveau prix' : 'Taper son prix'}
             </Button>
@@ -203,22 +225,17 @@ function PositionLine({
 export function LinesCard({
   accountId,
   writable,
-  onAddLine,
-  onEditLine,
-  onEditPrice,
-  onEditCash,
+  onOpen,
 }: {
   accountId: string
   writable: boolean
-  onAddLine: () => void
-  onEditLine: (line: PositionLineDto) => void
-  onEditPrice: (line: PositionLineDto) => void
-  onEditCash: () => void
+  onOpen: (panel: PositionPanel) => void
 }) {
   const positions = useQuery(positionsQuery(accountId))
   const data = positions.data
   if (!data) return null
   const total = data.totals.pricedValueCents
+  const addLine = () => onOpen({ on: 'line' })
   const empty = data.lines.length === 0 && data.cashCents === 0
   return (
     <section
@@ -231,7 +248,7 @@ export function LinesCard({
         note={linesStatus(data)}
         end={
           writable &&
-          !empty && <AddPill label="Ajouter un titre" onClick={onAddLine} />
+          !empty && <AddPill label="Ajouter un titre" onClick={addLine} />
         }
       />
       {/* On a phone the rows reach the card's edges, as in the app (#1548):
@@ -245,7 +262,7 @@ export function LinesCard({
               title="Pas encore de titre"
               actions={
                 writable && (
-                  <Button iconStart={<ListPlusIcon />} onClick={onAddLine}>
+                  <Button iconStart={<ListPlusIcon />} onClick={addLine}>
                     Ajouter un titre
                   </Button>
                 )
@@ -261,15 +278,14 @@ export function LinesCard({
                     totalCents={total}
                     asOf={data.asOf ?? ''}
                     writable={writable}
-                    onEdit={() => onEditLine(line)}
-                    onPrice={() => onEditPrice(line)}
+                    onOpen={onOpen}
                   />
                 ))}
                 <li>
                   <ItemRow
                     aria-label={`Liquidités, ${formatCents(data.cashCents)}`}
                     disabled={!writable}
-                    onClick={onEditCash}
+                    onClick={() => onOpen({ on: 'cash' })}
                     leading={
                       <IconDisc
                         shape="tile"

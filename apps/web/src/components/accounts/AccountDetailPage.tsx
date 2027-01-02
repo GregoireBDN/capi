@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { CoinsIcon, FileUpIcon } from 'lucide-react'
 import { useState } from 'react'
-import type { PositionLineDto } from '#/api/types.gen'
 import { PageBack } from '#/components/app-shell'
 import type { PageAction } from '#/components/app-shell'
 import {
@@ -39,6 +38,7 @@ import {
   usePositions,
   useStatementNotes,
 } from '#/components/positions'
+import type { PositionPanel } from '#/components/positions'
 import { LoadError } from '#/components/errors'
 import { InvestmentTop } from './InvestmentTop'
 import { mainAction } from './main-action'
@@ -86,14 +86,8 @@ export function AccountDetailPage({
   const [exportMounted, setExportMounted] = useState(false)
   const [adding, setAdding] = useState(false)
   const [investedOpen, setInvestedOpen] = useState(false)
-  // The lines of a PEA or a compte-titres (#413, #414): the line, price and
-  // cash editors.
-  const [lineEditor, setLineEditor] = useState<{
-    open: boolean
-    line?: PositionLineDto
-  }>({ open: false })
-  const [priceLine, setPriceLine] = useState<PositionLineDto | null>(null)
-  const [cashOpen, setCashOpen] = useState(false)
+  // What is open on the titles of a PEA or a compte-titres (#413, #414).
+  const [positionPanel, setPositionPanel] = useState<PositionPanel | null>(null)
   // A compte-titres' dividends (#414).
   const [addingDividend, setAddingDividend] = useState(false)
   const securities = account.data?.type === 'securities'
@@ -285,10 +279,7 @@ export function AccountDetailPage({
         <LinesCard
           accountId={current.id}
           writable={writable}
-          onAddLine={() => setLineEditor({ open: true })}
-          onEditLine={(line) => setLineEditor({ open: true, line })}
-          onEditPrice={setPriceLine}
-          onEditCash={() => setCashOpen(true)}
+          onOpen={setPositionPanel}
         />
       )}
 
@@ -391,12 +382,8 @@ export function AccountDetailPage({
               account={current}
               positions={positions.data}
               today={today}
-              lineEditor={lineEditor}
-              onLineClose={() => setLineEditor({ open: false })}
-              priceLine={priceLine}
-              onPriceClose={() => setPriceLine(null)}
-              cashOpen={cashOpen}
-              onCashOpenChange={setCashOpen}
+              panel={positionPanel}
+              onClose={() => setPositionPanel(null)}
             />
           )}
           {/* A crypto account's cost follows its coins (#373). */}

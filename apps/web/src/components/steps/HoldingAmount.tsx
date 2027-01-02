@@ -16,10 +16,14 @@ interface HoldingCardProps {
   name: string
   /** What it is, under its name: « AIR · Action ». */
   detail?: string
+  /** What the big figure is. */
+  worthLabel?: string
   /** What they are worth together; null while it is not known. */
   worthCents: number | null
   /** What was won or lost since it was bought. */
   gain?: { cents: number; text: string } | null
+  /** In its place, a few plain words: « Tu en auras 26 ». */
+  note?: string
   /** « BTC », after the quantity; none for titles. */
   unit?: string
   /** The quantity as typed. */
@@ -44,8 +48,10 @@ export function HoldingCard({
   badge,
   name,
   detail,
+  worthLabel = 'Valeur',
   worthCents,
   gain,
+  note,
   unit,
   value,
   onChange,
@@ -86,7 +92,7 @@ export function HoldingCard({
     >
       <AnswerFigure
         className={cn('text-center', worthCents === null && 'opacity-35')}
-        label="Valeur"
+        label={worthLabel}
         value={formatCents(worthCents ?? 0)}
         exact={worthCents !== null && worthCents < SMALL_CENTS}
         pill={
@@ -104,6 +110,11 @@ export function HoldingCard({
           )
         }
       />
+      {note && (
+        <p className="text-muted-foreground mt-2 text-center text-[17px] tabular-nums">
+          {note}
+        </p>
+      )}
     </MoneyCard>
   )
 }
