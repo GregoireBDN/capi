@@ -1,6 +1,5 @@
-import { PRIVACY_ART, PRIVACY_ART_BOX } from '@capi/shared/privacy-art'
+import { PRIVACY_ART_BOX } from '@capi/shared/privacy-art'
 import type { ArtPart, ArtShape, PrivacyArt } from '@capi/shared/privacy-art'
-import type { PrivacyCardId } from '@capi/shared/privacy'
 import type { CSSProperties } from 'react'
 import { cn } from '@capi/ui/lib/utils'
 
@@ -30,18 +29,8 @@ function Shape({ shape, art }: { shape: ArtShape; art: PrivacyArt }) {
   )
 }
 
-/**
- * A card's drawing (#1855), shared with the phone app: its parts go to their
- * place once the card is `seen`.
- */
-export function PrivacyArtwork({
-  id,
-  seen,
-}: {
-  id: PrivacyCardId
-  seen: boolean
-}) {
-  const art = PRIVACY_ART[id]
+/** A poster's drawing (#1855): its parts go to their place once `seen`. */
+export function PosterArt({ art, seen }: { art: PrivacyArt; seen: boolean }) {
   return (
     <div
       aria-hidden
@@ -61,8 +50,8 @@ export function PrivacyArtwork({
             ({ '--privacy-from': startOf(part.from) } as CSSProperties)
           }
         >
-          {part.shapes.map((shape) => (
-            <Shape key={shape.d} shape={shape} art={art} />
+          {part.shapes.map((shape, at) => (
+            <Shape key={at} shape={shape} art={art} />
           ))}
         </svg>
       ))}

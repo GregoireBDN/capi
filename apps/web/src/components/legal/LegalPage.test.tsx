@@ -8,22 +8,22 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { BACKUP_RETENTION_MONTHS } from '@capi/shared/privacy'
 import { CONTROLLER } from './controller'
+import { PosterRow } from '#/components/posters'
 import { LegalPage } from './LegalPage'
+import type { LegalPageId } from './LegalPage'
 import { PRIVACY_POLICY } from './privacy-policy'
 import { TERMS } from './terms'
+import { TERMS_CARDS } from './terms-cards'
 
-async function renderPage(page: 'privacy' | 'terms') {
+async function renderPage(page: LegalPageId) {
   const rootRoute = createRootRoute({
-    component: () =>
-      page === 'privacy' ? (
-        <LegalPage
-          title="Confidentialité"
-          sections={PRIVACY_POLICY}
-          other="terms"
-        />
-      ) : (
-        <LegalPage title="Conditions" sections={TERMS} other="privacy" />
-      ),
+    component: () => (
+      <LegalPage
+        page={page}
+        posters={<PosterRow label="L’essentiel" cards={TERMS_CARDS} />}
+        sections={page === 'privacy' ? PRIVACY_POLICY : TERMS}
+      />
+    ),
   })
   const router = createRouter({
     routeTree: rootRoute,
@@ -66,9 +66,24 @@ describe('LegalPage (#571)', () => {
 
   it('names the host in the legal notice', async () => {
     await renderPage('terms')
-    expect(screen.getByText(/Hébergeur : Hostinger/)).toBeInTheDocument()
+    expect(screen.getByText(/Hostinger International/)).toBeInTheDocument()
     expect(
       screen.getByRole('link', { name: 'Confidentialité' }),
     ).toHaveAttribute('href', '/confidentialite')
+  })
+
+  it('says which page is open, and its posters before the whole text', async () => {
+    await renderPage('terms')
+    expect(
+      screen.getByRole('link', { name: 'Conditions', current: 'page' }),
+    ).toBeInTheDocument()
+    const posters = screen.getByRole('list', { name: 'L’essentiel' })
+    expect(posters.children).toHaveLength(TERMS_CARDS.length)
+    expect(posters).toHaveTextContent(/Gratuit, sans pub/)
+  })
+
+  it('says « tu » all along, as the app does', () => {
+    const words = JSON.stringify([PRIVACY_POLICY, TERMS, TERMS_CARDS])
+    expect(words).not.toMatch(/\b(vous|votre|vos)\b/i)
   })
 })

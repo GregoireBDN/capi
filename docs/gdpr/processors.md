@@ -29,4 +29,4 @@ Every outside service that stores or receives users' personal data on the contro
 
 ## Adding a processor
 
-A new outside service that gets personal data needs, in the same PR: a row here, the register entry ([`register.md`](register.md)), the policy's « Qui d'autre » section (`apps/web/src/components/legal/privacy-policy.ts`), and its DPA accepted by the owner. Outside the EU, say on what basis (adequacy, SCC) and prefer an EU alternative.
+A new outside service that gets personal data needs, in the same PR: a row here, the register entry ([`register.md`](register.md)), the policy's « Par qui elles passent » section (`apps/web/src/components/legal/privacy-policy.ts`), and its DPA accepted by the owner. Outside the EU, say on what basis (adequacy, SCC) and prefer an EU alternative.

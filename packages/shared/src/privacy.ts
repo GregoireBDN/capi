@@ -14,19 +14,19 @@ export interface PrivacyWords {
 
 /**
  * The six facts in a few words (#552): in the sheet before a first import
- * (#670) and on top of `/confidentialite`. Each one must stay true (the
+ * (#670). Each one must stay true (the
  * infra repo holds the server and the backups).
  */
 export const PRIVACY_WORDS: readonly PrivacyWords[] = [
   {
     key: 'what',
-    title: 'Vos relevés',
+    title: 'Tes relevés',
     brief: 'Opérations, soldes, budgets, placements.',
   },
   {
     key: 'where',
     title: 'En Europe',
-    brief: 'Serveur et copies chiffrées dans l’UE.',
+    brief: 'Serveur et copies dans l’UE.',
   },
   {
     key: 'who',
@@ -41,7 +41,7 @@ export const PRIVACY_WORDS: readonly PrivacyWords[] = [
   {
     key: 'claude',
     title: 'Claude, au choix',
-    brief: 'Seulement si vous le branchez.',
+    brief: 'Seulement si tu le branches.',
   },
   {
     key: 'how-long',
@@ -68,7 +68,7 @@ export interface PrivacyCard {
 
 /**
  * Réglages › Confidentialité (#1855, the owner's « Grandes cartes à faire
- * défiler »): one idea a card, its drawing in `privacy-art.ts`. « Je » is
+ * défiler ») and `/confidentialite`: one idea a card, its drawing in `privacy-art.ts`. « Je » is
  * the person who runs Capi, who can open the database like any host: said
  * here, never hidden. Every line must stay true and agree with
  * `/confidentialite` and `docs/gdpr/`.

@@ -10,69 +10,42 @@ import { useAppEnvironment } from '#/lib/app-environment'
  * large, then what the page asks, coming up. Sign in is straight on the
  * blue; sign up, forgotten password, reset and email check are a white card
  * on it. On a phone the name takes the room above and the keys sit low; it
- * fits one phone screen (320×568) with the keyboard closed. A page to read
- * stays on the pale page.
+ * fits one phone screen (320×568) with the keyboard closed.
  */
 export function AuthFrame({
   children,
   brand = true,
-  wide = false,
   line,
 }: {
   children: ReactNode
   /** False for a step of its own (the passkey offer): no name above. */
   brand?: boolean
-  /** A page to read (the legal pages, #571): wider, from the top. */
-  wide?: boolean
   /** Said under the name instead of the tagline: a greeting (#1893). */
   line?: string
 }) {
   return (
     <div className="welcome relative isolate flex flex-1 flex-col">
-      {!wide && (
-        <div
-          aria-hidden
-          className="pointer-events-none fixed inset-0 -z-10 bg-(--w-blue)"
-        />
-      )}
-      <main
-        className={cn(
-          'mx-auto flex w-full flex-1 flex-col items-center gap-5 px-4 py-6',
-          wide
-            ? 'max-w-xl justify-start'
-            : 'welcome-blue max-w-sm justify-center [@media(max-height:700px)]:gap-2.5 [@media(max-height:700px)]:py-2',
-        )}
-      >
-        {brand && <AuthBrand large={!wide} line={line} />}
-        {wide ? (
-          children
-        ) : (
-          <div className="welcome-rise contents">{children}</div>
-        )}
+      <div
+        aria-hidden
+        className="pointer-events-none fixed inset-0 -z-10 bg-(--w-blue)"
+      />
+      <main className="welcome-blue mx-auto flex w-full max-w-sm flex-1 flex-col items-center justify-center gap-5 px-4 py-6 [@media(max-height:700px)]:gap-2.5 [@media(max-height:700px)]:py-2">
+        {brand && <AuthBrand line={line} />}
+        <div className="welcome-rise contents">{children}</div>
       </main>
     </div>
   )
 }
 
-function AuthBrand({ large, line }: { large: boolean; line?: string }) {
+function AuthBrand({ line }: { line?: string }) {
   const environment = useAppEnvironment()
   return (
-    <header
-      className={cn(
-        'flex flex-col items-center gap-1.5 text-center',
-        // On a phone the name has the room above, the keys sit low.
-        large && 'max-sm:flex-1 max-sm:justify-center',
-      )}
-    >
+    // On a phone the name has the room above, the keys sit low.
+    <header className="flex flex-col items-center gap-1.5 text-center max-sm:flex-1 max-sm:justify-center">
       {/* The environment's mark beside the name, as in the header (#504,
           #581), larger here; none on production. */}
       <div className="flex items-center gap-2">
-        <CapiWordmark
-          className={cn(
-            large ? 'h-20' : 'h-14',
-            '[@media(max-height:700px)]:h-11',
-          )}
-        />
+        <CapiWordmark className="h-20 [@media(max-height:700px)]:h-11" />
         <EnvironmentBadge
           environment={environment}
           className="size-9 [&_svg]:size-[0.9rem]"
