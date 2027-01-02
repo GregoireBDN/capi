@@ -104,7 +104,7 @@ function Year({ year }: { year: YearAhead<RecurringItemDto> }) {
           return {
             month,
             label: `${formatMonth(month)} : ${empty ? 'rien' : formatWholeEuros(totalCents)}`,
-            amount: empty ? undefined : formatWholeEuros(totalCents),
+            amount: formatWholeEuros(totalCents),
             empty,
             disabled: empty,
             chosen: shown.month === month,

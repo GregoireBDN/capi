@@ -57,7 +57,7 @@ function monthOf(
  * each its name over its net paid, a sign only where something waits (a
  * clock before it reaches the account, « ! » for a gap). A tap opens its
  * payslip, where « Reçu ? » is asked too. A month gone without one has a +;
- * a month to come is its name alone.
+ * a month to come has a grey « – ».
  */
 export function SalaryCalendar({
   data,

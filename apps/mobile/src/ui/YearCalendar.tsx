@@ -19,7 +19,7 @@ export interface CalendarMonth {
   /** Under the name, already written. */
   amount?: string
   mark?: MonthMark
-  /** Nothing in it: its name alone. */
+  /** Nothing in it: its figure in grey, « – » without one. */
   empty?: boolean
   current?: boolean
   chosen?: boolean
@@ -90,7 +90,7 @@ function Month({ month, plain }: { month: CalendarMonth; plain: boolean }) {
         haptic.choice()
         onPress()
       }}
-      style={[layout, { opacity: month.disabled ? 0.45 : 1 }]}
+      style={[layout, { opacity: plain && month.disabled ? 0.45 : 1 }]}
     >
       {body}
     </Press>
@@ -101,7 +101,9 @@ function Month({ month, plain }: { month: CalendarMonth; plain: boolean }) {
 function MonthCell({ month }: { month: CalendarMonth }) {
   const theme = useTheme()
   const { chosen = false, current = false, amount, mark } = month
-  const ink = chosen ? theme.onPrimary : theme.foreground
+  const none = month.empty || (!mark && amount === undefined)
+  // Never a hole under a name (the owner, 2027-01-02).
+  const figure = amount ?? (mark ? undefined : '–')
   return (
     <View
       style={{
@@ -138,23 +140,28 @@ function MonthCell({ month }: { month: CalendarMonth }) {
             ink={chosen ? theme.onPrimary : undefined}
           />
         )}
-        {amount !== undefined && (
+        {figure !== undefined && (
           <T
             size={15}
             maxFontSizeMultiplier={TIGHT_TEXT}
-            weight={700}
+            weight={none ? 500 : 700}
             tabular
             numberOfLines={1}
             adjustsFontSizeToFit
-            color={ink}
+            color={figureInk(month, none, theme)}
             style={{ flexShrink: 1 }}
           >
-            {amount}
+            {figure}
           </T>
         )}
       </View>
     </View>
   )
+}
+
+function figureInk({ chosen }: CalendarMonth, none: boolean, theme: Theme) {
+  if (chosen) return theme.onPrimary
+  return none ? theme.muted : theme.foreground
 }
 
 function cellName({ chosen, current }: CalendarMonth, theme: Theme) {

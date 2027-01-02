@@ -25,7 +25,7 @@ export function DueByMonth({
         return {
           month,
           label: `${formatMonth(month)} : ${empty ? 'rien' : formatWholeEuros(totalCents)}`,
-          amount: empty ? undefined : formatWholeEuros(totalCents),
+          amount: formatWholeEuros(totalCents),
           empty,
           disabled: empty,
           selected: selected === month,

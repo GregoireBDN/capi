@@ -13,7 +13,7 @@ const MARK: Partial<Record<MonthCoverage, YearCalendarMark>> = {
 /**
  * An account's last months, up to the one under way (#540, drawn by the
  * common calendar since #1272): ✓ once imported, a half-filled disc in
- * part, « ! » when missing, its name alone before the first import.
+ * part, « ! » when missing, a grey « – » before the first import.
  */
 export function ImportedMonths({
   months,

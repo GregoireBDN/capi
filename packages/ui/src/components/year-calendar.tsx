@@ -21,7 +21,7 @@ type YearCalendarMonth = {
   /** The figure under the name, already formatted (mode discret included). */
   amount?: React.ReactNode
   mark?: YearCalendarMark
-  /** Nothing in this month (yet): its name alone. */
+  /** Nothing in this month (yet): its figure in grey, « – » without one. */
   empty?: boolean
   /** The month under way: its name in blue (over a dot when `plain`). */
   current?: boolean
@@ -126,7 +126,7 @@ function PlainBody({ item }: { item: YearCalendarMonth }) {
 
 /** The name in grey over the month's figure, its sign before the figure. */
 function FigureBody({ item }: { item: YearCalendarMonth }) {
-  const { mark, amount, current, selected } = item
+  const { mark, amount, current, selected, empty } = item
   return (
     <>
       <span
@@ -141,7 +141,11 @@ function FigureBody({ item }: { item: YearCalendarMonth }) {
       </span>
       <span
         aria-hidden
-        className="flex h-[0.9rem] items-center gap-0.5 text-[min(0.74rem,21cqi)] leading-none font-bold whitespace-nowrap tabular-nums @min-[120px]:gap-1 @min-[120px]:text-[0.85rem]"
+        className={cn(
+          'flex h-[0.9rem] items-center gap-0.5 text-[min(0.74rem,21cqi)] leading-none font-bold whitespace-nowrap tabular-nums @min-[120px]:gap-1 @min-[120px]:text-[0.85rem]',
+          (empty || (!mark && amount === undefined)) &&
+            'text-muted-foreground font-medium',
+        )}
       >
         {mark && (
           <span
@@ -156,7 +160,8 @@ function FigureBody({ item }: { item: YearCalendarMonth }) {
             {MARKS[mark]}
           </span>
         )}
-        {amount}
+        {/* Never a hole under a name (the owner, 2027-01-02). */}
+        {amount ?? (mark ? null : '–')}
       </span>
     </>
   )
@@ -178,6 +183,7 @@ function Month({ item, plain }: { item: YearCalendarMonth; plain: boolean }) {
   const look = cn(
     MONTH,
     !plain && FIGURE,
+    !plain && 'disabled:opacity-100',
     !plain && item.selected && 'bg-primary text-primary-foreground',
   )
   if (item.link) {
@@ -196,7 +202,7 @@ function Month({ item, plain }: { item: YearCalendarMonth; plain: boolean }) {
         aria-current={item.current ? 'date' : undefined}
         aria-label={item.label}
         onClick={item.onSelect}
-        className={cn(look, TAPPED)}
+        className={cn(TAPPED, look)}
       >
         {body}
       </button>
