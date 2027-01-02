@@ -15,8 +15,9 @@ const ORDER_AFTER =
 const POLITE = /\b(?:s il (?:te|vous) plait|stp|svp|merci|nouvel(?:le)?)\b/
 const LEADS =
   /^(?:[^a-z\d]+|(?:appelee?|nommee?|intitulee?|qui s appelle|pour|afin de|d epargne|de cote|d|de|du|des|le|la|les|l|mon|ma|mes|un|une|notre|nos|partir|aller|au|aux|a|en|m acheter|acheter|m offrir|me payer|payer|avec|moi|nous)(?: |$))+/
+/** One sign at a time: no `+` inside the repeated group. */
 const TRAILS =
-  /(?:[^\p{L}\p{N})]+|\b(?:pour|de|d|a|en|et|avec|dans|le|la|l)\b)+$/u
+  /(?:[^\p{L}\p{N})]|\b(?:pour|de|d|a|en|et|avec|dans|le|la|l)\b)+$/u
 
 const capital = (name: string) => name.slice(0, 1).toUpperCase() + name.slice(1)
 
