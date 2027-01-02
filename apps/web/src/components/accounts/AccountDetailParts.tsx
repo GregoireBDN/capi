@@ -1,3 +1,4 @@
+import { holdsTitles } from '@capi/shared/accounts'
 import {
   Alert,
   AlertDescription,
@@ -133,7 +134,7 @@ export function NoValueYet({ onAdd }: { onAdd?: () => void }) {
 
 /**
  * « Plus d’informations » of a PEA, a compte-titres, a life insurance or
- * employee savings (#447): the linked transfers, a compte-titres' dividends
+ * employee savings (#447): the linked transfers, the dividends
  * (#414), the values, where a statement of the lines is its day's row (#1281).
  */
 export function InvestmentDetails({
@@ -153,7 +154,7 @@ export function InvestmentDetails({
   })
   const dividends = useDividendsDetail({
     account,
-    enabled: account.type === 'securities',
+    enabled: holdsTitles(account.type),
     writable,
   })
   return <AccountDetails items={[transfers, dividends, valueHistory]} />

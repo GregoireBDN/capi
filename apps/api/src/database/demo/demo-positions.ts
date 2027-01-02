@@ -1,5 +1,6 @@
 import { inArray } from 'drizzle-orm'
 import {
+  announcedDividendsTable,
   dividendsTable,
   positionLinesTable,
   positionStatementsTable,
@@ -122,6 +123,45 @@ export async function seedDividends(
     )
   }
   if (rows.length > 0) await db.insert(dividendsTable).values(rows)
+  return rows.length
+}
+
+/**
+ * The dividends Capi found (#1658), waiting in « À faire »: one on the PEA,
+ * one on the compte-titres, far from the typed ones.
+ */
+export async function seedAnnouncedDividends(
+  db: DemoDb,
+  days: readonly string[],
+): Promise<number> {
+  const paid = [
+    { isin: DEMO_SECURITIES[2].isin, day: days.at(-1), amountPerShare: '1.24' },
+    { isin: CTO_SECURITIES[1].isin, day: days.at(-2), amountPerShare: '0.385' },
+  ]
+  const securities = await db
+    .select({ id: securitiesTable.id, isin: securitiesTable.isin })
+    .from(securitiesTable)
+    .where(
+      inArray(
+        securitiesTable.isin,
+        paid.map(({ isin }) => isin),
+      ),
+    )
+  const rows = paid.flatMap(({ isin, day, amountPerShare }) => {
+    const security = securities.find((row) => row.isin === isin)
+    return security && day
+      ? [
+          {
+            securityId: security.id,
+            exDay: `${day.slice(0, 8)}03`,
+            paidOn: `${day.slice(0, 8)}05`,
+            amountPerShare,
+            currency: 'EUR',
+          },
+        ]
+      : []
+  })
+  if (rows.length > 0) await db.insert(announcedDividendsTable).values(rows)
   return rows.length
 }
 

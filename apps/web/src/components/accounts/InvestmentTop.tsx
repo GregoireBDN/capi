@@ -1,6 +1,7 @@
 import type { AccountDto, AccountPerformanceDto } from '#/api/types.gen'
 import { InvestmentFacts, InvestmentSummary } from '#/components/account-core'
-import { PeaFacts, SecuritiesFacts } from '#/components/positions'
+import { PeaFacts, DividendsFact } from '#/components/positions'
+import { holdsTitles } from '@capi/shared/accounts'
 import { formatShortDay } from '@capi/shared/period'
 
 /**
@@ -52,8 +53,11 @@ export function InvestmentTop({
           writable={writable}
         />
       )}
-      {account.type === 'securities' && (
-        <SecuritiesFacts accountId={account.id} />
+      {holdsTitles(account.type) && (
+        <DividendsFact
+          accountId={account.id}
+          quiet={account.type === 'brokerage'}
+        />
       )}
     </InvestmentFacts>
   )

@@ -2,6 +2,7 @@ import { currentDay } from '@capi/shared/calendar'
 import { leftWords, todoStep, todoSub } from '@capi/shared/todos'
 import type { Todo } from '@capi/shared/todos'
 import {
+  Coins,
   Files,
   FileUp,
   FolderInput,
@@ -24,6 +25,7 @@ import type { TaskHead } from './task-place'
 import { AmountsTask } from './tasks/BalanceTasks'
 import { CaptureTask } from './tasks/CaptureTask'
 import { CloseTask } from './tasks/CloseTask'
+import { DividendTask } from './tasks/DividendTask'
 import { LinkTask } from './tasks/LinkTask'
 import { RepaymentTask } from './tasks/RepaymentTask'
 import { ReviewTask } from './tasks/ReviewTask'
@@ -55,6 +57,8 @@ function look(todo: Todo): { icon: LucideIcon; body: ReactNode } {
       return { icon: RefreshCw, body: <RenewalTask id={todo.id} /> }
     case 'subscriptions':
       return { icon: Repeat, body: <SuggestionTask /> }
+    case 'dividends':
+      return { icon: Coins, body: <DividendTask /> }
     case 'close':
       return { icon: NotebookPen, body: <CloseTask month={todo.month} /> }
     case 'budget':

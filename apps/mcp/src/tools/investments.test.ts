@@ -455,6 +455,11 @@ describe('list_investment_accounts', () => {
       '/api/investments/summary': summary,
       '/api/accounts': accounts,
       [`/api/accounts/${pea.id}/positions`]: positions,
+      [`GET /api/accounts/${pea.id}/dividends`]: {
+        ...ctoDividends,
+        accountId: pea.id,
+        last12MonthsCents: 1_650,
+      },
       [`/api/accounts/${cto.id}/positions`]: emptyPositions(cto.id),
       [`GET /api/accounts/${cto.id}/dividends`]: ctoDividends,
       [`GET /api/accounts/${cryptoWallet.id}/crypto-pending`]: noPending(
@@ -521,7 +526,8 @@ describe('list_investment_accounts', () => {
       '  · BTC : 0,123456789012345679, 3 000,00 € (cours 61234,56 €, PAS À JOUR : cours du 13/11/2026), coût 4 000,00 €, résultat -1 000,00 €, dont 0,1 sans coût connu ; 0,123456789012345678 à Ledger, 0,000000000000000001 sans lieu',
     )
     expect(text).toContain('  · ETH : 2, sans cours, dont 2 sans coût connu')
-    // A compte-titres' dividends (#535): information only, beside its row.
+    // Dividends (#535, a PEA's since #1658): information only, beside the row.
+    expect(text).toContain('  Dividendes sur 12 mois : 16,50 €')
     expect(text).toContain(
       '  Dividendes sur 12 mois : 120,00 € (180,50 € en tout ; information seulement, hors valeur et investi)',
     )

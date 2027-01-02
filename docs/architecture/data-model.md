@@ -70,6 +70,9 @@ erDiagram
   categories |o--o{ recurring_items : "category_id (set null)"
   accounts ||--o{ balance_snapshots : "account_id (cascade)"
   accounts ||--o{ savings_rates : "account_id (cascade)"
+  accounts ||--o{ dividend_refusals : "account_id (cascade)"
+  announced_dividends ||--o{ dividend_refusals : "announced_id (cascade)"
+  announced_dividends |o--o{ dividends : "announced_id (set null)"
   envelopes ||--o{ envelope_movements : "envelope_id (cascade)"
   transactions |o--o{ payslips : "transaction_id (set null)"
   payslips ||--o{ payslip_lines : "payslip_id (cascade)"
@@ -325,7 +328,7 @@ These 13 tables (and `assistant_actions`, #1058, the assistants' journal) are co
 
 ## 3. Tables
 
-37 tables and one view. « DB » = enforced by a constraint; « code » = enforced only by the services.
+39 tables and one view. « DB » = enforced by a constraint; « code » = enforced only by the services.
 
 ### Ledger
 
@@ -382,7 +385,9 @@ These 13 tables (and `assistant_actions`, #1058, the assistants' journal) are co
 - **`security_labels`** (#821, #822) — a user's own name for a security, unique `(user_id, security_id)`: shown on their lines and dividends, and the list of securities they know.
 - **`security_prices`** — a user's exact EUR price per security and day (#821), source `manual` > `statement` > `provider` (a weaker source never replaces a stronger one: code). Unique `(user_id, security_id, day)` (DB).
 - **`position_statements`**, **`position_lines`** — what a PEA or a compte-titres held on a day, as a whole (its lines and its cash), unique `(account_id, as_of)` and `(statement_id, security_id)` (DB); quantity > 0, PRU ≥ 0, cash ≥ 0 (DB); only on `POSITION_ACCOUNT_TYPES` (`brokerage`, `securities`; trigger). The account's computed values are rewritten from them in the transaction of every write.
-- **`dividends`** (#414) — what a compte-titres received: day, net amount > 0 (DB), optional security (`ON DELETE SET NULL`); only on a `securities` account (trigger `dividends_account_type`); cascade with the account. Information only: never in a value, an invested amount or a statistic.
+- **`dividends`** (#414) — what a PEA (since `0156`) or a compte-titres received: day, net amount > 0 (DB), optional security (`ON DELETE SET NULL`), optional `announced_id` (#1658: the proposal it confirms, once per account, DB); only on `POSITION_ACCOUNT_TYPES` (trigger `dividends_account_type`); cascade with the account. Information only: never in a value, an invested amount or a statistic.
+- **`announced_dividends`** (private, #1658, migration `0156`) — what the prices' source says a security paid per share: ex-dividend day, day paid (not before it, DB), exact amount > 0 before tax (DB), currency (three capitals, DB); unique `(user_id, security_id, ex_day)` (DB). The proposals are computed on read, never stored.
+- **`dividend_refusals`** (private, #1658) — « Pas reçu »: one per account and announced dividend (DB), on an account that holds titles (same trigger); cascades with both.
 
 ### Notifications
 

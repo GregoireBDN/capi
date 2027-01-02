@@ -43,7 +43,7 @@ The owner, 2027-01-01: until he is convinced by them, **PEA, Compte-titres and C
 
 ## À faire
 
-`TodosService` (an edge, #984) reads the owner's switches once (`ownModuleStates`) and leaves out the to-dos of a module that is off (`todoKinds` in the registry, `moduleOfTodoKind`, `todos-shown.ts`): Abonnements `renewal` and `subscriptions`, Remboursements `repayment`, Placements `values`, Clôture du mois `close`. It does not read what an off module would have listed. The web screen, its count in Menu and the sidebar, the reminders and the MCP's `todo_list` all read that list. The month close's « Abonnements » step leaves too (`useFixesLeft`), and « Payé chaque année ? » leaves the rows to review (`PrepaidSuggestionPillIfOn`).
+`TodosService` (an edge, #984) reads the owner's switches once (`ownModuleStates`) and leaves out the to-dos of a module that is off (`todoKinds` in the registry, `moduleOfTodoKind`, `todos-shown.ts`): Abonnements `renewal` and `subscriptions`, Remboursements `repayment`, Placements `dividends` and `values`, Clôture du mois `close`. It does not read what an off module would have listed. The web screen, its count in Menu and the sidebar, the reminders and the MCP's `todo_list` all read that list. The month close's « Abonnements » step leaves too (`useFixesLeft`), and « Payé chaque année ? » leaves the rows to review (`PrepaidSuggestionPillIfOn`).
 
 ## Notifications
 
