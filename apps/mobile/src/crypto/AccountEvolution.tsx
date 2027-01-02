@@ -96,7 +96,6 @@ export function AccountEvolution({
             {ranges.length > 1 && (
               <PillChoice
                 label="Période"
-                centred
                 options={ranges.map((value) => ({
                   value,
                   label: RANGE_LABELS[value],

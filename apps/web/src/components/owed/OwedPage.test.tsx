@@ -1,10 +1,11 @@
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { OwedSummaryDto } from '#/api/types.gen'
 import { ok, renderWithClient } from '#/components/import/test-fixtures'
 import { OwedPage } from './OwedPage'
 
+const navigate = vi.hoisted(() => vi.fn())
 const api = vi.hoisted(() => ({
   owedControllerSummary: vi.fn(),
   contactsControllerList: vi.fn(),
@@ -12,6 +13,7 @@ const api = vi.hoisted(() => ({
 }))
 vi.mock('#/api', () => api)
 vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => navigate,
   Link: ({ to, children, ...props }: { to: string; children: ReactNode }) => (
     <a href={to} {...props}>
       {children}
@@ -81,6 +83,12 @@ describe('OwedPage (#359, « A · Balance » #1070)', () => {
     expect(screen.getAllByRole('link', { name: /Sam/ })).toHaveLength(1)
     // No tabs any more.
     expect(screen.queryByRole('radio')).not.toBeInTheDocument()
+  })
+
+  it('opens the contacts at the page’s end, as in the phone app', async () => {
+    renderWithClient(<OwedPage />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Contacts' }))
+    expect(navigate).toHaveBeenCalledWith({ to: '/settings/contacts' })
   })
 
   it('shows an orange minus for someone the owner owes', async () => {

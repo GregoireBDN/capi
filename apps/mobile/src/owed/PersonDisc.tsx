@@ -1,3 +1,4 @@
+import { PAGE_TILE_CORNER } from '@capi/shared/page-tile'
 import { initialsOf } from '@capi/shared/people'
 import { useQuery } from '@tanstack/react-query'
 import { Link2 } from 'lucide-react-native'
@@ -35,18 +36,21 @@ function usePersonPhoto(name: string): string | null {
 /**
  * A person's disc: their photo when they have one, else their initials on
  * the one blue of every badge; `linked`: a small link badge, the contact is linked to a
- * Capi user (#561).
+ * Capi user (#561). `tile`: the square of every page's title (#1636, #1557).
  */
 export function PersonDisc({
   name,
   size = 36,
   linked = false,
+  tile = false,
   ring,
   photo: shown,
 }: {
   name: string
   size?: number
   linked?: boolean
+  /** Beside a page's title, in the shape of the other pages' tiles. */
+  tile?: boolean
   /** A border in this colour: the disc sits on a picture. */
   ring?: string
   /** The editor's own: the photo just picked, or null once taken off. */
@@ -66,7 +70,7 @@ export function PersonDisc({
         style={{
           width: size,
           height: size,
-          borderRadius: size / 2,
+          borderRadius: tile ? size * PAGE_TILE_CORNER : size / 2,
           overflow: 'hidden',
           alignItems: 'center',
           justifyContent: 'center',

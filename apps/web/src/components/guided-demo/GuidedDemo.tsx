@@ -85,13 +85,8 @@ function Demo({
       <div className="grid min-h-0 [container-type:size] place-items-center [grid-area:stage]">
         <Stage device={device} play={play} turn={turn} />
       </div>
-      <div className="welcome-blue mx-auto grid w-full max-w-[400px] gap-1 [grid-area:keys]">
-        <Button
-          variant="secondary"
-          ghost
-          className="justify-self-center"
-          onClick={leave}
-        >
+      <div className="welcome-blue mx-auto grid w-full max-w-[400px] gap-2 [grid-area:keys]">
+        <Button variant="secondary" size="lg" fullWidth onClick={leave}>
           {DEMO_KEYS.leave}
         </Button>
         <Button
