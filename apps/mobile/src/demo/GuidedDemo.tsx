@@ -19,6 +19,7 @@ import { EdgeSwipe } from '#/welcome/EdgeSwipe'
 import { useInk } from '#/welcome/ink'
 import { Bar, Drifts, Rise } from '#/welcome/Stage'
 import { DemoEnd } from './DemoEnd'
+import { PaleKey } from './PaleKey'
 import { Stage } from './Stage'
 import { DEVICE, useDemo } from './use-demo'
 
@@ -66,8 +67,10 @@ export function GuidedDemo({
             <Progress key={`played-${turn}`} play={play} onOpen={open} />
             <Words key={`said-${play.step}`} step={play.step} />
             <Room play={play} turn={turn} />
-            <LeaveKey onPress={onLeave} />
-            <NextKey onPress={next} />
+            <View style={{ gap: 8 }}>
+              <PaleKey label={DEMO_KEYS.leave} onPress={onLeave} />
+              <NextKey onPress={next} />
+            </View>
           </>
         )}
       </View>
@@ -198,30 +201,6 @@ function Room({ play, turn }: { play: DemoPlay; turn: number }) {
     >
       {room && <Stage play={play} turn={turn} room={room} />}
     </View>
-  )
-}
-
-/** « Passer la démo », words alone over the key (the owner, 2027-01-01). */
-function LeaveKey({ onPress }: { onPress: () => void }) {
-  const ink = useInk()
-  return (
-    <Press
-      onPress={() => {
-        haptic.key()
-        onPress()
-      }}
-      style={{
-        minHeight: 44,
-        alignSelf: 'center',
-        justifyContent: 'center',
-        paddingHorizontal: 16,
-        marginBottom: 4,
-      }}
-    >
-      <T size={17} weight={500} color={ink.soft}>
-        {DEMO_KEYS.leave}
-      </T>
-    </Press>
   )
 }
 
