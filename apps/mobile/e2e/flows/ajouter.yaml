@@ -22,14 +22,25 @@ appId: ${APP_ID}
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: ajouter-3-jour
-- tapOn: 'Suivant'
+# Pressed again while it is there: a busy Mac can lose a tap.
+- extendedWaitUntil:
+    visible: 'Suivant'
+    timeout: 30000
+- repeat:
+    while:
+      visible: 'Suivant'
+    commands:
+      - tapOn: 'Suivant'
+      - waitForAnimationToEnd
 - extendedWaitUntil:
     visible: 'Exceptionnelle'
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: ajouter-4-reglages
 - tapOn: 'Ajouter'
+# « Courses » is always shared in the demo data (#1879): the bubble then has two
+# lines, two texts, the amount and « Courses · avec Camille » (#1795).
 - extendedWaitUntil:
-    visible: '.*12,50.*Courses'
+    visible: '.*Courses . avec.*'
     timeout: 30000
 - takeScreenshot: ajouter-5-enregistree

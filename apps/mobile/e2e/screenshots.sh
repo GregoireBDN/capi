@@ -138,7 +138,26 @@ for second in $(seq 300); do
 done
 xcrun simctl terminate "$phone" "$app_id" || true
 
-# The owner's face, shown every few seconds while the flows play: a flow that
+# Maestro keeps the whole log of the simulator while a flow plays, and has no
+# switch for it: every service then writes each of its lines to `diagnosticd`,
+# (#1795). Nobody reads that log (`log show` below asks what is
+# kept), so Maestro finds an `xcrun` which answers that one call by waiting,
+# and hands every other one over.
+mkdir -p "$work/bin"
+cat >"$work/bin/xcrun" <<'SHIM'
+#!/bin/bash
+case " $* " in
+  *" log stream "*) exec sleep 86400 ;;
+  *) exec /usr/bin/xcrun "$@" ;;
+esac
+SHIM
+chmod +x "$work/bin/xcrun"
+
+# Only these flows open Capi locked. Each call to the simulator starts a
+# process or two, so the other parts do without the face.
+locked=$(grep -l 'face-id.yaml' "${light_flows[@]}" || true)
+
+# The owner's face, shown every few seconds while those flows play: a flow that
 # finds Capi locked only waits for it (`flows/face-id.yaml`). And every five
 # minutes, how busy the Mac is and with what: a Mac at a load of 100 answers
 # no sign-in in the app's ten seconds, and the flows fail for no fault of theirs.
@@ -146,10 +165,13 @@ xcrun simctl terminate "$phone" "$app_id" || true
   tick=0
   shared=
   while sleep 4; do
-    xcrun simctl spawn "$phone" notifyutil -p com.apple.BiometricKit_Sim.pearl.match || true
-    # A file shared with Capi (`partager-releve.yaml`): when the iPhone left it
-    # in Capi's inbox and when Capi took it (the names of made-up files).
-    data=$(xcrun simctl get_app_container "$phone" "$app_id" data 2>/dev/null || true)
+    data=
+    if [ -n "$locked" ]; then
+      xcrun simctl spawn "$phone" notifyutil -p com.apple.BiometricKit_Sim.pearl.match || true
+      # A file shared with Capi (`partager-releve.yaml`): when the iPhone left it
+      # in Capi's inbox and when Capi took it (the names of made-up files).
+      data=$(xcrun simctl get_app_container "$phone" "$app_id" data 2>/dev/null || true)
+    fi
     # iOS 26 leaves none in `Documents/Inbox` (#1768): wherever one is.
     now=$([ -z "$data" ] || (cd "$data" && find Documents/Inbox Library/Caches/partages tmp -type f -name 'releve-*' 2>/dev/null |
       sed 's|partages/[^/]*/|partages/<user>/|' | sort | paste -sd ' ' -) || true)
@@ -188,7 +210,7 @@ for mode in light dark; do
     fi
   fi
   echo "Playing ${#played[@]} flows, $mode: ${played[*]}"
-  limit "$seconds" maestro --device "$phone" test -e APP_ID="$app_id" \
+  PATH="$work/bin:$PATH" limit "$seconds" maestro --device "$phone" test -e APP_ID="$app_id" \
     --test-output-dir "$work/maestro-$mode" "${played[@]}" || failed=1
   find "$work/maestro-$mode" -path '*takeScreenshot*' -name '*.png' \
     -exec cp {} "$shots/$mode/" \;

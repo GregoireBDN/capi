@@ -34,14 +34,15 @@ appId: ${APP_ID}
       visible: '.*Quel compte \?'
     commands:
       - tapOn: 'Compte courant · CIC'
+# One text again, « Export, Format inconnu ».
 # Played a second time, the format saved by the first pass reads the file.
 - extendedWaitUntil:
-    visible: 'Format inconnu'
+    visible: '.*Format inconnu'
     timeout: 30000
     optional: true
 - runFlow:
     when:
-      visible: 'Format inconnu'
+      visible: '.*Format inconnu'
     commands:
       - waitForAnimationToEnd
       - takeScreenshot: releves-format-1-inconnu

@@ -46,13 +46,39 @@ appId: ${APP_ID}
 - runFlow: releve-reconnu.yaml
 - waitForAnimationToEnd
 - takeScreenshot: partager-releve-5-ranger
+# Two current accounts at the bank (#1972): Capi asks which one it is. Once
+# picked, the list folds and the key comes back above the tab bar.
+- extendedWaitUntil:
+    visible: 'Quel compte.*'
+    timeout: 30000
+- tapOn: 'Compte courant.*'
+- extendedWaitUntil:
+    notVisible: 'Quel compte.*'
+    timeout: 30000
+- scrollUntilVisible:
+    element: 'Suivant'
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
 - tapOn: 'Suivant'
 - extendedWaitUntil:
-    visible: 'Terminer'
+    notVisible: 'Suivant'
     timeout: 30000
 - runFlow: releve-reconnu.yaml
 - waitForAnimationToEnd
 - takeScreenshot: partager-releve-6-ranger-dernier
+- extendedWaitUntil:
+    visible: 'Quel compte.*'
+    timeout: 30000
+- tapOn: 'Compte courant.*'
+- extendedWaitUntil:
+    notVisible: 'Quel compte.*'
+    timeout: 30000
+- scrollUntilVisible:
+    element: 'Terminer'
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
 - tapOn: 'Terminer'
 # « La suite » (#1648): a step each, the first one open.
 - extendedWaitUntil:
@@ -79,8 +105,12 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: 'Vérifier'
     timeout: 90000
+# The last step has no « Suivant »: « Vérifier » comes down once it is drawn,
+# and the preview is told by its own key, its name being the step's too.
+- waitForAnimationToEnd
 - tapOn: 'Vérifier'
 - extendedWaitUntil:
-    visible: '.*9 nov.*'
+    visible: 'Abandonner ce relevé'
     timeout: 90000
+- assertVisible: 'Relevé de novembre.*'
 - runFlow: abandonner-releve.yaml
