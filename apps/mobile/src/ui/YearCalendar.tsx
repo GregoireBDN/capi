@@ -121,8 +121,8 @@ function MonthCell({ month }: { month: CalendarMonth }) {
     <View
       style={{
         minHeight: CARD,
-        paddingLeft: 14,
-        paddingRight: 6,
+        paddingLeft: narrow ? 11 : 14,
+        paddingRight: narrow ? 2 : 6,
         gap: 3,
         borderRadius: 20,
         justifyContent: 'center',
@@ -150,13 +150,13 @@ function MonthCell({ month }: { month: CalendarMonth }) {
         {mark && (
           <Mark
             mark={mark}
-            size={amount === undefined ? 20 : 15}
+            size={amount === undefined ? 20 : narrow ? 13 : 15}
             ink={chosen ? theme.onPrimary : undefined}
           />
         )}
         {figure !== undefined && (
           <T
-            size={narrow ? 16 : 19}
+            size={narrow ? 15 : 19}
             maxFontSizeMultiplier={TIGHT_TEXT}
             weight={none ? 500 : 700}
             tabular
