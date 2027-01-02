@@ -100,6 +100,8 @@ function Facts({ facts }: { facts: readonly PanelFact[] }) {
 interface TaskCardProps {
   /** The card's icon on a phone, when it is not the task's own. */
   icon?: LucideIcon
+  /** A logo in the place of the round badge, above the name on a computer. */
+  badge?: ReactNode
   /** What it is about: a merchant, an account. The task's name without. */
   name?: string
   /** Opens it whole: its editor, its panel. */
@@ -166,6 +168,7 @@ function Subject({
 
 function PhoneCard({
   icon,
+  badge,
   name,
   onOpen,
   sub,
@@ -188,10 +191,12 @@ function PhoneCard({
             className="absolute top-[18px] right-[18px]"
           />
         )}
-        <TaskDisc
-          icon={icon ?? task.icon}
-          className="size-[56px] [&_svg]:size-[29px]"
-        />
+        {badge ?? (
+          <TaskDisc
+            icon={icon ?? task.icon}
+            className="size-[56px] [&_svg]:size-[29px]"
+          />
+        )}
         <div className="-mt-[3px] max-w-full">
           <Subject
             name={name ?? task.title}
@@ -216,10 +221,12 @@ function PhoneCard({
 }
 
 function DeskCard({
+  badge,
   name,
   onOpen,
   sub,
   figure,
+  facts = [],
   count = 0,
   items,
   children,
@@ -228,6 +235,7 @@ function DeskCard({
     <DeskFrame count={count} items={items}>
       {(name ?? sub ?? figure) && (
         <div className="flex flex-col items-center gap-[14px] text-center">
+          {badge}
           <Subject
             name={name}
             onOpen={onOpen}
@@ -241,6 +249,7 @@ function DeskCard({
           )}
         </div>
       )}
+      <Facts facts={facts} />
       {children}
     </DeskFrame>
   )

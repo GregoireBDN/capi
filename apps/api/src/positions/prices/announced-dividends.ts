@@ -46,9 +46,15 @@ export async function heldSince(
  */
 export async function saveAnnounced(
   db: Executor,
-  securityId: string,
-  announced: readonly AnnouncedDividend[],
-  today: string,
+  {
+    securityId,
+    announced,
+    today,
+  }: {
+    securityId: string
+    announced: readonly AnnouncedDividend[]
+    today: string
+  },
 ): Promise<number> {
   const a = announcedDividendsTable
   const rows = announced.filter(

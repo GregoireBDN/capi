@@ -4,8 +4,12 @@ import {
   keepPreviousData,
   queryOptions,
 } from '@tanstack/react-query'
+import { dashboardKeys } from '#/components/shared'
 import type { QueryClient } from '@tanstack/react-query'
 import {
+  dividendProposalsControllerList,
+  dividendProposalsControllerRefuse,
+  dividendProposalsControllerTakeBack,
   dividendsControllerCreate,
   dividendsControllerList,
   dividendsControllerRemove,
@@ -19,7 +23,12 @@ import {
   securitiesControllerSetPrice,
   securitiesSearchControllerSearch,
 } from '#/api'
-import type { SaveDividendDto, TradeDto, UpsertLineDto } from '#/api/types.gen'
+import type {
+  DividendProposalDto,
+  SaveDividendDto,
+  TradeDto,
+  UpsertLineDto,
+} from '#/api/types.gen'
 import { afterSnapshotsChanged } from '#/components/account-core'
 import { referenceKeys, unwrap } from '#/lib/queries'
 
@@ -31,6 +40,7 @@ export const positionKeys = {
   found: (typed: string) => ['securities', 'search', typed] as const,
   dividends: (id: string) =>
     [...referenceKeys.accounts, id, 'dividends'] as const,
+  foundDividends: [...referenceKeys.accounts, 'dividends-found'] as const,
 }
 
 export function positionsQuery(accountId: string) {
@@ -137,7 +147,7 @@ export function afterPositionsChanged(queryClient: QueryClient) {
   ])
 }
 
-/** A compte-titres' dividends (#414), information only. */
+/** A PEA's or a compte-titres' dividends (#414), information only. */
 export function dividendsQuery(accountId: string) {
   return queryOptions({
     queryKey: positionKeys.dividends(accountId),
@@ -190,4 +200,36 @@ export function usePositions(accountId: string, enabled: boolean) {
     ...positionsQuery(accountId),
     enabled,
   })
+}
+
+/** What the titles held paid, to confirm or refuse (#1658). */
+export const foundDividendsQuery = queryOptions({
+  queryKey: positionKeys.foundDividends,
+  queryFn: () =>
+    unwrap(dividendProposalsControllerList({ throwOnError: false })),
+})
+
+type Found = Pick<DividendProposalDto, 'accountId' | 'announcedId'>
+
+const foundPath = ({ accountId: id, announcedId }: Found) => ({
+  path: { id, announcedId },
+  throwOnError: false as const,
+})
+
+/** « Pas reçu », remembered on that account. */
+export const refuseDividend = (found: Found) =>
+  unwrap(dividendProposalsControllerRefuse(foundPath(found)))
+
+export const takeRefusalBack = (found: Found) =>
+  unwrap(dividendProposalsControllerTakeBack(foundPath(found)))
+
+/**
+ * A dividend confirmed, refused or deleted: the accounts' lists, and what
+ * « À faire » still proposes. No value and no total moves.
+ */
+export function afterDividendsChanged(queryClient: QueryClient) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: referenceKeys.accounts }),
+    queryClient.invalidateQueries({ queryKey: dashboardKeys.todos }),
+  ])
 }

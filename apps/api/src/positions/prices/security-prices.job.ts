@@ -226,7 +226,11 @@ export class SecurityPricesJob extends TimerJob {
         const paid = await provider.dividends(isin, oneYearBefore(today))
         this.dividendsOn.set(id, today)
         written += await this.database.asOwner(userId, () =>
-          saveAnnounced(this.database.db, id, paid, today),
+          saveAnnounced(this.database.db, {
+            securityId: id,
+            announced: paid,
+            today,
+          }),
         )
       } catch (error) {
         if (!(error instanceof SecurityPriceError)) throw error

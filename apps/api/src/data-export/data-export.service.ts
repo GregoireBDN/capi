@@ -231,8 +231,7 @@ export class DataExportService {
         from securities s
         left join security_labels l on l.security_id = s.id and l.${MINE}
        where s.id in (select security_id from position_lines where ${MINE})
-          or s.id in (select security_id from dividends where ${MINE})
-          or s.id in (select security_id from announced_dividends where ${MINE})
+          or s.id in (select security_id from dividends where ${MINE} union select security_id from announced_dividends where ${MINE})
        order by s.isin
     `)
     const columns = ['id', 'isin', 'name', 'ticker', 'exchange']

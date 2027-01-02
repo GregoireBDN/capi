@@ -13,7 +13,7 @@ import { Button } from '#/ui/Button'
 import { EmptyState } from '#/ui/EmptyState'
 import { LoadError } from '#/ui/LoadError'
 import { History } from './History'
-import { PeaFacts, SecuritiesFacts } from './Facts'
+import { PeaFacts, DividendsFact } from './Facts'
 import { Lines } from './Lines'
 import { MoreInformation } from './More'
 import { openDividends } from './open'
@@ -84,8 +84,11 @@ function Summary({
             today={today}
           />
         )}
-        {account.type === 'securities' && (
-          <SecuritiesFacts accountId={account.id} />
+        {holdsTitles(account.type) && (
+          <DividendsFact
+            accountId={account.id}
+            quiet={account.type === 'brokerage'}
+          />
         )}
       </InvestmentResult>
     </View>
@@ -150,7 +153,7 @@ export function InvestmentPage({
         valueCount={figures.snapshots.length}
       />
       <PageEnd>
-        {writable && valued && account.type === 'securities' && (
+        {writable && valued && withPositions && (
           <Button
             kind="card"
             icon={Coins}

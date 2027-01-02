@@ -109,6 +109,12 @@ function consentTodo({ id, bankName, endsOn, ended }: ConsentToRenew): Todo {
   return { kind: 'bank_consent', id, name: bankName, endsOn, ended }
 }
 
+/** A to-do that is a count, when there is one. */
+const some = (
+  kind: 'subscriptions' | 'dividends' | 'values',
+  count: number,
+): Todo[] => (count > 0 ? [{ kind, count }] : [])
+
 /**
  * The things to do, in the order they are done: typed balances due (« Mes
  * soldes », #775), a bank consent to renew (#1315) and a stale import
@@ -158,15 +164,11 @@ export function buildTodos(input: TodoInput): Todo[] {
   )) {
     todos.push({ kind: 'renewal', ...renewal })
   }
-  if (input.suggestedSubscriptions > 0) {
-    todos.push({ kind: 'subscriptions', count: input.suggestedSubscriptions })
-  }
-  if (input.foundDividends > 0) {
-    todos.push({ kind: 'dividends', count: input.foundDividends })
-  }
-  if (input.staleValues > 0) {
-    todos.push({ kind: 'values', count: input.staleValues })
-  }
+  todos.push(
+    ...some('subscriptions', input.suggestedSubscriptions),
+    ...some('dividends', input.foundDividends),
+    ...some('values', input.staleValues),
+  )
   // Last (#1868): a month is closed, and the next one planned, once the rest
   // is in it.
   const previous = input.previous
