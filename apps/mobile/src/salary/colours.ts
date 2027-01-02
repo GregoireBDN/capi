@@ -1,6 +1,6 @@
 import type { Theme } from '#/lib/theme'
 
-/** The colours of the cascade, a month's ring and the cheque's stub. */
+/** The colours of the cascade. */
 export const payColours = (theme: Theme) => ({
   gross: theme.target,
   contributions: theme.chart1,

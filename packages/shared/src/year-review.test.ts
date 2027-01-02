@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  increaseNote,
-  savedMonth,
-  savedRingTotal,
-  yearCompared,
-  yearGap,
-} from './year-review'
+import { increaseNote, savedMonth, yearCompared, yearGap } from './year-review'
 
 const period = {
   status: 'partial' as const,
@@ -66,24 +60,7 @@ describe('the year in words', () => {
       label: 'novembre, jusqu’au 28 : dépensé en plus 120\u00a0€',
       amount: '−120\u00a0€',
       current: true,
-      value: 12_000,
-      overspent: true,
     })
-  })
-
-  it('fills a ring against the month that moved the most', () => {
-    const month = {
-      month: '2026-01',
-      status: 'complete' as const,
-      throughDay: null,
-    }
-    expect(
-      savedRingTotal([
-        { ...month, savedCents: 5_000 },
-        { ...month, savedCents: -9_000 },
-      ]),
-    ).toBe(9_000)
-    expect(savedRingTotal([])).toBe(1)
   })
 
   it('compares the growing category on the same days', () => {

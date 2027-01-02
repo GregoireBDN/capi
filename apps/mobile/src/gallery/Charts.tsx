@@ -128,12 +128,11 @@ export function Curves() {
   )
 }
 
-const MARKS = ['done', 'done', 'warning', 'waiting', 'add'] as const
+const MARKS = ['done', 'part', 'warning', 'waiting', 'add'] as const
 
 const TODAY = `${NOW}-16`
 
 export function Calendars() {
-  const theme = useTheme()
   const [month, setMonth] = useState(NOW)
   const [chosen, setChosen] = useState<string | null>(null)
   const [day, setDay] = useState(`${NOW}-12`)
@@ -161,12 +160,10 @@ export function Calendars() {
       </Shown>
       <Shown title="Année en anneaux">
         <YearCalendar
-          ringTotal={2_400}
           months={monthsOf(2026).map((own, i) => ({
             month: own,
             label: `${formatMonth(own)} : ${SPENT[i]} €`,
             amount: formatWholeEuros(SPENT[i] * HUNDRED),
-            ring: [{ value: SPENT[i], color: theme.expense }],
             current: own === NOW,
             chosen: own === chosen,
             onPress: () => setChosen(own),
@@ -176,16 +173,11 @@ export function Calendars() {
       <Shown title="Signes">
         <View>
           <YearCalendar
-            ringTotal={HUNDRED}
             months={monthsOf(2027).map((own, i) => ({
               month: own,
               label: formatMonth(own),
               empty: i >= MARKS.length,
               mark: MARKS[i],
-              ring: [
-                { value: 45, color: theme.chart1 },
-                { value: 30, color: theme.chart3 },
-              ],
             }))}
           />
         </View>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { curvePoints, nearestPoint, ringArcs, shareOf } from './chart'
+import { curvePoints, nearestPoint, shareOf } from './chart'
 
 describe('shareOf', () => {
   it('stays between nothing and all', () => {
@@ -40,22 +40,5 @@ describe('under the finger', () => {
     expect(nearestPoint(-20, 5, { width: 100, pad: 0 })).toBe(0)
     expect(nearestPoint(60, 5, { width: 100, pad: 0 })).toBe(2)
     expect(nearestPoint(500, 5, { width: 100, pad: 0 })).toBe(4)
-  })
-})
-
-describe('ringArcs', () => {
-  it('follows one another and stops at a full turn', () => {
-    const arcs = ringArcs(
-      [
-        { value: 60, color: 'a' },
-        { value: 0, color: 'b' },
-        { value: 80, color: 'c' },
-      ],
-      100,
-    )
-    expect(arcs).toEqual([
-      { start: 0, share: 0.6, color: 'a' },
-      { start: 0.6, share: 0.4, color: 'c' },
-    ])
   })
 })

@@ -68,7 +68,7 @@ export interface YearMonth {
 
 /**
  * A month of « Mois par mois » (#1272): what a reader hears, the amount
- * under its ring, how far the ring is filled, and whether it overspent.
+ * under its name, and whether the month is still running.
  */
 export function savedMonth(month: YearMonth) {
   const name = longName.format(new Date(`${month.month}-01T00:00:00Z`))
@@ -85,14 +85,8 @@ export function savedMonth(month: YearMonth) {
     empty: false as const,
     amount: signed(month.savedCents),
     current: month.status === 'partial',
-    value: Math.abs(month.savedCents),
-    overspent: month.savedCents < 0,
   }
 }
-
-/** The value of a full ring: the month that kept or overspent the most. */
-export const savedRingTotal = (months: readonly YearMonth[]) =>
-  Math.max(1, ...months.map((month) => Math.abs(month.savedCents)))
 
 /** Under the category that grew the most: « 320 € en 2025, au 28 nov. ». */
 export function increaseNote(

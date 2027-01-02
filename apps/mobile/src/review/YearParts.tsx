@@ -12,7 +12,6 @@ import { formatSignedWholeEuros, formatWholeEuros } from '@capi/shared/money'
 import {
   increaseNote,
   savedMonth,
-  savedRingTotal,
   yearCompared,
   yearGap,
   yearTiles,
@@ -50,17 +49,15 @@ export function YearTop({ data }: { data: YearReviewDto }) {
 }
 
 /**
- * « Mois par mois » (#1272): each month's ring filled by what it kept, blue,
- * or by what it overspent, orange with its « − »; a tap opens its « Bilan
- * du mois ». The month still running carries the calendar's dot.
+ * « Mois par mois » (#1272, #2007): what each month kept, or what it
+ * overspent with its « − »; a tap opens its « Bilan du mois ». The month
+ * still running has its name in blue.
  */
 export function SavedByMonth({ data }: { data: YearReviewDto }) {
-  const theme = useTheme()
   return (
     <View style={{ gap: 14 }}>
       <SectionTitle>Mois par mois</SectionTitle>
       <YearCalendar
-        ringTotal={savedRingTotal(data.months)}
         months={data.months.map((month) => {
           const saved = savedMonth(month)
           if (saved.empty)
@@ -70,12 +67,6 @@ export function SavedByMonth({ data }: { data: YearReviewDto }) {
             label: saved.label,
             amount: saved.amount,
             current: saved.current,
-            ring: [
-              {
-                value: saved.value,
-                color: saved.overspent ? theme.expense : theme.savings,
-              },
-            ],
             onPress: () => switchReview(`/month-review?month=${month.month}`),
           }
         })}

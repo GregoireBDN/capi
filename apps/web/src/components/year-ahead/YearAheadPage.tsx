@@ -24,7 +24,7 @@ import { DueByMonth } from './DueByMonth'
 /**
  * « L'année qui vient » (#1250, the owner's « A · Calendrier »): what the
  * quarterly, yearly and prepaid charges will ask for over the next twelve
- * months, a ring per month, « Mettre de côté » for them under the rings,
+ * months, month by month, « Mettre de côté » for them under them,
  * then the charges of the month tapped. Opened from its card on
  * Abonnements.
  */

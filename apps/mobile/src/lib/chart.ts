@@ -48,25 +48,3 @@ export function nearestPoint(
   const share = (x - pad) / (width - 2 * pad || 1)
   return Math.min(count - 1, Math.max(0, Math.round(share * (count - 1))))
 }
-
-export interface Arc {
-  start: number
-  share: number
-  color: string
-}
-
-/** Parts as arcs of a ring, one after the other, never past a full turn. */
-export function ringArcs(
-  parts: readonly { value: number; color: string }[],
-  total: number,
-): Arc[] {
-  const arcs: Arc[] = []
-  let start = 0
-  for (const { value, color } of parts) {
-    const share = Math.min(shareOf(value, total), 1 - start)
-    if (!(share > 0)) continue
-    arcs.push({ start, share, color })
-    start += share
-  }
-  return arcs
-}

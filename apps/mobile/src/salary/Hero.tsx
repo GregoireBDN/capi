@@ -8,10 +8,10 @@ import { Button } from '#/ui/Button'
 import { Card } from '#/ui/Card'
 import { T, TIGHT_TEXT } from '#/ui/T'
 import { openNewPayslip, openPayslip, openSalary } from './open'
-import { PayCheque } from './PayCheque'
+import { PayFigure } from './PayFigure'
 
 /**
- * The chosen month's payslip as a cheque with its « Voir la fiche »; a
+ * The chosen month's net paid with its « La fiche »; a
  * month without one, a key to add it; before any payslip, the salary set
  * by hand (« Salaire prévu »).
  */
@@ -58,7 +58,7 @@ export function Hero({
   const payslip = data.payslips.find((one) => one.payMonth === month)
   if (payslip)
     return (
-      <PayCheque payslip={payslip} onOpen={() => openPayslip(payslip.id)} />
+      <PayFigure payslip={payslip} onOpen={() => openPayslip(payslip.id)} />
     )
   return (
     <Card style={{ padding: 18, gap: 14 }}>

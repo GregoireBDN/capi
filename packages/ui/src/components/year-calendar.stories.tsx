@@ -18,12 +18,6 @@ const kept: YearCalendarMonth[] = MONTHS.map((month, index) => ({
   label: `${month} : ${KEPT[index]} €`,
   amount: `${KEPT[index] < 0 ? '−' : '+'}${euros(Math.abs(KEPT[index]))}`,
   current: index === 11,
-  ring: [
-    {
-      value: Math.abs(KEPT[index]),
-      color: KEPT[index] < 0 ? 'var(--chart-expense)' : 'var(--chart-savings)',
-    },
-  ],
 }))
 
 const meta = {
@@ -34,7 +28,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'The one way to show a year as a calendar (#1272, « A · Anneaux »): twelve round months, four a row. A ring for how much, a figure under it, a sign for a state, the chosen month solid blue, an empty month its name alone.',
+          'The one way to show a year as a calendar (#1272, « Les mois » #2007): twelve months in one white card, four a row. A name over its figure, a sign only where there is something to say, the chosen month solid blue, an empty month its name alone.',
       },
     },
   },
@@ -45,7 +39,7 @@ const meta = {
       </div>
     ),
   ],
-  args: { label: 'Économisé par mois', months: kept, ringTotal: 1486 },
+  args: { label: 'Économisé par mois', months: kept },
 } satisfies Meta<typeof YearCalendar>
 
 export default meta
@@ -63,16 +57,12 @@ function Choice() {
   return (
     <YearCalendar
       label="À payer par mois"
-      ringTotal={420}
       months={MONTHS.map((month) => {
         const cost = due[month]
         return {
           month,
           label: `${month} : ${cost ? euros(cost) : 'rien'}`,
           amount: cost ? euros(cost) : undefined,
-          ring: cost
-            ? [{ value: cost, color: 'var(--chart-expense)' }]
-            : undefined,
           empty: !cost,
           disabled: !cost,
           selected: chosen === month,
@@ -86,11 +76,10 @@ function Choice() {
 /** One month chosen, the months with nothing due faint and off. */
 export const Chosen: Story = { render: () => <Choice /> }
 
-/** Parts on the ring and a sign for each state. */
+/** A sign where the pay waits or differs, a + where one is missing. */
 export const Marks: Story = {
   args: {
     label: 'Fiches de paie',
-    ringTotal: 100,
     months: MONTHS.map((month, index) => ({
       month,
       label: month,
@@ -103,12 +92,7 @@ export const Marks: Story = {
                 ? ('warning' as const)
                 : index === 10
                   ? ('waiting' as const)
-                  : ('done' as const),
-            ring: [
-              { value: 74, color: 'var(--chart-income)' },
-              { value: 16, color: 'var(--chart-savings)' },
-              { value: 5, color: 'var(--chart-expense)' },
-            ],
+                  : undefined,
           }
         : { mark: 'add' as const }),
     })),
@@ -119,6 +103,7 @@ export const Marks: Story = {
 export const Plain: Story = {
   args: {
     label: 'Mois de 2026',
+    plain: true,
     months: MONTHS.map((month, index) => ({
       month,
       label: month,
@@ -127,6 +112,23 @@ export const Plain: Story = {
       current: index === 9,
       selected: index === 8,
       onSelect: () => {},
+    })),
+  },
+}
+
+/** Signs alone: read, read in part, missing, nothing before the first. */
+export const Signs: Story = {
+  args: {
+    label: 'Mois importés',
+    months: MONTHS.map((month, index) => ({
+      month,
+      label: month,
+      empty: index < 2,
+      current: index === 11,
+      mark:
+        ([undefined, undefined, 'part', 'done', 'done', 'warning'] as const)[
+          Math.min(index, 11)
+        ] ?? (index > 5 ? 'done' : undefined),
     })),
   },
 }

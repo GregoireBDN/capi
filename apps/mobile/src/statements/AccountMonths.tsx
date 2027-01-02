@@ -1,10 +1,7 @@
 import { maskAmount } from '@capi/shared/discreet'
 import { formatCents } from '@capi/shared/money'
 import { plural } from '@capi/shared/plural'
-import {
-  coverageLabel,
-  formatShortDay,
-} from '@capi/shared/statements'
+import { coverageLabel, formatShortDay } from '@capi/shared/statements'
 import type {
   AccountImports,
   CoverageMonth,
@@ -22,32 +19,28 @@ import type { CalendarMonth } from '#/ui/YearCalendar'
 
 export type Group = AccountImports<ImportSummaryDto>
 
-/** A full ring once imported, half a ring for a month imported in part. */
-const RING: Partial<Record<MonthCoverage, number>> = { full: 1, partial: 0.5 }
 const MARK: Partial<Record<MonthCoverage, CalendarMonth['mark']>> = {
   full: 'done',
+  partial: 'part',
   gap: 'warning',
 }
 
 /**
- * An account's last twelve months (#540, #1272): a full ring and ✓ once
- * imported, half a ring in part, « ! » when a statement is missing, faint
- * before the first import.
+ * An account's last twelve months (#540, #1272, #2007): ✓ once imported, a
+ * half-filled disc in part, « ! » when a statement is missing, its name
+ * alone before the first import.
  */
 export function ImportedMonths({
   months,
 }: {
   months: readonly CoverageMonth[]
 }) {
-  const theme = useTheme()
   return (
     <YearCalendar
       months={months.map((month, index) => {
-        const share = RING[month.coverage]
         return {
           month: month.month,
           label: coverageLabel(month),
-          ring: share ? [{ value: share, color: theme.chart7 }] : undefined,
           mark: MARK[month.coverage],
           empty: month.coverage === 'before',
           current: index === months.length - 1,
