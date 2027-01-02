@@ -16,7 +16,7 @@ The owner's choice (2026-12-31, « fait sur place »): a white card per task tha
 
 | Task                              | On the card                                                            |
 | --------------------------------- | ---------------------------------------------------------------------- |
-| Mes soldes, Mes placements        | The amount is typed, « Enregistrer »; a PEA's prices in turn (#1990)     |
+| Mes soldes, Mes placements        | The amount is typed, « Enregistrer »; a PEA's prices in turn (#1990)   |
 | Relevé de la banque               | « Choisir le relevé » (on a computer a file can be dropped), the guide |
 | Opérations à classer              | The three likeliest categories, and « Autre » for all of them          |
 | Paiements notés                   | The same; a card seen for the first time is asked its account          |
